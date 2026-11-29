@@ -163,12 +163,36 @@ def test_notebook_embeds_this_module_and_is_valid():
     assert nb["nbformat"] == 4
     sources = ["".join(c["source"]) for c in nb["cells"]]
     module = (ROOT / "tagging" / "photo_tagging.py").read_text(encoding="utf-8")
-    embedded = [s for s in sources if s.startswith("%%writefile photo_tagging.py\n")]
-    assert embedded == ["%%writefile photo_tagging.py\n" + module.strip("\n")], \
-        "모듈을 고쳤으면 python ai/colab/build_notebook.py를 다시 실행하세요"
+    embedded = [text for text in sources if 'MODULE_SOURCE = ' in text]
+    assert len(embedded) == 1
+    tree = ast.parse(embedded[0])
+    bundled = next(ast.literal_eval(node.value) for node in tree.body
+                   if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == 'MODULE_SOURCE'
+                                                          for t in node.targets))
+    assert bundled == module, "모듈을 고쳤으면 python ai/colab/build_notebook.py를 다시 실행하세요"
     for cell, text in zip(nb["cells"], sources):
         if cell["cell_type"] == "code" and not text.startswith(("%%", "!")):
             ast.parse(text)  # 문법 오류 없음
     text = "\n".join(sources)
-    for step in ("files.upload", "tag_folder", "pt.confirm", "files.download", "아동 대상 성능 검증이 아니다"):
+    for step in ("w.FileUpload", "tag_image", "pt.confirm", "files.download", "아동 대상 성능 검증이 아니다"):
         assert step in text, step
+
+
+def test_notebook_tool_cell_runs_alone_after_runtime_or_working_directory_changes(tmp_path):
+    import subprocess
+    nb = json.loads((ROOT / "colab" / "photo_tagging.ipynb").read_text(encoding="utf-8"))
+    cell = next("".join(c["source"]) for c in nb["cells"] if 'MODULE_SOURCE = ' in "".join(c["source"]))
+    # -I: no repository or current working directory on sys.path; no earlier cells or installed module.
+    script = "import tempfile, os\n" + f"tempfile.tempdir = {str(tmp_path)!r}\n" + cell + """
+assert pt.ReviewConfig is type(config)
+assert pt.EMOTIONS == ('anger', 'disgust', 'fear', 'joy', 'neutral', 'sad', 'surprise')
+MODULE_PATH.unlink()
+os.chdir('/')
+""" + cell + """
+assert MODULE_PATH.is_file()
+assert pt.ReviewConfig is type(config)
+assert config.min_top_score == 0.5
+"""
+    result = subprocess.run([sys.executable, '-I', '-B', '-c', script], cwd=tmp_path,
+                            text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stderr

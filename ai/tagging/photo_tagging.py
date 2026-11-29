@@ -226,9 +226,14 @@ def save(doc: dict, path: Path) -> Path:
 def opencv_detector(scale_factor: float = 1.1, min_neighbors: int = 5):
     """OpenCV Haar 정면 얼굴 검출기 (Colab에 기본 설치). 옆얼굴·가림에는 약하다 → 얼굴 없음은 검토로 남는다."""
     import cv2
-    import numpy as np
 
+    if not hasattr(cv2, 'CascadeClassifier') or not hasattr(cv2, 'data'):
+        raise RuntimeError(f"얼굴 검출 기능이 없는 OpenCV {getattr(cv2, '__version__', '?')}예요. "
+                           "노트북의 1. 설치 셀에서 호환되는 OpenCV 4를 준비해 주세요.")
     cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+    if cascade.empty():
+        raise RuntimeError('얼굴 검출기 자료를 읽지 못했어요. 노트북의 1. 설치 셀을 확인해 주세요.')
+    import numpy as np
 
     def detect(image):
         gray = cv2.cvtColor(np.asarray(image.convert("RGB")), cv2.COLOR_RGB2GRAY)
