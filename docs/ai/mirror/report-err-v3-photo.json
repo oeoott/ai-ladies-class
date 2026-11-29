@@ -1,0 +1,151 @@
+{
+ "method": "err",
+ "status": "measured",
+ "issues": [],
+ "warnings": [],
+ "data": {
+  "targetPersons": [
+   "jKA",
+   "jKL",
+   "jKM",
+   "jKR",
+   "jMK",
+   "l001",
+   "l003",
+   "l005",
+   "l007",
+   "l009",
+   "l011",
+   "l013",
+   "l016",
+   "l018",
+   "l020",
+   "l022",
+   "l025",
+   "l027",
+   "l030",
+   "l032",
+   "l034",
+   "l037",
+   "l039",
+   "l042",
+   "l044",
+   "l061",
+   "l063",
+   "l066",
+   "l068",
+   "l070",
+   "l082",
+   "l086",
+   "l090",
+   "l092",
+   "l096",
+   "l099",
+   "l101",
+   "l103",
+   "l105",
+   "l108",
+   "l113",
+   "l115",
+   "l118",
+   "l120",
+   "l122",
+   "l124",
+   "l126",
+   "l128",
+   "l130",
+   "l132",
+   "l135",
+   "l137",
+   "l139",
+   "l141",
+   "l143",
+   "l172"
+  ],
+  "starAndComparePersons": [
+   "jNAx1",
+   "jNAx2",
+   "jNAx3",
+   "jNMx1",
+   "jNMx2",
+   "jNMx3",
+   "jTMx1",
+   "jTMx2",
+   "jTMx3"
+  ],
+  "evalPersons": [
+   "jUYx1",
+   "jUYx2",
+   "jUYx3",
+   "jYMx1",
+   "jYMx2",
+   "jYMx3"
+  ],
+  "incomplete": {}
+ },
+ "compare": {
+  "scope": "err·cos 비교는 별 기준 인원으로 한다. neutral은 두 방법이 같은 변화량 공식을 써서 top-1 비교에서 뺀다",
+  "err": {
+   "top1": 0.889,
+   "photos": 18,
+   "perEmotion": {
+    "joy": {
+     "sameMedian": 100,
+     "otherP90": 24.8,
+     "gap": 75.2
+    },
+    "surprise": {
+     "sameMedian": 70.1,
+     "otherP90": 20.1,
+     "gap": 50
+    }
+   }
+  },
+  "cos": {
+   "top1": 0.889,
+   "photos": 18,
+   "perEmotion": {
+    "joy": {
+     "sameMedian": 99.8,
+     "otherP90": 25.9,
+     "gap": 73.9
+    },
+    "surprise": {
+     "sameMedian": 86.1,
+     "otherP90": 17.1,
+     "gap": 68.9
+    }
+   }
+  }
+ },
+ "evaluation": {
+  "err": {
+   "joy": {
+    "photos": 6,
+    "sameMedian": 47.2,
+    "sameReachStar1": 0.5,
+    "otherReachStar1": 0
+   },
+   "surprise": {
+    "photos": 6,
+    "sameMedian": 61.8,
+    "sameReachStar1": 1,
+    "otherReachStar1": 0
+   }
+  },
+  "cos": {
+   "joy": {
+    "photos": 6,
+    "sameMedian": 53.8,
+    "sameReachStar1": 0.5,
+    "otherReachStar1": 0.167
+   },
+   "surprise": {
+    "photos": 6,
+    "sameMedian": 61.4,
+    "sameReachStar1": 1,
+    "otherReachStar1": 0
+   }
+  }
+ }
+}

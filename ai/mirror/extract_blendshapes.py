@@ -4,7 +4,8 @@
 같은 설정(얼굴 2개까지, blendshape 출력)을 쓴다. 결과는 frontend/scripts/mirror-baseline.mjs의 입력이다.
 
 사진 이름: {사람}_{감정}.{png|jpg|jpeg|webp}   예) p03_joy.png, p03_rest.png
-  감정: joy sad surprise anger fear disgust neutral, 그리고 무표정 rest (모든 표정을 rest와 비교한다)
+  감정: joy(기쁨) sad(슬픔) surprise(놀람) anger(화남) fear(두려움) disgust(혐오) neutral(무표정),
+  그리고 평소 얼굴 rest (보정용 사진. 감정이 아니며 무표정 neutral과 다른 사진이어야 한다. 모든 표정을 rest와 비교한다)
   사람 id에는 밑줄(_)을 쓰지 않는다. 가상 성인 얼굴 사진만 넣는다 (아이 사진·삽화 금지).
 
     pip install mediapipe pillow numpy      # 앱의 @mediapipe/tasks-vision 0.10.17과 가까운 버전 권장
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 EMOTIONS = ("joy", "sad", "surprise", "anger", "fear", "disgust", "neutral", "rest")
-EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff")
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = ROOT / "frontend" / "public" / "models" / "face_landmarker.task"
 NUM_FACES = 2  # 앱과 같다. 두 얼굴이 잡힌 사진은 기준에서 뺀다

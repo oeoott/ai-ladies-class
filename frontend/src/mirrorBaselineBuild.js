@@ -2,7 +2,10 @@
 // Used by scripts/mirror-baseline.mjs; pure functions so they are unit-tested (tests/mirrorBaselineBuild.test.js).
 //
 // records: [{ person, emotion, blendshapes: { name: score } | null, faces }] (ai/mirror/extract_blendshapes.py)
-//   emotion: one of the 7 feelings, or 'rest' for the resting face (무표정) every expression is compared with.
+//   emotion: one of the 7 feelings, or 'rest' for the resting face (평소 얼굴, 보정용) every expression is compared with.
+//   rest is not the feeling neutral (무표정): they must be different photos.
+// feelings (선택): 이번에 사진으로 잴 감정만 (예: joy·anger·neutral). 빼면 7감정 전부. 고르지 않은 감정은 임시 값(provisional)으로
+//   남고 아이 화면에서 채점하지 않는다 (mirrorSession.feelingMeasured).
 // Targets (계획서): mean over the target persons of (expression − rest) for each feature of that feeling.
 // Star lines (계획서), from other persons (star persons):
 //   ★1 = 90th percentile of the scores of OTHER expressions against this target (a different face rarely reaches it)
@@ -37,10 +40,10 @@ export function byPerson(records) {
   return { people: out, skipped }
 }
 
-export function buildTargets(people, persons, featureNames) {
+export function buildTargets(people, persons, featureNames, feelings = FEELINGS) {
   const features = {}
   const counts = {}
-  for (const emotion of FEELINGS) {
+  for (const emotion of feelings) {
     if (emotion === 'neutral') {
       features.neutral = {}
       counts.neutral = persons.filter((p) => people[p]?.neutral && people[p]?.[REST]).length
@@ -59,11 +62,12 @@ export function buildTargets(people, persons, featureNames) {
 function scoresFor(config, emotions, target, people, persons) {
   const same = []
   const other = []
+  const known = new Set(Object.keys(emotions))
   for (const p of persons) {
     const rest = people[p]?.[REST]
     if (!rest) continue
     for (const [emotion, values] of Object.entries(people[p])) {
-      if (emotion === REST) continue
+      if (emotion === REST || !known.has(emotion)) continue
       const { score } = scoreAgainst(config, emotions[target], target, values, rest)
       ;(emotion === target ? same : other).push(score)
     }
@@ -143,8 +147,9 @@ const sameValues = (a, b) => {
   return [...keys].every((k) => Math.abs((a[k] ?? 0) - (b[k] ?? 0)) < 1e-6)
 }
 
-// 역할별 사람 목록 확인: 겹침, 최소 인원, 사람마다 사진 8장(rest + 7감정) 완전성, rest와 neutral이 같은 사진인지.
-export function checkData(records, { targetPersons = [], starPersons = [], evalPersons = [] } = {}) {
+// 역할별 사람 목록 확인: 겹침, 최소 인원(기준은 감정마다), 사진 완전성(별 기준·평가는 rest + 잴 감정 모두), rest와 neutral이 같은 사진인지.
+export function checkData(records, { targetPersons = [], starPersons = [], evalPersons = [], feelings = FEELINGS } = {}) {
+  const required = [REST, ...feelings]
   const { people, skipped } = byPerson(records)
   const problems = []
   const roles = { target: targetPersons, star: starPersons, eval: evalPersons }
@@ -163,9 +168,13 @@ export function checkData(records, { targetPersons = [], starPersons = [], evalP
     files.set(r.file, r)
   }
   const incomplete = {}
+  const roleOf = (p) => (targetPersons.includes(p) && !starPersons.includes(p) && !evalPersons.includes(p) ? 'target' : 'other')
   for (const p of [...targetPersons, ...starPersons, ...evalPersons]) {
-    const missing = REQUIRED.filter((e) => !people[p]?.[e])
-    if (missing.length) incomplete[p] = missing
+    // 기준 인원은 감정마다 따로 센다: rest와 잴 감정 하나 이상이면 쓴다 (예: 기쁨 사진만 있는 데이터).
+    // 별 기준·평가 인원은 같은 표정과 다른 표정을 비교해야 하므로 잴 감정이 모두 있어야 한다.
+    const missing = required.filter((e) => !people[p]?.[e])
+    const partialTarget = roleOf(p) === 'target' && people[p]?.[REST] && feelings.some((e) => people[p]?.[e])
+    if (missing.length && !partialTarget) incomplete[p] = missing
     const rest = people[p]?.[REST]
     const neutral = people[p]?.neutral
     if (rest && neutral && sameValues(rest, neutral)) {
@@ -177,8 +186,9 @@ export function checkData(records, { targetPersons = [], starPersons = [], evalP
   for (const r of sameFile) problems.push(`${r.person}: neutral과 rest가 같은 파일(${r.file})`)
   for (const p of Object.keys(incomplete)) problems.push(`${p}: 빠진 사진 ${incomplete[p].join(', ')}`)
   const complete = (list) => list.filter((p) => !incomplete[p])
-  if (complete(targetPersons).length < MIN_TARGET_PERSONS) {
-    problems.push(`기준 인원이 부족해요: 완전한 사람 ${complete(targetPersons).length}명 (최소 ${MIN_TARGET_PERSONS}명)`)
+  for (const e of feelings) {
+    const n = complete(targetPersons).filter((p) => people[p]?.[e]).length
+    if (n < MIN_TARGET_PERSONS) problems.push(`${e}: 기준 인원이 부족해요: 사진이 있는 사람 ${n}명 (최소 ${MIN_TARGET_PERSONS}명)`)
   }
   if (complete(starPersons).length < MIN_STAR_PERSONS) {
     problems.push(`별 기준 인원이 부족해요: 완전한 사람 ${complete(starPersons).length}명 (최소 ${MIN_STAR_PERSONS}명)`)
@@ -207,27 +217,31 @@ export function evaluate(config, people, evalPersons) {
 // The new baseline JSON. 계산·측정만 한다: status는 measured(문제 없음) / measured-with-issues / incomplete.
 // 아이 화면 채점은 approveBaseline으로 사람이 따로 승인해야 켜진다(approval). 빌드는 승인하지 않는다.
 export function buildBaseline(template, records, { targetPersons = [], starPersons = [], evalPersons = [], version,
-  builtAt, lower } = {}) {
-  const data = checkData(records, { targetPersons, starPersons, evalPersons })
+  builtAt, lower, feelings = FEELINGS } = {}) {
+  const unknown = feelings.filter((f) => !FEELINGS.includes(f) || !template.emotions[f])
+  if (unknown.length || !feelings.length) throw new Error(`잴 감정이 올바르지 않아요: ${unknown.join(', ') || '없음'}`)
+  const data = checkData(records, { targetPersons, starPersons, evalPersons, feelings })
   const { people, skipped } = data
   const issues = [...data.problems]
   const warnings = []
   const featureNames = Object.fromEntries(Object.entries(template.emotions).map(([id, spec]) => [id, Object.keys(spec.features)]))
   const usableTarget = targetPersons.filter((p) => !data.incomplete[p])
   const usableStar = starPersons.filter((p) => !data.incomplete[p])
-  const { features, counts } = buildTargets(people, usableTarget, featureNames)
+  const { features, counts } = buildTargets(people, usableTarget, featureNames, feelings)
   const draft = {
     ...template,
     emotions: Object.fromEntries(Object.entries(template.emotions).map(([id, spec]) => [id, {
       ...spec, features: features[id] ?? spec.features,
     }])),
   }
-  for (const id of Object.keys(template.emotions)) {
+  for (const id of feelings) {
     if (!features[id]) issues.push(`${id}: 기준 사진이 없어 기준값을 계산하지 못했어요 (임시 값 유지)`)
   }
+  // 별 기준·비교·평가는 이번에 잰 감정끼리만 (다른 표정 점수도 그 감정들의 사진으로)
+  const scoped = (config) => ({ ...config, emotions: Object.fromEntries(feelings.map((id) => [id, config.emotions[id]])) })
   const stars = {}
   for (const method of ['err', 'cos']) {
-    const result = computeStars({ ...draft, method }, people, usableStar, { lower })
+    const result = computeStars(scoped({ ...draft, method }), people, usableStar, { lower })
     stars[method] = result
     for (const w of result.warnings) {
       // 구분이 약하거나 기준을 정할 사진이 부족하면 문제로 본다. 순서를 맞춘 경고도 문제다(임의로 고친 값이라서).
@@ -241,6 +255,10 @@ export function buildBaseline(template, records, { targetPersons = [], starPerso
   }
   const emotions = {}
   for (const [id, spec] of Object.entries(draft.emotions)) {
+    if (!feelings.includes(id)) {  // 이번에 재지 않은 감정: 기존 값 그대로, 임시
+      emotions[id] = { ...spec, status: 'provisional' }
+      continue
+    }
     const measured = Boolean(features[id]) && counts[id] > 0 && Boolean(stars.err.lines[id] && stars.cos.lines[id])
     const own = issues.filter((x) => x.includes(`${id}:`) || x.includes(`${id} `))
     emotions[id] = {
@@ -255,12 +273,13 @@ export function buildBaseline(template, records, { targetPersons = [], starPerso
     }
   }
   const evalResult = evalPersons.length
-    ? { err: evaluate({ ...draft, emotions, method: 'err' }, people, evalPersons.filter((p) => !data.incomplete[p])),
-      cos: evaluate({ ...draft, emotions, method: 'cos' }, people, evalPersons.filter((p) => !data.incomplete[p])) }
+    ? { err: evaluate(scoped({ ...draft, emotions, method: 'err' }), people, evalPersons.filter((p) => !data.incomplete[p])),
+      cos: evaluate(scoped({ ...draft, emotions, method: 'cos' }), people, evalPersons.filter((p) => !data.incomplete[p])) }
     : null
   if (!evalPersons.length) warnings.push('최종 평가 인원(eval)이 없어요. 기준·별 기준에 쓰지 않은 사람으로 따로 평가해야 해요')
-  const allMeasured = Object.values(emotions).every((e) => e.status === 'measured')
-  const anyProvisional = Object.values(emotions).some((e) => e.status === 'provisional')
+  const measuredScope = feelings.map((id) => emotions[id])
+  const allMeasured = measuredScope.every((e) => e.status === 'measured')
+  const anyProvisional = measuredScope.some((e) => e.status === 'provisional')
   return {
     baseline: {
       ...draft,
@@ -271,6 +290,8 @@ export function buildBaseline(template, records, { targetPersons = [], starPerso
         at: builtAt ?? null, photos: records.length, skipped,
         // 자료 역할: 기준값 계산 / 별 기준·err·cos 비교 / 최종 성능 평가. 모두 가상 성인 또는 팀원 (아동 아님).
         data: { targetPersons, starAndComparePersons: starPersons, evalPersons, incomplete: data.incomplete },
+        // 사진으로 잰 감정. 나머지는 임시 값이라 승인해도 아이 화면에서 채점하지 않는다
+        feelings,
         scope: '가상 성인·팀원 얼굴로 계산했다. 아동 대상 검증이 아니다.',
         issues,
       },
@@ -279,7 +300,7 @@ export function buildBaseline(template, records, { targetPersons = [], starPerso
     warnings,
     issues,
     compare: { scope: 'err·cos 비교는 별 기준 인원으로 한다. neutral은 두 방법이 같은 변화량 공식을 써서 top-1 비교에서 뺀다',
-      ...compareMethods(draft, people, usableStar) },
+      ...compareMethods(scoped(draft), people, usableStar) },
     evaluation: evalResult,
   }
 }

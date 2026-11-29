@@ -8,10 +8,11 @@ import {
   FEELINGS, MIN_STAR_PERSONS, MIN_TARGET_PERSONS, REST, approveBaseline, buildBaseline, buildTargets, byPerson, checkData,
   computeStars, percentile,
 } from '../src/mirrorBaselineBuild.js'
-import { baselineApproved } from '../src/mirrorSession.js'
+import { baselineApproved, feelingMeasured } from '../src/mirrorSession.js'
 import { createMirrorScorer } from '../src/mirrorScore.js'
 
-const template = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
+// Template: the earlier hand-set provisional baseline (fixed fixture, so these tests do not follow the shipped values)
+const template = JSON.parse(readFileSync(new URL('./fixtures/mirrorBaseline.provisional.json', import.meta.url)))
 const ALL = [...new Set(Object.values(template.emotions).flatMap((e) => Object.keys(e.features)))]
 
 // Synthetic test data only (not reference photos): each person's rest face plus that feeling's features × strength.
@@ -116,10 +117,15 @@ test('too few people or missing photos are not measured', () => {
   assert.notEqual(few.baseline.status, 'measured')
   const fewStars = build(records, { ...roles, starPersons: STAR.slice(0, 2) })
   assert.ok(fewStars.issues.some((x) => /별 기준 인원이 부족/.test(x)))
-  // one person misses one feeling → that person is incomplete, so only 4 complete target persons
+  // a target person missing one feeling still counts for the other feelings; that feeling has only 4 → not measured
   const missing = build(records.filter((r) => !(r.person === 'p2' && r.emotion === 'fear')))
-  assert.deepEqual(missing.baseline.built.data.incomplete, { p2: ['fear'] })
+  assert.deepEqual(missing.baseline.built.data.incomplete, {})
+  assert.ok(missing.issues.some((x) => /fear: 기준 인원이 부족.*4명/.test(x)))
   assert.notEqual(missing.baseline.status, 'measured')
+  // star and eval persons need every measured feeling (same vs other expressions)
+  const starMissing = build(records.filter((r) => !(r.person === 'p6' && r.emotion === 'fear')))
+  assert.deepEqual(starMissing.baseline.built.data.incomplete, { p6: ['fear'] })
+  assert.notEqual(starMissing.baseline.status, 'measured')
   // a feeling missing for everyone keeps its provisional values
   const noDisgust = build(records.filter((r) => r.emotion !== 'disgust'))
   assert.equal(noDisgust.baseline.status, 'incomplete')
@@ -158,6 +164,41 @@ test('approval needs a reviewer and a held-out evaluation', () => {
   assert.throws(() => approveBaseline(noEval.baseline, { by: '검토자' }), /최종 평가/)
 })
 
+test('measuring only some feelings: those need photos, the rest stay provisional and are not scored after approval', () => {
+  const pick = ['joy', 'anger', 'neutral']
+  const rows = records.filter((r) => r.emotion === REST || pick.includes(r.emotion))
+  assert.throws(() => buildBaseline(template, rows, { ...roles, feelings: ['joy', 'contempt'] }), /잴 감정/)
+  const full = build(rows) // 기본(7감정)으로는 빠진 사진 때문에 승인 불가
+  assert.notEqual(full.baseline.status, 'measured')
+  const { baseline, issues } = buildBaseline(template, rows, { ...roles, feelings: pick, version: 'err-v1' })
+  assert.deepEqual(issues, [])
+  assert.equal(baseline.status, 'measured')
+  assert.deepEqual(baseline.built.feelings, pick)
+  for (const id of pick) assert.equal(baseline.emotions[id].status, 'measured', id)
+  for (const id of ['sad', 'surprise', 'fear', 'disgust']) {
+    assert.equal(baseline.emotions[id].status, 'provisional', id)
+    assert.deepEqual(baseline.emotions[id].features, template.emotions[id].features, id)
+  }
+  const approved = approveBaseline(baseline, { by: '검토자' })
+  assert.equal(baselineApproved(approved), true)
+  assert.equal(feelingMeasured(approved, 'joy'), true)
+  assert.equal(feelingMeasured(approved, 'sad'), false)
+})
+
+test('target persons from a joy-only set count for joy, while star persons need every measured feeling', () => {
+  const pick = ['joy', 'surprise']
+  const both = records.filter((r) => r.emotion === REST || pick.includes(r.emotion))
+  const joyOnly = ['q1', 'q2', 'q3'].flatMap((p) => person(p, 1).filter((r) => r.emotion === REST || r.emotion === 'joy'))
+  const { baseline, issues } = buildBaseline(template, [...both, ...joyOnly],
+    { ...roles, targetPersons: [...TARGET, 'q1', 'q2', 'q3'], feelings: pick, version: 'err-v1' })
+  assert.deepEqual(issues, [])
+  assert.equal(baseline.emotions.joy.counts.targetPersons, 8)
+  assert.equal(baseline.emotions.surprise.counts.targetPersons, 5)
+  // a joy-only person cannot be a star person
+  const bad = buildBaseline(template, [...both, ...joyOnly], { ...roles, starPersons: [...STAR, 'q1'], feelings: pick })
+  assert.deepEqual(bad.baseline.built.data.incomplete, { q1: ['surprise'] })
+})
+
 test('the command builds without approving, and approve refuses a baseline with problems', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mirror-'))
   const script = new URL('../scripts/mirror-baseline.mjs', import.meta.url).pathname
@@ -177,4 +218,12 @@ test('the command builds without approving, and approve refuses a baseline with 
     '--eval-persons', EVAL.join(','), '--out', join(dir, 'bad.json'))
   assert.throws(() => run('approve', '--file', join(dir, 'bad.json'), '--by', '검토자'))
   assert.equal(JSON.parse(readFileSync(join(dir, 'bad.json'))).approval.approved, false)
+
+  const some = records.filter((r) => r.emotion === REST || ['joy', 'neutral'].includes(r.emotion))
+  writeFileSync(join(dir, 'some.json'), JSON.stringify({ records: some }))
+  run('build', '--input', join(dir, 'some.json'), '--target-persons', TARGET.join(','), '--star-persons', STAR.join(','),
+    '--eval-persons', EVAL.join(','), '--emotions', 'joy,neutral', '--out', join(dir, 'some-out.json'))
+  const someOut = JSON.parse(readFileSync(join(dir, 'some-out.json')))
+  assert.equal(someOut.status, 'measured')
+  assert.deepEqual(someOut.built.feelings, ['joy', 'neutral'])
 })

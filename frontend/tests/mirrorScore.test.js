@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createMirrorScorer, featureGroup, fromMediaPipe, normalizeStars } from '../src/mirrorScore.js'
 
-const baseline = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
+// baseline: the earlier hand-set provisional values (fixture). shipped: what the app uses now.
+const baseline = JSON.parse(readFileSync(new URL('./fixtures/mirrorBaseline.provisional.json', import.meta.url)))
+const shipped = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
 const emotions = JSON.parse(readFileSync(new URL('../../backend/app/content/emotions.json', import.meta.url)))
 
 // A small config so the numbers in these tests are easy to follow.
@@ -185,7 +187,7 @@ test('unknown target and missing target are refused', () => {
   assert.throws(() => createMirrorScorer({ ...config(), method: 'l2' }), /method/)
 })
 
-test('the shipped baseline covers the seven feelings with real MediaPipe names and is marked provisional', () => {
+test('the earlier provisional baseline covers the seven feelings with real MediaPipe names and is marked provisional', () => {
   const names = new Set(['browDownLeft', 'browDownRight', 'browInnerUp', 'browOuterUpLeft', 'browOuterUpRight',
     'cheekSquintLeft', 'cheekSquintRight', 'eyeSquintLeft', 'eyeSquintRight', 'eyeWideLeft', 'eyeWideRight', 'jawOpen',
     'mouthFrownLeft', 'mouthFrownRight', 'mouthPressLeft', 'mouthPressRight', 'mouthSmileLeft', 'mouthSmileRight',
@@ -208,6 +210,22 @@ test('the shipped baseline covers the seven feelings with real MediaPipe names a
   assert.ok(baseline.emotions.fear.stars.err[2] < baseline.emotions.joy.stars.err[2])
 })
 
+
+test('the shipped baseline: joy and surprise measured from photos and approved, the other feelings provisional', () => {
+  assert.deepEqual(Object.keys(shipped.emotions).sort(), ['anger', 'disgust', 'fear', 'joy', 'neutral', 'sad', 'surprise'])
+  assert.equal(shipped.status, 'measured')
+  assert.equal(shipped.approval.approved, true)
+  assert.equal(shipped.approval.version, shipped.version)
+  assert.deepEqual(shipped.built.feelings, ['joy', 'surprise'])
+  for (const [id, spec] of Object.entries(shipped.emotions)) {
+    assert.equal(spec.status, ['joy', 'surprise'].includes(id) ? 'measured' : 'provisional', id)
+  }
+  assert.match(shipped.version, /^[A-Za-z0-9._-]{1,32}$/)
+  const scorer = createMirrorScorer(shipped)
+  // MediaPipe barely moves cheekSquint for smiles in the photos: those targets are near 0 and left out
+  assert.deepEqual(scorer.warnings.filter((w) => !/^joy\.cheekSquint/.test(w)), [])
+  for (const id of Object.keys(shipped.emotions)) scorer.setTarget(id)
+})
 
 test('provisional joy: a strong mouth smile can reach three stars without forcing strong cheek squint', () => {
   const scorer = createMirrorScorer({ ...baseline, smoothing: 1 })

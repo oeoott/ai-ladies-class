@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { createMirrorSession, mirrorLine, scoringEnabled } from '../src/mirrorSession.js'
+import { createMirrorSession, feelingMeasured, mirrorLine, scoringEnabled } from '../src/mirrorSession.js'
 import { createApi } from '../src/api.js'
 
-const baseline = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
+// baseline: the earlier hand-set provisional values (fixture). shipped: what the app uses now (approved, joy·surprise measured).
+const baseline = JSON.parse(readFileSync(new URL('./fixtures/mirrorBaseline.provisional.json', import.meta.url)))
+const shipped = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
 const joyFace = (k) => ({ faces: [{ mouthSmileLeft: 0.6 * k, mouthSmileRight: 0.6 * k, cheekSquintLeft: 0.35 * k,
   cheekSquintRight: 0.35 * k }] })
 
@@ -128,11 +130,33 @@ test('with the provisional baseline nothing is scored or shown, only presence ti
   assert.equal(record.trackedSec, 8)
 })
 
+const measuredJoy = { ...baseline, status: 'measured', approval: { approved: true, version: baseline.version },
+  emotions: { ...baseline.emotions, joy: { ...baseline.emotions.joy, status: 'measured' } } }
+
+test('the shipped baseline scores joy and surprise on the child screen, and only shows presence for the others', () => {
+  assert.equal(scoringEnabled(shipped), true)
+  for (const feeling of ['joy', 'surprise']) assert.equal(createMirrorSession(shipped, feeling).supported, true, feeling)
+  for (const feeling of ['sad', 'anger', 'fear', 'disgust', 'neutral']) {
+    assert.equal(createMirrorSession(shipped, feeling).supported, false, feeling)
+  }
+})
+
 test('an approved baseline scores without the test switch', () => {
-  const session = createMirrorSession({ ...baseline, status: 'measured',
-    approval: { approved: true, version: baseline.version } }, 'joy')
+  const session = createMirrorSession(measuredJoy, 'joy')
   session.cameraStarted(0)
   assert.equal(session.frame(joyFace(0), 0).phase, 'calibrating')
+})
+
+test('an approved baseline that measured only some feelings scores only those on the child screen', () => {
+  assert.equal(feelingMeasured(measuredJoy, 'joy'), true)
+  assert.equal(feelingMeasured(measuredJoy, 'sad'), false) // 임시 값으로 남은 감정
+  const sad = createMirrorSession(measuredJoy, 'sad')
+  assert.equal(sad.supported, false)
+  sad.cameraStarted(0)
+  assert.equal(sad.frame(joyFace(1), 0), null)
+  assert.equal(sad.record().scoreVersion, null)
+  // 팀 시험 스위치는 임시 감정도 채점한다 (승인과 무관)
+  assert.equal(createMirrorSession(measuredJoy, 'sad', { force: true }).supported, true)
 })
 
 

@@ -1,14 +1,19 @@
 // Lesson 2 mirror score gate. The fake camera of these tests shows no face, so with scoring on the child is asked
-// to bring the face into view; with the provisional baseline (default) nothing about scores appears.
+// to bring the face into view. Without the team switch only feelings measured and approved in the baseline are scored;
+// the others (provisional) only show camera/face presence.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
 import { STORAGE_KEY, emotions, prepare, today, topicIds } from './helpers.js'
 
 const baseline = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
+const measured = (id) => baseline.approval?.approved && baseline.emotions[id]?.status === 'measured'
 const topicId = topicIds[0]
+// one reviewed feeling still provisional in the shipped baseline, and one measured (if any)
+const provisionalTopic = topicIds.find((id) => !measured(id))
+const measuredTopic = topicIds.find((id) => measured(id))
 
-async function openMirror(page, query = '') {
+async function openMirror(page, query = '', topicId = topicIds[0]) {
   const session = {
     version: 1, day: today(), topicId, reviewTopicId: null, reviewReturn: null, page: 'lesson',
     friendId: 'lion', cardPortrait: 'boy', friendCharm: null, friendHeadwear: null, friendNickname: '',
@@ -30,12 +35,19 @@ async function openMirror(page, query = '') {
 
 const status = (page) => page.locator('.edu-camera-status')
 
-test('임시 기준값에서는 점수·별·힌트를 보이지 않고 얼굴 안내만 한다', async ({ page }) => {
-  expect(baseline.status).toBe('provisional')
-  await openMirror(page)
+test('임시 기준값인 감정에서는 점수·별·힌트를 보이지 않고 얼굴 안내만 한다', async ({ page }) => {
+  expect(measured(provisionalTopic)).toBeFalsy()
+  await openMirror(page, '', provisionalTopic)
   await expect(status(page)).toHaveText('카메라가 켜져 있어요.')
   await page.waitForTimeout(1500) // the detector runs; still no score line
   await expect(status(page)).toHaveText('카메라가 켜져 있어요.')
+  await expect(page.locator('.edu-mirror-stars')).toHaveCount(0)
+})
+
+test('승인된 기준값으로 잰 감정은 시험 스위치 없이 채점기가 돌고, 얼굴이 없으면 얼굴을 보이게 하라고 안내한다', async ({ page }) => {
+  test.skip(!measuredTopic, '승인·측정된 감정이 없는 기준값')
+  await openMirror(page, '', measuredTopic)
+  await expect(status(page)).toHaveText('얼굴이 화면에 보이게 해 봐요.', { timeout: 20_000 })
   await expect(page.locator('.edu-mirror-stars')).toHaveCount(0)
 })
 

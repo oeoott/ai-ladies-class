@@ -5,8 +5,9 @@
 //    err·cos 비교, 최종 평가(eval 인원), 자료 문제를 보고한다. 승인하지 않는다.
 //   node scripts/mirror-baseline.mjs build --input ../docs/ai/mirror/blendshapes.json \
 //     --target-persons p01,p02,p03,p04,p05 --star-persons p06,p07,p08,team1 --eval-persons p09,team2 \
-//     [--method err] [--version err-v1] [--out src/mirrorBaseline.json] [--report ../docs/ai/mirror/report.json]
-//   역할마다 다른 사람이어야 하고, 기준 5명·별 기준 3명 이상, 사람마다 rest + 7감정 사진이 있어야 한다.
+//     [--emotions joy,anger,neutral] [--method err] [--version err-v1] [--out src/mirrorBaseline.json] [--report ../docs/ai/mirror/report.json]
+//   역할마다 다른 사람이어야 하고, 기준 5명·별 기준 3명 이상, 사람마다 rest + 잴 감정(--emotions, 기본 7감정) 사진이 있어야 한다.
+//   --emotions로 일부만 재면 나머지 감정은 임시 값으로 남고, 승인해도 아이 화면에서는 잰 감정만 채점한다.
 //
 // 2) 검토 후 사용 승인: status가 measured(문제 없음)이고 eval 평가가 있을 때만. 그 버전에만 적용된다.
 //   node scripts/mirror-baseline.mjs approve --file src/mirrorBaseline.json --by 이름 [--note 메모]
@@ -52,6 +53,7 @@ const method = a.method ?? template.method
 const result = buildBaseline({ ...template, method }, records, {
   targetPersons: list(a['target-persons']), starPersons: list(a['star-persons']), evalPersons: list(a['eval-persons']),
   version: a.version, builtAt: new Date().toISOString(),
+  ...(a.emotions ? { feelings: list(a.emotions) } : {}),
 })
 for (const w of result.issues) console.error('문제:', w)
 for (const w of result.warnings) console.error('주의:', w)
