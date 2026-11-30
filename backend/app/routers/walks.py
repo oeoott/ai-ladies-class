@@ -98,7 +98,7 @@ def get_learning_progress(
     response_model=Walk,
 )
 def stop_walk(
-    walk: Walk = Depends(open_walk),
+    walk: Walk = Depends(walk_or_404),
     store: Store = Depends(get_store),
 ):
     walk.status = "stopped"
@@ -108,46 +108,57 @@ def stop_walk(
     return walk
 
 
+
 @router.post(
     "/walks/{walk_id}/complete",
     response_model=WalkComplete,
 )
 def complete_walk(
-    walk: Walk = Depends(open_walk),
+    walk: Walk = Depends(walk_or_404),
     store: Store = Depends(get_store),
 ):
-    """산책 완료 및 스티커 지급."""
+    """산책 완료 및 스티커 지급. 재요청을 통한 보상 복구 지원."""
 
-    # 활성화된 환경에서만 학습 완료 조건을 강제한다.
-    if config.settings.learning_completion_required:
-
-        progress = build_progress(
-            store,
-            walk,
+    # 중단된 산책은 완료 처리할 수 없다.
+    if walk.status == "stopped":
+        raise HTTPException(
+            status_code=409,
+            detail="이미 중단된 산책이에요.",
         )
 
-        if not progress.ready_to_complete:
-            raise HTTPException(
-                status_code=409,
-                detail={
-                    "message": (
-                        "아직 완료하지 않은 학습이 있어요."
-                    ),
-                    "missing_steps": (
-                        progress.missing_steps
-                    ),
-                    "completed_steps": (
-                        progress.completed_steps
-                    ),
-                },
+    # 아직 완료되지 않은 산책만 완료 조건을 검증한다.
+    if walk.status == "inProgress":
+
+        if config.settings.learning_completion_required:
+            progress = build_progress(
+                store,
+                walk,
             )
 
-    walk.status = "completed"
+            if not progress.ready_to_complete:
+                raise HTTPException(
+                    status_code=409,
+                    detail={
+                        "message": (
+                            "아직 완료하지 않은 학습이 있어요."
+                        ),
+                        "missing_steps": (
+                            progress.missing_steps
+                        ),
+                        "completed_steps": (
+                            progress.completed_steps
+                        ),
+                    },
+                )
 
-    store.save_walk(walk)
+        # 산책 완료 상태를 먼저 저장한다.
+        walk.status = "completed"
 
-    # 기존 정책 유지:
-    # 같은 날짜는 스티커 1장, 복습은 스티커 없음
+        store.save_walk(walk)
+
+    # 이미 완료된 산책도 스티커 지급 여부를 다시 확인한다.
+    # 이전 요청에서 스티커 지급에 실패했다면 복구된다.
+    # 기존 give_sticker()가 동일 날짜의 중복 지급을 방지한다.
     given = (
         False
         if walk.review
@@ -164,6 +175,7 @@ def complete_walk(
             store.sticker_days(walk.child_id)
         ),
     )
+
 
 
 @router.get("/children/{child_id}/stickers")
