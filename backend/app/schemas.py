@@ -388,15 +388,57 @@ class WalkStat(BaseModel):
     reviews: int  # 복습으로 마친 산책
 
 
+class LearningSummary(BaseModel):
+    """보호자용 학습 참여 및 결과 집계."""
+
+    # 학습 기간 및 참여 날짜
+    period_days: int
+    active_days: int
+    reward_days: int
+
+    # 일반 산책 상태
+    walks_started: int
+    walks_completed: int
+    walks_stopped: int
+    walks_in_progress: int
+    completion_rate: float | None
+
+    # 복습 산책
+    review_walks_started: int
+    review_walks_completed: int
+
+    # 학습 1: 감정 탐색
+    emotion_answers: int
+    emotion_correct: int
+    emotion_accuracy: float | None
+    emotion_hint_used: int
+    emotion_hint_rate: float | None
+
+    # 학습 2: 표정 거울
+    mirror_recorded_walks: int
+    mirror_skipped_records: int
+    mirror_exit_records: int
+    mirror_scored_records: int
+
+    # 학습 3: 동화 및 대화
+    story_action_walks: int
+    story_participating_walks: int
+    story_turns: int
+
+
 class Report(BaseModel):
     child_id: str
     from_day: Date
     to_day: Date
+
     walks: WalkStat
     emotion: list[EmotionStat]
     mirror: MirrorStat
     story: StoryStat
     sticker_days: list[str]
+
+    # 신규 학습 요약 지표
+    summary: LearningSummary
 
 
 class MonthWalks(BaseModel):
