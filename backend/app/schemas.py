@@ -135,24 +135,59 @@ class TalkTurnOut(BaseModel):
     expression: str | None = None  # 친구 표정 (joy·surprise·sad·anger·neutral). 없으면 화면이 정함
 
 
+
 # ---------- 보호자 계정 ----------
+
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    email: str = Field(max_length=254, pattern=EMAIL_PATTERN)
-    password: str = Field(min_length=8, max_length=128)
+
+    email: str = Field(
+        max_length=254,
+        pattern=EMAIL_PATTERN,
+    )
+
+    password: str = Field(
+        min_length=8,
+        max_length=128,
+    )
 
 
 class GuardianOut(BaseModel):
     id: str
     email: str
+    email_verified: bool | None = None
 
 
 class AuthOut(BaseModel):
     token: str
     guardian: GuardianOut
+
+
+class SignupPendingOut(BaseModel):
+    """이메일 인증을 기다리는 회원가입 응답."""
+
+    email: str
+    verification_required: bool = True
+    message: str
+
+
+class EmailVerificationIn(Credentials):
+    """이메일 인증 요청."""
+
+    token: str = Field(
+        min_length=20,
+        max_length=128,
+    )
+
+
+class EmailVerificationOut(BaseModel):
+    """이메일 인증 및 재발송 결과."""
+
+    message: str
+
 
 
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------

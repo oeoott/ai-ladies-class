@@ -1,71 +1,107 @@
 
-"""보호자 가입·로그인 (백엔드 1). 로그인하지 않아도 기기 기록으로 산책할 수 있다."""
+"""보호자 가입·로그인·이메일 인증·탈퇴 (백엔드 1)."""
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from .. import config
 from ..deps import require_guardian
 from ..schemas import (
     AuthOut,
     Credentials,
     DeleteAccountIn,
     DeleteAccountOut,
+    EmailVerificationIn,
+    EmailVerificationOut,
     GuardianOut,
+    SignupPendingOut,
 )
-from ..services import account, auth
+from ..services import (
+    account,
+    auth,
+    email,
+    email_verification,
+)
 from ..services.rate_limit import PasswordAttemptLimiter
-from ..store import Store, get_store
+from ..store import Store, get_store, normalize_email
 
 
-router = APIRouter(prefix="/auth", tags=["보호자 계정"])
+router = APIRouter(
+    prefix="/auth",
+    tags=["보호자 계정"],
+)
+
 me_router = APIRouter(tags=["보호자 계정"])
 
 limiter = PasswordAttemptLimiter()
 
 
 def _ready() -> None:
+    """보호자 로그인 기능 사용 가능 여부."""
+
     if not auth.enabled():
         raise HTTPException(
-            503, "지금은 보호자 로그인을 쓸 수 없어요."
+            503,
+            "지금은 보호자 로그인을 쓸 수 없어요.",
         )
 
 
-def _out(guardian: dict) -> AuthOut:
-    return AuthOut(
-        token=auth.make_token(guardian["id"]),
-        guardian=GuardianOut(
-            id=guardian["id"],
-            email=guardian["email"],
+def _verification_required() -> bool:
+    return config.settings.email_verification_required
+
+
+def _verification_ready(
+    *,
+    require_mail: bool = False,
+) -> None:
+    """이메일 인증 기능의 활성화 상태 검사."""
+
+    _ready()
+
+    if not _verification_required():
+        raise HTTPException(
+            503,
+            "이메일 인증 기능이 활성화되지 않았어요.",
+        )
+
+    if require_mail and not email.enabled():
+        raise HTTPException(
+            503,
+            "지금은 인증 이메일을 보낼 수 없어요.",
+        )
+
+
+def _guardian_out(guardian: dict) -> GuardianOut:
+    """외부에 공개할 보호자 정보."""
+
+    return GuardianOut(
+        id=guardian["id"],
+        email=guardian["email"],
+        email_verified=(
+            email_verification.is_verified(guardian)
+            if _verification_required()
+            else None
         ),
     )
 
 
-@router.post("/signup", response_model=AuthOut, status_code=201)
-def signup(
-    body: Credentials,
-    store: Store = Depends(get_store),
-):
-    _ready()
+def _out(guardian: dict) -> AuthOut:
+    """JWT 및 보호자 정보 반환."""
 
-    guardian = store.create_guardian(
-        body.email,
-        auth.hash_password(body.password),
+    return AuthOut(
+        token=auth.make_token(guardian["id"]),
+        guardian=_guardian_out(guardian),
     )
 
-    if guardian is None:
-        raise HTTPException(409, "이미 가입한 이메일이에요.")
 
-    return _out(guardian)
-
-
-@router.post("/login", response_model=AuthOut)
-def login(
+def _check_credentials(
     body: Credentials,
-    store: Store = Depends(get_store),
-):
-    _ready()
+    store: Store,
+) -> dict:
+    """로그인 시도 제한을 적용하여 보호자 비밀번호를 검사한다."""
 
-    email = body.email.strip().lower()
-    guardian = store.get_guardian_by_email(email)
+    normalized = normalize_email(body.email)
+
+    guardian = store.get_guardian_by_email(normalized)
 
     password_hash = (
         guardian["password_hash"]
@@ -73,34 +109,215 @@ def login(
         else auth.DUMMY_HASH
     )
 
-    # 이메일별 로그인 실패 횟수 제한
     ok = limiter.verify(
-        f"login:{email}",
+        f"login:{normalized}",
         lambda: (
-            auth.verify_password(body.password, password_hash)
+            auth.verify_password(
+                body.password,
+                password_hash,
+            )
             and guardian is not None
         ),
     )
 
     if not ok:
         raise HTTPException(
-            401, "이메일과 비밀번호를 확인해 주세요."
+            401,
+            "이메일과 비밀번호를 확인해 주세요.",
+        )
+
+    return guardian
+
+
+def _send_verification(
+    store: Store,
+    guardian: dict,
+) -> None:
+    """인증 토큰 생성 및 이메일 발송."""
+
+    token = email_verification.issue_token(
+        store,
+        guardian["id"],
+    )
+
+    if token is None:
+        raise HTTPException(
+            429,
+            "잠시 후 인증 이메일을 다시 요청해 주세요.",
+            headers={"Retry-After": "60"},
+        )
+
+    try:
+        email.send_email(
+            recipient=guardian["email"],
+            subject="[마음숲] 보호자 이메일 인증",
+            body=(
+                "안녕하세요, 마음숲입니다.\n\n"
+                "보호자 계정의 이메일 인증을 완료해 주세요.\n\n"
+                f"인증 코드: {token}\n\n"
+                "인증 코드는 15분 동안 유효합니다.\n"
+                "직접 가입을 요청하지 않았다면 "
+                "이 이메일을 무시해 주세요."
+            ),
+        )
+
+    except (
+        email.EmailUnavailable,
+        email.EmailDeliveryError,
+    ):
+        raise HTTPException(
+            503,
+            "인증 이메일을 보내지 못했어요. "
+            "잠시 후 인증 이메일 재발송을 요청해 주세요.",
+        ) from None
+
+
+# ---------- 회원가입 ----------
+
+@router.post(
+    "/signup",
+    response_model=AuthOut | SignupPendingOut,
+    response_model_exclude_none=True,
+    status_code=201,
+)
+def signup(
+    body: Credentials,
+    store: Store = Depends(get_store),
+):
+    _ready()
+
+    # 인증이 필수라면 메일 설정을 먼저 확인한다.
+    if _verification_required():
+        _verification_ready(require_mail=True)
+
+    guardian = store.create_guardian(
+        body.email,
+        auth.hash_password(body.password),
+    )
+
+    if guardian is None:
+        raise HTTPException(
+            409,
+            "이미 가입한 이메일이에요.",
+        )
+
+    # 기존 개발 환경과 프론트엔드 호환
+    if not _verification_required():
+        return _out(guardian)
+
+    # 인증 완료 전에는 JWT를 발급하지 않는다.
+    _send_verification(store, guardian)
+
+    return SignupPendingOut(
+        email=guardian["email"],
+        message="인증 이메일을 확인해 주세요.",
+    )
+
+
+# ---------- 로그인 ----------
+
+@router.post(
+    "/login",
+    response_model=AuthOut,
+    response_model_exclude_none=True,
+)
+def login(
+    body: Credentials,
+    store: Store = Depends(get_store),
+):
+    _ready()
+
+    guardian = _check_credentials(body, store)
+
+    if (
+        _verification_required()
+        and not email_verification.is_verified(guardian)
+    ):
+        raise HTTPException(
+            403,
+            "이메일 인증을 먼저 완료해 주세요.",
         )
 
     return _out(guardian)
 
 
-@me_router.get("/me", response_model=GuardianOut)
-def me(
-    guardian: dict = Depends(require_guardian),
+# ---------- 이메일 인증 완료 ----------
+
+@router.post(
+    "/verify-email",
+    response_model=EmailVerificationOut,
+)
+def verify_email(
+    body: EmailVerificationIn,
+    store: Store = Depends(get_store),
 ):
-    return GuardianOut(
-        id=guardian["id"],
-        email=guardian["email"],
+    # 이미 발급된 토큰은 SMTP 서버가 일시적으로
+    # 다운되더라도 인증할 수 있어야 한다.
+    _verification_ready()
+
+    guardian = _check_credentials(body, store)
+
+    if not email_verification.verify_token(
+        store,
+        guardian["id"],
+        body.token,
+    ):
+        raise HTTPException(
+            400,
+            "유효하지 않거나 만료된 인증 코드예요.",
+        )
+
+    return EmailVerificationOut(
+        message="이메일 인증이 완료되었어요. 로그인해 주세요.",
     )
 
 
-@me_router.delete("/me", response_model=DeleteAccountOut)
+# ---------- 이메일 인증 재발송 ----------
+
+@router.post(
+    "/resend-verification",
+    response_model=EmailVerificationOut,
+)
+def resend_verification(
+    body: Credentials,
+    store: Store = Depends(get_store),
+):
+    _verification_ready(require_mail=True)
+
+    guardian = _check_credentials(body, store)
+
+    if email_verification.is_verified(guardian):
+        raise HTTPException(
+            409,
+            "이미 이메일 인증이 완료된 계정이에요.",
+        )
+
+    _send_verification(store, guardian)
+
+    return EmailVerificationOut(
+        message="인증 이메일을 다시 보냈어요.",
+    )
+
+
+# ---------- 보호자 정보 조회 ----------
+
+@me_router.get(
+    "/me",
+    response_model=GuardianOut,
+    response_model_exclude_none=True,
+)
+def me(
+    guardian: dict = Depends(require_guardian),
+):
+    return _guardian_out(guardian)
+
+
+# ---------- 회원 탈퇴 ----------
+
+@me_router.delete(
+    "/me",
+    response_model=DeleteAccountOut,
+)
 def delete_me(
     body: DeleteAccountIn,
     guardian: dict = Depends(require_guardian),
@@ -108,7 +325,6 @@ def delete_me(
 ):
     """비밀번호 재확인 후 계정 및 관련 기록 삭제."""
 
-    # 보호자 ID별 탈퇴 비밀번호 실패 횟수 제한
     ok = limiter.verify(
         f"delete:{guardian['id']}",
         lambda: auth.verify_password(
@@ -119,9 +335,13 @@ def delete_me(
 
     if not ok:
         raise HTTPException(
-            403, "비밀번호를 확인해 주세요."
+            403,
+            "비밀번호를 확인해 주세요.",
         )
 
     return DeleteAccountOut(
-        deleted=account.delete_account(store, guardian)
+        deleted=account.delete_account(
+            store,
+            guardian,
+        )
     )

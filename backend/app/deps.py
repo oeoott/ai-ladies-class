@@ -1,10 +1,14 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import (
+    HTTPAuthorizationCredentials,
+    HTTPBearer,
+)
 
+from . import config
 from .schemas import Walk
-from .services import auth
+from .services import auth, email_verification
 from .store import Store, get_store
 
 KST = timezone(timedelta(hours=9))
@@ -17,16 +21,44 @@ def today_kst():
 
 
 # ---------- 보호자 ----------
-def current_guardian(cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
-                     store: Store = Depends(get_store)) -> dict | None:
-    """토큰이 없으면 None(기기 기록으로 동작). 토큰이 있는데 올바르지 않으면 401."""
-    if cred is None:
-        return None
-    guardian_id = auth.read_token(cred.credentials)
-    guardian = store.get_guardian(guardian_id) if guardian_id else None
-    if guardian is None:
-        raise HTTPException(401, "다시 로그인해 주세요.", headers=_LOGIN)
-    return guardian
+def current_guardian(
+        cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
+        store: Store = Depends(get_store),
+    ) -> dict | None:
+        """보호자 JWT 및 이메일 인증 여부를 확인한다."""
+
+        # 로그인하지 않은 기기의 기존 사용 방식 유지
+        if cred is None:
+            return None
+
+        guardian_id = auth.read_token(cred.credentials)
+
+        guardian = (
+            store.get_guardian(guardian_id)
+            if guardian_id
+            else None
+        )
+
+        if guardian is None:
+            raise HTTPException(
+                401,
+                "다시 로그인해 주세요.",
+                headers=_LOGIN,
+            )
+
+        # 이메일 인증이 필요한 서비스에서는
+        # 기존에 발급된 JWT도 인증 여부를 검사한다.
+        if (
+            config.settings.email_verification_required
+            and not email_verification.is_verified(guardian)
+        ):
+            raise HTTPException(
+                403,
+                "이메일 인증을 먼저 완료해 주세요.",
+            )
+
+        return guardian
+
 
 
 def require_guardian(guardian: dict | None = Depends(current_guardian)) -> dict:
