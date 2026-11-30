@@ -24,6 +24,11 @@ class Settings:
     cosmos_key: str = ""
     cosmos_database: str = ""
     jwt_secret: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
 
     @property
     def openai_enabled(self) -> bool:
@@ -45,13 +50,39 @@ class Settings:
     def cosmos_enabled(self) -> bool:
         return bool(self.cosmos_endpoint and self.cosmos_key and self.cosmos_database)
 
+    @property
+    def email_enabled(self) -> bool:
+        return bool(
+            self.smtp_host
+            and self.smtp_username
+            and self.smtp_password
+            and self.smtp_from
+        )
+
 
 def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = None) -> Settings:
     environ = os.environ if environ is None else environ
     file = {k: (v or "").strip() for k, v in dotenv_values(path).items()} if path.exists() else {}
-    names = ("CORS_ORIGINS", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY", "AZURE_OPENAI_DEPLOYMENT",
-             "AZURE_LANGUAGE_ENDPOINT", "AZURE_LANGUAGE_KEY", "AZURE_CONTENT_SAFETY_ENDPOINT", "AZURE_CONTENT_SAFETY_KEY",
-             "STORE", "COSMOS_ENDPOINT", "COSMOS_KEY", "COSMOS_DATABASE", "JWT_SECRET")
+    names = (
+        "CORS_ORIGINS",
+        "AZURE_OPENAI_ENDPOINT",
+        "AZURE_OPENAI_KEY",
+        "AZURE_OPENAI_DEPLOYMENT",
+        "AZURE_LANGUAGE_ENDPOINT",
+        "AZURE_LANGUAGE_KEY",
+        "AZURE_CONTENT_SAFETY_ENDPOINT",
+        "AZURE_CONTENT_SAFETY_KEY",
+        "STORE",
+        "COSMOS_ENDPOINT",
+        "COSMOS_KEY",
+        "COSMOS_DATABASE",
+        "JWT_SECRET",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SMTP_FROM",
+    )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
     if store not in ("memory", "cosmos"):
@@ -71,6 +102,11 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         cosmos_key=env.get("COSMOS_KEY", ""),
         cosmos_database=env.get("COSMOS_DATABASE", ""),
         jwt_secret=env.get("JWT_SECRET", ""),
+        smtp_host=env.get("SMTP_HOST", ""),
+        smtp_port=int(env.get("SMTP_PORT") or "587"),
+        smtp_username=env.get("SMTP_USERNAME", ""),
+        smtp_password=env.get("SMTP_PASSWORD", ""),
+        smtp_from=env.get("SMTP_FROM", ""),
     )
 
 
