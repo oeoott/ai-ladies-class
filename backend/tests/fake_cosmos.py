@@ -6,8 +6,14 @@ delete_item, read_item, query_items. 쿼리는 `WHERE c.이름 = @이름 AND ...
 import copy
 import re
 import threading
+from uuid import uuid4
 
-from azure.cosmos.exceptions import CosmosResourceExistsError, CosmosResourceNotFoundError
+from azure.cosmos.exceptions import (
+    CosmosResourceExistsError,
+    CosmosResourceNotFoundError,
+    CosmosHttpResponseError,
+)
+
 
 _WHERE = re.compile(r"c\.(\w+) = @(\w+)")
 
@@ -26,7 +32,7 @@ class FakeContainer:
         return doc[self.pk_field], doc["id"]
 
     def _stored(self, doc):
-        return {**copy.deepcopy(doc), "_rid": "r", "_etag": "e", "_ts": 1}
+        return {**copy.deepcopy(doc), "_rid": "r", "_etag": uuid4().hex, "_ts": 1,}
 
     def create_item(self, body):
         with self._lock:
@@ -43,6 +49,40 @@ class FakeContainer:
         with self._lock:
             self.items[self._key(body)] = self._stored(body)
             return copy.deepcopy(self.items[self._key(body)])
+
+    def replace_item(
+        self,
+        item,
+        body,
+        *,
+        etag=None,
+        match_condition=None,
+    ):
+        """Cosmos DB의 조건부 문서 업데이트를 재현한다."""
+
+        with self._lock:
+            key = self._key(body)
+            current = self.items.get(key)
+
+            if current is None or current["id"] != item:
+                raise CosmosResourceNotFoundError(
+                    status_code=404,
+                    message="Not found",
+                )
+
+            if (
+                etag is not None
+                and current["_etag"] != etag
+            ):
+                raise CosmosHttpResponseError(
+                    status_code=412,
+                    message="Precondition failed",
+                )
+
+            self.items[key] = self._stored(body)
+
+            return copy.deepcopy(self.items[key])
+
 
     def delete_item(self, item, partition_key):
         with self._lock:

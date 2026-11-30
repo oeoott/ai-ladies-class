@@ -75,6 +75,12 @@ class Store(ABC):
     @abstractmethod
     def get_guardian_by_email(self, email: str) -> dict | None: ...
 
+    @abstractmethod
+    def update_guardian_if(self, guardian_id: str, expected: dict, changes: dict,
+    ) -> bool:
+        """보호자 문서가 예상 상태와 일치할 때만 변경한다."""
+        ...
+
     # --- 아이 프로필 ---
     @abstractmethod
     def create_child(self, guardian_id: str, **profile) -> dict | None:
@@ -209,6 +215,26 @@ class MemoryStore(Store):
     def get_guardian_by_email(self, email):
         guardian_id = self.guardian_emails.get(normalize_email(email))
         return self.get_guardian(guardian_id) if guardian_id else None
+
+    def update_guardian_if(self, guardian_id, expected, changes):
+        """메모리 저장소의 조건부 보호자 정보 업데이트."""
+
+        with self._lock:
+            guardian = self.guardians.get(guardian_id)
+
+            if guardian is None:
+                return False
+
+            if any(
+                guardian.get(key) != value
+                for key, value in expected.items()
+            ):
+                return False
+
+            guardian.update(copy.deepcopy(changes))
+
+            return True
+
 
     # --- 아이 프로필 ---
     def create_child(self, guardian_id, **profile):

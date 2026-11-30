@@ -24,6 +24,8 @@ from . import config
 from .schemas import Walk
 from .store import (Store, device_claim, empty_counts, latest, new_conversation, new_id, normalize_email, now_iso,
                     placement_doc, sticker_id)
+from azure.core import MatchConditions
+from azure.cosmos.exceptions import CosmosHttpResponseError
 
 log = logging.getLogger("maeum.store")
 
@@ -111,6 +113,47 @@ class CosmosStore(Store):
         email = normalize_email(email)
         link = self._read("guardian_emails", email, email)
         return self.get_guardian(link["guardian_id"]) if link else None
+
+    def update_guardian_if(self, guardian_id, expected, changes):
+        """Cosmos DB의 조건부 보호자 정보 업데이트."""
+
+        container = self._c["guardians"]
+
+        try:
+            current = container.read_item(
+                item=guardian_id,
+                partition_key=guardian_id,
+            )
+
+        except CosmosResourceNotFoundError:
+            return False
+
+        if any(
+            current.get(key) != value
+            for key, value in expected.items()
+        ):
+            return False
+
+        updated = _clean(current)
+        updated.update(changes)
+
+        try:
+            container.replace_item(
+                item=guardian_id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=MatchConditions.IfNotModified,
+            )
+
+        except CosmosHttpResponseError as error:
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            if error.status_code in (404, 412):
+                return False
+
+            raise
+
+        return True
+
 
     # --- 아이 프로필 ---
     def create_child(self, guardian_id, **profile):
