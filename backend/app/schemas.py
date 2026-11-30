@@ -189,6 +189,36 @@ class EmailVerificationOut(BaseModel):
     message: str
 
 
+class ForgotPasswordIn(BaseModel):
+    """비밀번호 재설정 이메일 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(
+        max_length=254,
+        pattern=EMAIL_PATTERN,
+    )
+
+
+class ResetPasswordIn(ForgotPasswordIn):
+    """비밀번호 재설정 요청."""
+
+    token: str = Field(
+        min_length=20,
+        max_length=128,
+    )
+
+    new_password: str = Field(
+        min_length=8,
+        max_length=128,
+    )
+
+
+class PasswordResetOut(BaseModel):
+    """비밀번호 재설정 API 응답."""
+
+    message: str
+
 
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------
 Character = Literal["lion", "rabbit", "bear"]  # 프론트 App.jsx의 숲 친구 id

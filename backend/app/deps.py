@@ -22,42 +22,51 @@ def today_kst():
 
 # ---------- 보호자 ----------
 def current_guardian(
-        cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
-        store: Store = Depends(get_store),
-    ) -> dict | None:
-        """보호자 JWT 및 이메일 인증 여부를 확인한다."""
+    cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    store: Store = Depends(get_store),
+) -> dict | None:
+    """보호자 JWT, 인증 버전 및 이메일 인증 여부 확인."""
 
-        # 로그인하지 않은 기기의 기존 사용 방식 유지
-        if cred is None:
-            return None
+    if cred is None:
+        return None
 
-        guardian_id = auth.read_token(cred.credentials)
+    claims = auth.read_token_claims(
+        cred.credentials
+    )
 
-        guardian = (
-            store.get_guardian(guardian_id)
-            if guardian_id
-            else None
+    guardian = (
+        store.get_guardian(claims["sub"])
+        if claims
+        else None
+    )
+
+    if guardian is None:
+        raise HTTPException(
+            401,
+            "다시 로그인해 주세요.",
+            headers=_LOGIN,
         )
 
-        if guardian is None:
-            raise HTTPException(
-                401,
-                "다시 로그인해 주세요.",
-                headers=_LOGIN,
-            )
+    # 비밀번호 재설정 이전에 발급된 JWT 차단
+    if claims["ver"] != guardian.get("auth_version", 0):
+        raise HTTPException(
+            401,
+            "다시 로그인해 주세요.",
+            headers=_LOGIN,
+        )
 
-        # 이메일 인증이 필요한 서비스에서는
-        # 기존에 발급된 JWT도 인증 여부를 검사한다.
-        if (
-            config.settings.email_verification_required
-            and not email_verification.is_verified(guardian)
-        ):
-            raise HTTPException(
-                403,
-                "이메일 인증을 먼저 완료해 주세요.",
-            )
+    # 기존 이메일 인증 검사 유지
+    if (
+        config.settings.email_verification_required
+        and not email_verification.is_verified(guardian)
+    ):
+        raise HTTPException(
+            403,
+            "이메일 인증을 먼저 완료해 주세요.",
+        )
 
-        return guardian
+    return guardian
+
 
 
 

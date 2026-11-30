@@ -1,7 +1,12 @@
 
 """보호자 가입·로그인·이메일 인증·탈퇴 (백엔드 1)."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+)
 
 from .. import config
 from ..deps import require_guardian
@@ -12,7 +17,10 @@ from ..schemas import (
     DeleteAccountOut,
     EmailVerificationIn,
     EmailVerificationOut,
+    ForgotPasswordIn,
     GuardianOut,
+    PasswordResetOut,
+    ResetPasswordIn,
     SignupPendingOut,
 )
 from ..services import (
@@ -20,6 +28,7 @@ from ..services import (
     auth,
     email,
     email_verification,
+    password_reset,
 )
 from ..services.rate_limit import PasswordAttemptLimiter
 from ..store import Store, get_store, normalize_email
@@ -84,11 +93,15 @@ def _guardian_out(guardian: dict) -> GuardianOut:
     )
 
 
+
 def _out(guardian: dict) -> AuthOut:
-    """JWT 및 보호자 정보 반환."""
+    """인증 버전이 포함된 JWT 및 보호자 정보 반환."""
 
     return AuthOut(
-        token=auth.make_token(guardian["id"]),
+        token=auth.make_token(
+            guardian["id"],
+            guardian.get("auth_version", 0),
+        ),
         guardian=_guardian_out(guardian),
     )
 
@@ -344,4 +357,127 @@ def delete_me(
             store,
             guardian,
         )
+    )
+
+
+# ---------- 비밀번호 재설정 ----------
+
+def _deliver_password_reset(
+    store: Store,
+    email_address: str,
+) -> None:
+    """계정 확인, 재설정 토큰 발급 및 이메일 전송."""
+
+    guardian = store.get_guardian_by_email(
+        email_address
+    )
+
+    if guardian is None:
+        return
+
+    token = password_reset.issue_token(
+        store,
+        guardian["id"],
+    )
+
+    if token is None:
+        return
+
+    try:
+        email.send_email(
+            recipient=guardian["email"],
+            subject="[마음숲] 비밀번호 재설정",
+            body=(
+                "안녕하세요, 마음숲입니다.\n\n"
+                "보호자 계정의 비밀번호 재설정이 "
+                "요청되었습니다.\n\n"
+                f"재설정 코드: {token}\n\n"
+                "재설정 코드는 15분 동안 유효합니다.\n"
+                "직접 요청하지 않았다면 "
+                "이 이메일을 무시해 주세요."
+            ),
+        )
+
+    except (
+        email.EmailUnavailable,
+        email.EmailDeliveryError,
+    ):
+        # 발송 실패로 계정 존재 여부가 노출되지 않도록 한다.
+        return
+
+
+@router.post(
+    "/forgot-password",
+    response_model=PasswordResetOut,
+)
+def forgot_password(
+    body: ForgotPasswordIn,
+    background_tasks: BackgroundTasks,
+    store: Store = Depends(get_store),
+):
+    """비밀번호 재설정 이메일 요청."""
+
+    _ready()
+
+    if not email.enabled():
+        raise HTTPException(
+            503,
+            "지금은 비밀번호 재설정 이메일을 "
+            "보낼 수 없어요.",
+        )
+
+    # 계정 조회와 이메일 전송은 응답 이후 처리한다.
+    background_tasks.add_task(
+        _deliver_password_reset,
+        store,
+        normalize_email(body.email),
+    )
+
+    # 가입 여부, 재발급 제한, 발송 실패에 대해
+    # 동일한 메시지를 반환한다.
+    return PasswordResetOut(
+        message=(
+            "가입된 이메일이라면 "
+            "비밀번호 재설정 안내가 발송돼요."
+        ),
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=PasswordResetOut,
+)
+def reset_password(
+    body: ResetPasswordIn,
+    store: Store = Depends(get_store),
+):
+    """재설정 토큰 검증 후 비밀번호 변경."""
+
+    _ready()
+
+    guardian = store.get_guardian_by_email(
+        normalize_email(body.email)
+    )
+
+    success = (
+        guardian is not None
+        and password_reset.reset_password(
+            store,
+            guardian["id"],
+            body.token,
+            body.new_password,
+        )
+    )
+
+    if not success:
+        raise HTTPException(
+            400,
+            "유효하지 않거나 만료된 재설정 코드예요.",
+        )
+
+    return PasswordResetOut(
+        message=(
+            "비밀번호가 변경되었어요. "
+            "새 비밀번호로 로그인해 주세요."
+        ),
     )
