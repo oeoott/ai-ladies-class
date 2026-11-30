@@ -220,6 +220,30 @@ class PasswordResetOut(BaseModel):
     message: str
 
 
+
+class GuardianConsentIn(BaseModel):
+    """보호자 개인정보 수집 및 이용 동의 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: str = Field(
+        min_length=1,
+        max_length=64,
+    )
+
+    accepted: bool = Field(strict=True)
+
+
+class GuardianConsentOut(BaseModel):
+    """현재 보호자 동의 상태."""
+
+    version: str
+
+    accepted: bool
+
+    accepted_at: str | None = None
+    
+
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------
 Character = Literal["lion", "rabbit", "bear"]  # 프론트 App.jsx의 숲 친구 id
 

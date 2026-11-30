@@ -18,6 +18,8 @@ from ..schemas import (
     EmailVerificationIn,
     EmailVerificationOut,
     ForgotPasswordIn,
+    GuardianConsentIn,
+    GuardianConsentOut,
     GuardianOut,
     PasswordResetOut,
     ResetPasswordIn,
@@ -26,6 +28,7 @@ from ..schemas import (
 from ..services import (
     account,
     auth,
+    consent,
     email,
     email_verification,
     password_reset,
@@ -481,3 +484,59 @@ def reset_password(
             "새 비밀번호로 로그인해 주세요."
         ),
     )
+
+
+# ---------- 보호자 동의 관리 ----------
+
+@router.get(
+    "/consent",
+    response_model=GuardianConsentOut,
+)
+def get_consent(
+    guardian: dict = Depends(require_guardian),
+):
+    """현재 보호자의 개인정보 수집 및 이용 동의 상태."""
+
+    return GuardianConsentOut(
+        **consent.get_status(guardian)
+    )
+
+
+@router.post(
+    "/consent",
+    response_model=GuardianConsentOut,
+)
+def create_consent(
+    body: GuardianConsentIn,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """보호자의 명시적인 개인정보 수집 및 이용 동의 기록."""
+
+    if not body.accepted:
+        raise HTTPException(
+            400,
+            "명시적인 동의가 필요해요.",
+        )
+
+    if body.version != consent.CURRENT_VERSION:
+        raise HTTPException(
+            409,
+            "동의 문서가 변경되었어요. "
+            "최신 문서를 확인해 주세요.",
+        )
+
+    result = consent.record_consent(
+        store,
+        guardian,
+        body.version,
+    )
+
+    if result is None:
+        raise HTTPException(
+            409,
+            "동의 정보를 저장하지 못했어요. "
+            "다시 시도해 주세요.",
+        )
+
+    return GuardianConsentOut(**result)
