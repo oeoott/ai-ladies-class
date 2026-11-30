@@ -567,3 +567,25 @@ class DeletedCounts(BaseModel):
 
 class DeleteAccountOut(BaseModel):
     deleted: DeletedCounts
+
+
+# ---------- 보호자 리포트 이메일 발송 ----------
+
+class ReportEmailIn(BaseModel):
+    """보호자 학습 리포트 이메일 발송 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    from_day: Date
+    to_day: Date
+
+
+class ReportEmailOut(BaseModel):
+    """리포트 이메일 발송 결과."""
+
+    status: Literal["sent"] = "sent"
+
+    from_day: Date
+    to_day: Date
+
+    message: str
