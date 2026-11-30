@@ -202,35 +202,83 @@ def _build_summary(
 
 # ---------- 보호자 학습 리포트 ----------
 
+
 def build_report(
     store: Store,
     child_id: str,
     start: date,
     end: date,
 ) -> Report:
-    """산책 날짜 기준으로 학습 기록을 집계한다."""
+    """단일 기간의 학습 리포트 생성."""
+
+    return build_period_reports(
+        store,
+        child_id,
+        [(start, end)],
+    )[0]
+
+
+def build_period_reports(
+    store: Store,
+    child_id: str,
+    periods: list[tuple[date, date]],
+) -> list[Report]:
+    """학습 데이터를 한 번 조회하고 여러 기간을 집계한다."""
+
+    walk_rows = store.list_walks(child_id)
+
+    attempt_rows = store.list_attempts(child_id)
+
+    conversation_rows = store.list_conversations(child_id)
+
+    sticker_rows = store.sticker_days(child_id)
+
+    return [
+        _build_report_from_records(
+            child_id=child_id,
+            start=start,
+            end=end,
+            walk_rows=walk_rows,
+            attempt_rows=attempt_rows,
+            conversation_rows=conversation_rows,
+            sticker_rows=sticker_rows,
+        )
+        for start, end in periods
+    ]
+
+
+def _build_report_from_records(
+    child_id: str,
+    start: date,
+    end: date,
+    walk_rows: list[Walk],
+    attempt_rows: list[dict],
+    conversation_rows: list[dict],
+    sticker_rows: list[str],
+) -> Report:
+    """이미 조회한 학습 데이터를 기간별로 집계한다."""
 
     walks = {
         walk.id: walk
-        for walk in store.list_walks(child_id)
+        for walk in walk_rows
         if start <= walk.day <= end
     }
 
     attempts = [
         row
-        for row in store.list_attempts(child_id)
+        for row in attempt_rows
         if row.get("walk_id") in walks
     ]
 
     conversations = [
         conv
-        for conv in store.list_conversations(child_id)
+        for conv in conversation_rows
         if conv["walk_id"] in walks
     ]
 
     sticker_days = [
         day
-        for day in store.sticker_days(child_id)
+        for day in sticker_rows
         if str(start) <= day <= str(end)
     ]
 

@@ -9,6 +9,11 @@ from ..services.report import build_monthly, build_report
 from ..store import Store, get_store
 from ..services.placement import InvalidPlacement, determine_level
 
+from typing import Literal
+
+from ..schemas import ReportTrends
+from ..services.report_trends import build_trends
+
 router = APIRouter(prefix="/children/{child_id}", tags=["레벨 테스트·리포트"])
 
 DEFAULT_DAYS = 30  # 기간을 비우면 오늘까지 30일
@@ -84,3 +89,77 @@ def monthly(child_id: str, to: str | None = Query(None, pattern=r"^\d{4}-(0[1-9]
         today = today_kst()
         year, month = today.year, today.month
     return build_monthly(store, child_id, year, month, months)
+
+
+
+@router.get(
+    "/report/trends",
+    response_model=ReportTrends,
+)
+def report_trends(
+    child_id: str,
+
+    start: date | None = Query(
+        None,
+        alias="from",
+    ),
+
+    end: date | None = Query(
+        None,
+        alias="to",
+    ),
+
+    unit: Literal["week", "month"] = Query(
+        "week"
+    ),
+
+    guardian: dict = Depends(require_guardian),
+
+    store: Store = Depends(get_store),
+):
+    """보호자용 주간·월간 학습 추이 및 이전 기간 비교."""
+
+    # 기존 보호자 소유권 검사
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
+
+    end = end or today_kst()
+
+    if start is None:
+        if end.toordinal() < DEFAULT_DAYS:
+            raise HTTPException(
+                422,
+                "조회 기간을 확인해 주세요.",
+            )
+
+        start = end - timedelta(
+            days=DEFAULT_DAYS - 1
+        )
+
+    # 기존 리포트와 동일한 최대 조회 기간
+    if (
+        start > end
+        or (end - start).days >= MAX_DAYS
+    ):
+        raise HTTPException(
+            422,
+            f"조회 기간은 {MAX_DAYS}일 이내여야 해요.",
+        )
+
+    try:
+        return build_trends(
+            store=store,
+            child_id=child_id,
+            start=start,
+            end=end,
+            unit=unit,
+        )
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from None

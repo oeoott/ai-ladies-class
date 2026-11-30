@@ -441,6 +441,56 @@ class Report(BaseModel):
     summary: LearningSummary
 
 
+class ReportPeriod(BaseModel):
+    """특정 기간의 학습 요약."""
+
+    from_day: Date
+    to_day: Date
+    summary: LearningSummary
+
+
+class TrendPeriod(ReportPeriod):
+    """주간 또는 월간 학습 추이."""
+
+    partial: bool
+
+
+class LearningChange(BaseModel):
+    """현재 기간과 이전 기간의 학습 지표 차이."""
+
+    active_days: int
+    reward_days: int
+
+    walks_started: int
+    walks_completed: int
+
+    completion_rate_pp: float | None
+
+    emotion_accuracy_pp: float | None
+    emotion_hint_rate_pp: float | None
+
+    mirror_recorded_walks: int
+
+    story_action_walks: int
+    story_participating_walks: int
+    story_turns: int
+
+
+class ReportTrends(BaseModel):
+    """기간별 학습 변화 및 비교 리포트."""
+
+    child_id: str
+
+    unit: Literal["week", "month"]
+
+    current: ReportPeriod
+    previous: ReportPeriod
+
+    change: LearningChange
+
+    periods: list[TrendPeriod]
+
+
 class MonthWalks(BaseModel):
     month: str  # "2026-11"
     walks: int  # 그 달에 산책한 날 수 (스티커 받은 날, 대시보드 달력과 같은 기준)
