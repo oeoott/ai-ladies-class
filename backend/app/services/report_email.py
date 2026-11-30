@@ -36,11 +36,38 @@ class ReportEmailConflict(Exception):
     """동시 발송 요청 또는 보호자 정보 변경."""
 
 
+class ReportEmailAlreadyClaimed(ReportEmailConflict):
+    """이미 자동 발송이 예약된 기간."""
+
+
+def auto_claimed(
+    guardian: dict,
+    child_id: str,
+    frequency: str,
+    end: date,
+) -> bool:
+    """동일하거나 더 이전 기간이 이미 예약되었는지 확인한다."""
+
+    claims = guardian.get(
+        "report_email_auto_claims"
+    ) or {}
+
+    key = f"{child_id}:{frequency}"
+
+    last_period = claims.get(key)
+
+    return (
+        last_period is not None
+        and last_period >= end.isoformat()
+    )
+
+
 def _now() -> int:
     return int(time.time())
 
 
 # ---------- 발송 예약 및 초기 이력 ----------
+
 
 def reserve_send(
     store: Store,
@@ -49,10 +76,61 @@ def reserve_send(
     start: date,
     end: date,
     source: Literal["manual", "automatic"] = "manual",
+    frequency: Literal["weekly", "monthly"] | None = None,
 ) -> str:
-    """발송 제한 기록과 pending 이력을 함께 저장한다."""
+    """발송 제한, 발송 이력 및 자동 발송 기간을 함께 예약한다."""
 
     now = _now()
+
+    auto_expected = {}
+    auto_changes = {}
+
+    # ---------- 자동 발송 기간 중복 방지 ----------
+
+    if source == "automatic":
+
+        settings = guardian.get(
+            "report_email_settings"
+        ) or {}
+
+        if (
+            frequency not in ("weekly", "monthly")
+            or settings.get("enabled") is not True
+            or settings.get("child_id") != child_id
+            or settings.get("frequency") != frequency
+        ):
+            raise ReportEmailConflict()
+
+        if auto_claimed(
+            guardian,
+            child_id,
+            frequency,
+            end,
+        ):
+            raise ReportEmailAlreadyClaimed()
+
+        previous_claims = guardian.get(
+            "report_email_auto_claims"
+        )
+
+        claims = dict(
+            previous_claims or {}
+        )
+
+        key = f"{child_id}:{frequency}"
+
+        claims[key] = end.isoformat()
+
+        auto_expected = {
+            "report_email_settings": settings,
+            "report_email_auto_claims": previous_claims,
+        }
+
+        auto_changes = {
+            "report_email_auto_claims": claims,
+        }
+
+    # ---------- 공통 발송 제한 ----------
 
     last_requested = guardian.get(
         "report_email_requested_at"
@@ -66,6 +144,8 @@ def reserve_send(
             raise ReportEmailCooldown(
                 SEND_INTERVAL_SECONDS - elapsed
             )
+
+    # ---------- pending 발송 이력 ----------
 
     previous_history = guardian.get(
         "report_email_history"
@@ -87,11 +167,11 @@ def reserve_send(
         status="pending",
     ).model_dump(mode="json")
 
-    # 최신 요청을 맨 앞에 배치한다.
     history.insert(0, record)
 
-    # 보호자 문서가 무한히 커지지 않도록 제한한다.
     history = history[:MAX_HISTORY_ITEMS]
+
+    # ---------- 조건부 DB 업데이트 ----------
 
     expected = {
         "auth_version": guardian.get("auth_version"),
@@ -104,11 +184,13 @@ def reserve_send(
         ),
         "report_email_requested_at": last_requested,
         "report_email_history": previous_history,
+        **auto_expected,
     }
 
     changes = {
         "report_email_requested_at": now,
         "report_email_history": history,
+        **auto_changes,
     }
 
     updated = store.update_guardian_if(
@@ -121,6 +203,7 @@ def reserve_send(
         raise ReportEmailConflict()
 
     return request_id
+
 
 
 # ---------- 발송 결과 저장 ----------

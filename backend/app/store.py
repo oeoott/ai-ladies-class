@@ -76,6 +76,11 @@ class Store(ABC):
     def get_guardian_by_email(self, email: str) -> dict | None: ...
 
     @abstractmethod
+    def list_report_subscriber_ids(self) -> list[str]:
+        """정기 학습 리포트를 활성화한 보호자 ID 목록."""
+        ...
+
+    @abstractmethod
     def update_guardian_if(self, guardian_id: str, expected: dict, changes: dict,
     ) -> bool:
         """보호자 문서가 예상 상태와 일치할 때만 변경한다."""
@@ -215,6 +220,17 @@ class MemoryStore(Store):
     def get_guardian_by_email(self, email):
         guardian_id = self.guardian_emails.get(normalize_email(email))
         return self.get_guardian(guardian_id) if guardian_id else None
+
+    def list_report_subscriber_ids(self) -> list[str]:
+        with self._lock:
+            return [
+                guardian["id"]
+                for guardian in self.guardians.values()
+                if (
+                    guardian.get("report_email_settings")
+                    or {}
+                ).get("enabled") is True
+            ]
 
     def update_guardian_if(self, guardian_id, expected, changes):
         """메모리 저장소의 조건부 보호자 정보 업데이트."""

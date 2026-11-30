@@ -114,6 +114,31 @@ class CosmosStore(Store):
         link = self._read("guardian_emails", email, email)
         return self.get_guardian(link["guardian_id"]) if link else None
 
+    def list_report_subscriber_ids(self) -> list[str]:
+        items = self._c["guardians"].query_items(
+            query=(
+                "SELECT c.id, c.report_email_settings "
+                "FROM c "
+                "WHERE c.report_email_settings.enabled = @enabled"
+            ),
+            parameters=[
+                {
+                    "name": "@enabled",
+                    "value": True,
+                }
+            ],
+            enable_cross_partition_query=True,
+        )
+
+        return [
+            item["id"]
+            for item in items
+            if (
+                item.get("report_email_settings")
+                or {}
+            ).get("enabled") is True
+        ]
+
     def update_guardian_if(self, guardian_id, expected, changes):
         """Cosmos DB의 조건부 보호자 정보 업데이트."""
 
