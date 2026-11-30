@@ -476,6 +476,19 @@ class LearningChange(BaseModel):
     story_turns: int
 
 
+class ReportNarrative(BaseModel):
+    """보호자용 학습 결과 자연어 요약."""
+
+    participation: str
+    emotion: str
+    mirror: str
+    story: str
+
+    comparison: list[str]
+
+    notice: str
+
+
 class ReportTrends(BaseModel):
     """기간별 학습 변화 및 비교 리포트."""
 
@@ -489,6 +502,8 @@ class ReportTrends(BaseModel):
     change: LearningChange
 
     periods: list[TrendPeriod]
+
+    narrative: ReportNarrative
 
 
 class MonthWalks(BaseModel):

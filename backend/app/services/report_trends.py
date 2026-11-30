@@ -14,6 +14,7 @@ from ..schemas import (
 )
 from ..store import Store
 from .report import build_period_reports
+from .report_narrative import build_narrative
 
 
 def _percentage_point(
@@ -205,6 +206,7 @@ def build_trends(
     current = reports[0]
     previous = reports[1]
 
+    # 주간·월간 학습 추이 생성
     trends = [
         TrendPeriod(
             from_day=period_start,
@@ -222,6 +224,20 @@ def build_trends(
         )
     ]
 
+    # 이전 기간 대비 변화량 계산
+    change = _build_change(
+        current.summary,
+        previous.summary,
+    )
+
+    # 보호자용 자연어 요약 생성
+    narrative = build_narrative(
+        current=current.summary,
+        previous=previous.summary,
+        change=change,
+    )
+
+    # 최종 학습 추이 리포트 반환
     return ReportTrends(
         child_id=child_id,
         unit=unit,
@@ -238,10 +254,9 @@ def build_trends(
             summary=previous.summary,
         ),
 
-        change=_build_change(
-            current.summary,
-            previous.summary,
-        ),
+        change=change,
 
         periods=trends,
+
+        narrative=narrative,
     )
