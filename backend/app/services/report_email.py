@@ -1,16 +1,27 @@
 
-"""보호자 학습 리포트 이메일 생성 및 발송 관리."""
+"""보호자 학습 리포트 이메일 생성 및 발송 이력 관리."""
 
+import logging
 import time
-from datetime import date
 
+from datetime import date
+from typing import Literal
+from uuid import uuid4
+
+from ..schemas import ReportEmailHistoryItem
 from ..store import Store
 from . import email
 from .report_narrative import render_narrative
 from .report_trends import build_trends
 
 
+logger = logging.getLogger(__name__)
+
 SEND_INTERVAL_SECONDS = 60
+
+MAX_HISTORY_ITEMS = 50
+
+MAX_UPDATE_RETRIES = 3
 
 
 class ReportEmailCooldown(Exception):
@@ -29,13 +40,17 @@ def _now() -> int:
     return int(time.time())
 
 
-# ---------- 발송 제한 ----------
+# ---------- 발송 예약 및 초기 이력 ----------
 
 def reserve_send(
     store: Store,
     guardian: dict,
-) -> None:
-    """조건부 DB 업데이트를 통해 중복 발송 요청을 제한한다."""
+    child_id: str,
+    start: date,
+    end: date,
+    source: Literal["manual", "automatic"] = "manual",
+) -> str:
+    """발송 제한 기록과 pending 이력을 함께 저장한다."""
 
     now = _now()
 
@@ -52,7 +67,32 @@ def reserve_send(
                 SEND_INTERVAL_SECONDS - elapsed
             )
 
-    # 보호자 인증 및 동의 상태가 변경되지 않았는지 확인
+    previous_history = guardian.get(
+        "report_email_history"
+    )
+
+    history = list(
+        previous_history or []
+    )
+
+    request_id = uuid4().hex
+
+    record = ReportEmailHistoryItem(
+        id=request_id,
+        child_id=child_id,
+        source=source,
+        from_day=start,
+        to_day=end,
+        requested_at=now,
+        status="pending",
+    ).model_dump(mode="json")
+
+    # 최신 요청을 맨 앞에 배치한다.
+    history.insert(0, record)
+
+    # 보호자 문서가 무한히 커지지 않도록 제한한다.
+    history = history[:MAX_HISTORY_ITEMS]
+
     expected = {
         "auth_version": guardian.get("auth_version"),
         "email": guardian["email"],
@@ -63,10 +103,12 @@ def reserve_send(
             "consent_records"
         ),
         "report_email_requested_at": last_requested,
+        "report_email_history": previous_history,
     }
 
     changes = {
         "report_email_requested_at": now,
+        "report_email_history": history,
     }
 
     updated = store.update_guardian_if(
@@ -77,6 +119,129 @@ def reserve_send(
 
     if not updated:
         raise ReportEmailConflict()
+
+    return request_id
+
+
+# ---------- 발송 결과 저장 ----------
+
+def finish_send(
+    store: Store,
+    guardian_id: str,
+    request_id: str,
+    status: Literal["sent", "failed"],
+) -> bool:
+    """pending 상태의 이메일 발송 이력을 갱신한다."""
+
+    for _ in range(MAX_UPDATE_RETRIES):
+
+        guardian = store.get_guardian(
+            guardian_id
+        )
+
+        if guardian is None:
+            return False
+
+        previous_history = guardian.get(
+            "report_email_history"
+        )
+
+        history = [
+            dict(item)
+            for item in previous_history or []
+        ]
+
+        target = next(
+            (
+                item
+                for item in history
+                if item["id"] == request_id
+            ),
+            None,
+        )
+
+        if target is None:
+            return False
+
+        # 이미 완료된 발송 상태는 덮어쓰지 않는다.
+        if target["status"] != "pending":
+            return target["status"] == status
+
+        target["status"] = status
+
+        target["finished_at"] = _now()
+
+        updated = store.update_guardian_if(
+            guardian_id,
+            {
+                "report_email_history": previous_history,
+            },
+            {
+                "report_email_history": history,
+            },
+        )
+
+        if updated:
+            return True
+
+    return False
+
+
+def record_result(
+    store: Store,
+    guardian_id: str,
+    request_id: str,
+    status: Literal["sent", "failed"],
+) -> None:
+    """발송 결과를 저장한다.
+
+    SMTP 발송이 성공한 이후 이력 저장에 실패했다고
+    이메일 자체가 실패했다고 응답하지 않는다.
+    """
+
+    try:
+        updated = finish_send(
+            store,
+            guardian_id,
+            request_id,
+            status,
+        )
+
+        if not updated:
+            logger.warning(
+                "Report email history update incomplete"
+            )
+
+    except Exception:
+        # 로그에 이메일 주소와 학습 내용을 남기지 않는다.
+        logger.error(
+            "Report email history update failed"
+        )
+
+
+# ---------- 발송 이력 조회 ----------
+
+def get_history(
+    guardian: dict,
+    child_id: str,
+    limit: int = MAX_HISTORY_ITEMS,
+) -> list[ReportEmailHistoryItem]:
+    """해당 아동의 최근 발송 이력을 반환한다."""
+
+    history = guardian.get(
+        "report_email_history"
+    ) or []
+
+    rows = [
+        item
+        for item in history
+        if item.get("child_id") == child_id
+    ]
+
+    return [
+        ReportEmailHistoryItem.model_validate(item)
+        for item in rows[:limit]
+    ]
 
 
 # ---------- 이메일 본문 생성 ----------

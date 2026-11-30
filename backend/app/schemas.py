@@ -589,3 +589,53 @@ class ReportEmailOut(BaseModel):
     to_day: Date
 
     message: str
+
+
+# ---------- 리포트 이메일 설정 및 발송 이력 ----------
+
+class ReportEmailSettingsIn(BaseModel):
+    """정기 학습 리포트 수신 설정."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool = Field(strict=True)
+
+    frequency: Literal["weekly", "monthly"]
+
+
+class ReportEmailSettingsOut(BaseModel):
+    """현재 정기 리포트 수신 설정."""
+
+    child_id: str
+
+    enabled: bool = False
+
+    frequency: Literal["weekly", "monthly"] = "weekly"
+
+    updated_at: str | None = None
+
+
+class ReportEmailHistoryItem(BaseModel):
+    """개별 리포트 이메일 발송 이력."""
+
+    id: str
+    child_id: str
+
+    source: Literal["manual", "automatic"]
+
+    from_day: Date
+    to_day: Date
+
+    requested_at: int
+
+    finished_at: int | None = None
+
+    status: Literal["pending", "sent", "failed"]
+
+
+class ReportEmailHistoryOut(BaseModel):
+    """최근 리포트 이메일 발송 이력."""
+
+    child_id: str
+
+    items: list[ReportEmailHistoryItem]

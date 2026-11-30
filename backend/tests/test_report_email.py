@@ -544,16 +544,16 @@ def test_cooldown_is_isolated_by_guardian(env):
 
 # ---------- 동시 발송 요청 ----------
 
+
 def test_concurrent_report_email_reservations(env):
 
     client, store, sender, _ = env
 
-    _, _, guardian_id = create_family(
+    _, child_id, guardian_id = create_family(
         client,
         store,
     )
 
-    # 동일한 보호자 상태를 읽은 동시 요청 재현
     guardian = store.get_guardian(
         guardian_id
     )
@@ -562,8 +562,11 @@ def test_concurrent_report_email_reservations(env):
 
         try:
             report_email.reserve_send(
-                store,
-                guardian,
+                store=store,
+                guardian=guardian,
+                child_id=child_id,
+                start=START,
+                end=END,
             )
 
             return True
@@ -580,7 +583,18 @@ def test_concurrent_report_email_reservations(env):
             pool.map(reserve, range(8))
         )
 
-    # 동시에 요청해도 발송 예약은 하나만 성공
     assert results.count(True) == 1
 
     assert results.count(False) == 7
+
+    # 동시 요청에서도 발송 이력은 하나만 생성된다.
+    latest = store.get_guardian(
+        guardian_id
+    )
+
+    history = latest["report_email_history"]
+
+    assert len(history) == 1
+
+    assert history[0]["status"] == "pending"
+
