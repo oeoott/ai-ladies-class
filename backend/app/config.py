@@ -30,6 +30,7 @@ class Settings:
     smtp_password: str = ""
     smtp_from: str = ""
     email_verification_required: bool = False
+    learning_completion_required: bool = False
 
     @property
     def openai_enabled(self) -> bool:
@@ -84,6 +85,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         "SMTP_PASSWORD",
         "SMTP_FROM",
         "EMAIL_VERIFICATION_REQUIRED",
+        "LEARNING_COMPLETION_REQUIRED",
     )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
@@ -99,6 +101,17 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         raise ValueError(
             "EMAIL_VERIFICATION_REQUIRED는 true 또는 false여야 해요."
         )
+
+    completion_required = (
+        env.get("LEARNING_COMPLETION_REQUIRED", "").lower()
+        or "false"
+    )
+
+    if completion_required not in ("true", "false"):
+        raise ValueError(
+            "LEARNING_COMPLETION_REQUIRED는 true 또는 false여야 해요."
+        )
+    
     return Settings(
         **({"cors_origins": origins} if origins else {}),
         openai_endpoint=env.get("AZURE_OPENAI_ENDPOINT", "").rstrip("/"),
@@ -119,6 +132,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         smtp_password=env.get("SMTP_PASSWORD", ""),
         smtp_from=env.get("SMTP_FROM", ""),
         email_verification_required=(verification_required == "true"),
+        learning_completion_required=(completion_required == "true"),
     )
 
 

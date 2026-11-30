@@ -52,6 +52,25 @@ class WalkComplete(BaseModel):
     sticker_count: int
 
 
+class LearningProgress(BaseModel):
+    """실제 학습 기록을 기반으로 계산한 산책 진행 상태."""
+
+    walk_id: str
+
+    emotion_completed: bool
+    mirror_completed: bool
+    story_completed: bool
+
+    completed_steps: int = Field(ge=0, le=3)
+    total_steps: int = 3
+
+    progress_percent: int = Field(ge=0, le=100)
+
+    ready_to_complete: bool
+
+    missing_steps: list[str]
+
+
 # ---------- 학습 1: 감정 탐색 ----------
 class EmotionLesson(BaseModel):
     topic_id: TopicId

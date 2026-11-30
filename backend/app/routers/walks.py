@@ -1,47 +1,176 @@
-"""공통: 하루 한 감정 산책(학습 1→2→3)과 스티커."""
-from fastapi import APIRouter, Depends
 
+"""공통: 하루 한 감정 산책(학습 1→2→3)과 스티커."""
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+)
+
+from .. import config
 from ..content import emotions, topic_ids
-from ..deps import check_child, child_access, current_guardian, open_walk, today_kst, walk_or_404
-from ..schemas import Walk, WalkComplete, WalkStart
+from ..deps import (
+    check_child,
+    child_access,
+    current_guardian,
+    open_walk,
+    today_kst,
+    walk_or_404,
+)
+from ..schemas import (
+    LearningProgress,
+    Walk,
+    WalkComplete,
+    WalkStart,
+)
+from ..services.learning import build_progress
 from ..store import Store, get_store
+
 
 router = APIRouter(tags=["산책"])
 
 
 @router.get("/topics")
 def list_topics():
-    return [{"id": t, "label": emotions()[t]["label"]} for t in topic_ids()]
+    return [
+        {
+            "id": topic,
+            "label": emotions()[topic]["label"],
+        }
+        for topic in topic_ids()
+    ]
 
 
-@router.post("/walks", response_model=Walk)
-def start_walk(body: WalkStart, guardian: dict | None = Depends(current_guardian), store: Store = Depends(get_store)):
-    check_child(body.child_id, guardian, store)
-    return store.create_walk(child_id=body.child_id, topic_id=body.topic_id, level=body.level,
-                             review=body.review, day=body.day or today_kst())
+@router.post(
+    "/walks",
+    response_model=Walk,
+)
+def start_walk(
+    body: WalkStart,
+    guardian: dict | None = Depends(current_guardian),
+    store: Store = Depends(get_store),
+):
+    check_child(
+        body.child_id,
+        guardian,
+        store,
+    )
+
+    return store.create_walk(
+        child_id=body.child_id,
+        topic_id=body.topic_id,
+        level=body.level,
+        review=body.review,
+        day=body.day or today_kst(),
+    )
 
 
-@router.get("/walks/{walk_id}", response_model=Walk)
-def get_walk(walk: Walk = Depends(walk_or_404)):
+@router.get(
+    "/walks/{walk_id}",
+    response_model=Walk,
+)
+def get_walk(
+    walk: Walk = Depends(walk_or_404),
+):
     return walk
 
 
-@router.post("/walks/{walk_id}/stop", response_model=Walk)
-def stop_walk(walk: Walk = Depends(open_walk), store: Store = Depends(get_store)):
+# ---------- 학습 진행 상태 ----------
+
+@router.get(
+    "/walks/{walk_id}/progress",
+    response_model=LearningProgress,
+)
+def get_learning_progress(
+    walk: Walk = Depends(walk_or_404),
+    store: Store = Depends(get_store),
+):
+    """실제 학습 기록에 따른 산책 진행 상태 조회."""
+
+    return build_progress(
+        store,
+        walk,
+    )
+
+
+@router.post(
+    "/walks/{walk_id}/stop",
+    response_model=Walk,
+)
+def stop_walk(
+    walk: Walk = Depends(open_walk),
+    store: Store = Depends(get_store),
+):
     walk.status = "stopped"
+
     store.save_walk(walk)
+
     return walk
 
 
-@router.post("/walks/{walk_id}/complete", response_model=WalkComplete)
-def complete_walk(walk: Walk = Depends(open_walk), store: Store = Depends(get_store)):
+@router.post(
+    "/walks/{walk_id}/complete",
+    response_model=WalkComplete,
+)
+def complete_walk(
+    walk: Walk = Depends(open_walk),
+    store: Store = Depends(get_store),
+):
+    """산책 완료 및 스티커 지급."""
+
+    # 활성화된 환경에서만 학습 완료 조건을 강제한다.
+    if config.settings.learning_completion_required:
+
+        progress = build_progress(
+            store,
+            walk,
+        )
+
+        if not progress.ready_to_complete:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": (
+                        "아직 완료하지 않은 학습이 있어요."
+                    ),
+                    "missing_steps": (
+                        progress.missing_steps
+                    ),
+                    "completed_steps": (
+                        progress.completed_steps
+                    ),
+                },
+            )
+
     walk.status = "completed"
+
     store.save_walk(walk)
+
+    # 기존 정책 유지:
     # 같은 날짜는 스티커 1장, 복습은 스티커 없음
-    given = False if walk.review else store.give_sticker(walk.child_id, walk.day)
-    return WalkComplete(walk=walk, sticker_given=given, sticker_count=len(store.sticker_days(walk.child_id)))
+    given = (
+        False
+        if walk.review
+        else store.give_sticker(
+            walk.child_id,
+            walk.day,
+        )
+    )
+
+    return WalkComplete(
+        walk=walk,
+        sticker_given=given,
+        sticker_count=len(
+            store.sticker_days(walk.child_id)
+        ),
+    )
 
 
 @router.get("/children/{child_id}/stickers")
-def stickers(child_id: str = Depends(child_access), store: Store = Depends(get_store)):
-    return {"days": store.sticker_days(child_id)}
+def stickers(
+    child_id: str = Depends(child_access),
+    store: Store = Depends(get_store),
+):
+    return {
+        "days": store.sticker_days(child_id),
+    }
