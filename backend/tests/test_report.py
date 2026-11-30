@@ -55,15 +55,78 @@ def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",
 
 
 # ---------- 레벨 테스트 ----------
+
 def test_placement_saves_answers_and_level(c):
     h, child_id = guardian(c)
-    assert c.get(f"/children/{child_id}/placement", headers=h).status_code == 404
-    saved = c.post(f"/children/{child_id}/placement", json=PLACEMENT, headers=h)
+
+    path = f"/children/{child_id}/placement"
+
+    assert c.get(
+        path,
+        headers=h,
+    ).status_code == 404
+
+    # 기존 기본 난이도 진단 결과 저장
+    saved = c.post(
+        path,
+        json=PLACEMENT,
+        headers=h,
+    )
+
     assert saved.status_code == 201
-    again = {**PLACEMENT, "level": "expand"}
-    c.post(f"/children/{child_id}/placement", json=again, headers=h)  # 다시 하기: 마지막 결과를 돌려준다
-    got = c.get(f"/children/{child_id}/placement", headers=h).json()
-    assert got["level"] == "expand" and got["answers"] == PLACEMENT["answers"] and got["created_at"]
+    assert saved.json()["level"] == "basic"
+
+    # 클라이언트가 expand를 보내도
+    # 응답 기록이 같다면 서버 판정은 basic
+    again = {
+        **PLACEMENT,
+        "level": "expand",
+    }
+
+    saved = c.post(
+        path,
+        json=again,
+        headers=h,
+    )
+
+    assert saved.status_code == 201
+    assert saved.json()["level"] == "basic"
+
+    # 두 문항 모두 첫 시도에 정답을 선택한 경우
+    correct_answers = [
+        {
+            "target": "joy",
+            "picks": ["joy"],
+            "used_hint": False,
+        },
+        {
+            "target": "surprise",
+            "picks": ["surprise"],
+            "used_hint": False,
+        },
+    ]
+
+    saved = c.post(
+        path,
+        json={
+            "answers": correct_answers,
+            "level": "basic",
+        },
+        headers=h,
+    )
+
+    assert saved.status_code == 201
+    assert saved.json()["level"] == "expand"
+
+    # 마지막 진단 결과 조회
+    got = c.get(
+        path,
+        headers=h,
+    ).json()
+
+    assert got["level"] == "expand"
+    assert got["answers"] == correct_answers
+    assert got["created_at"]
 
 
 def test_placement_works_for_device_child_and_checks_owner(c):

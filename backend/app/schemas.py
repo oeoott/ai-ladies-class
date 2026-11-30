@@ -242,7 +242,7 @@ class GuardianConsentOut(BaseModel):
     accepted: bool
 
     accepted_at: str | None = None
-    
+
 
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------
 Character = Literal["lion", "rabbit", "bear"]  # 프론트 App.jsx의 숲 친구 id
@@ -319,7 +319,7 @@ class PlacementAnswer(BaseModel):
 class PlacementIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     answers: list[PlacementAnswer] = Field(min_length=1, max_length=5)
-    level: Level  # 화면이 정한 level (힌트를 봤으면 basic, 아니면 expand)
+    level: Level  # 프론트엔드 호환용. 저장 시 서버에서 다시 판정한다.
 
 
 class PlacementOut(PlacementIn):

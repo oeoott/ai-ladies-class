@@ -7,6 +7,7 @@ from ..deps import check_child, child_access, require_guardian, today_kst
 from ..schemas import MonthlyReport, PlacementIn, PlacementOut, Report
 from ..services.report import build_monthly, build_report
 from ..store import Store, get_store
+from ..services.placement import InvalidPlacement, determine_level
 
 router = APIRouter(prefix="/children/{child_id}", tags=["레벨 테스트·리포트"])
 
@@ -14,10 +15,38 @@ DEFAULT_DAYS = 30  # 기간을 비우면 오늘까지 30일
 MAX_DAYS = 366
 
 
-@router.post("/placement", response_model=PlacementOut, status_code=201)
-def save_placement(body: PlacementIn, child_id: str = Depends(child_access), store: Store = Depends(get_store)):
-    """화면이 정한 level과 문항별 답을 저장한다. 토큰이 없으면 기기 child_id로 저장한다."""
-    return store.add_placement(child_id, [a.model_dump() for a in body.answers], body.level)
+
+@router.post(
+    "/placement",
+    response_model=PlacementOut,
+    status_code=201,
+)
+def save_placement(
+    body: PlacementIn,
+    child_id: str = Depends(child_access),
+    store: Store = Depends(get_store),
+):
+    """진단 응답을 검증하고 서버에서 판정한 난이도를 저장한다."""
+
+    try:
+        level = determine_level(
+            body.answers
+        )
+
+    except InvalidPlacement as error:
+        raise HTTPException(
+            status_code=422,
+            detail=str(error),
+        ) from None
+
+    return store.add_placement(
+        child_id,
+        [
+            answer.model_dump()
+            for answer in body.answers
+        ],
+        level,
+    )
 
 
 @router.get("/placement", response_model=PlacementOut)
