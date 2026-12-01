@@ -36,6 +36,13 @@ from ..services import (
 from ..services.rate_limit import PasswordAttemptLimiter
 from ..store import Store, get_store, normalize_email
 
+from fastapi import Query
+
+from ..schemas import (
+    GuardianConsentWithdrawIn,
+    GuardianConsentHistoryOut,
+)
+
 
 router = APIRouter(
     prefix="/auth",
@@ -540,3 +547,78 @@ def create_consent(
         )
 
     return GuardianConsentOut(**result)
+
+
+
+# ---------- 개인정보 동의 철회 ----------
+
+@router.post(
+    "/consent/withdraw",
+    response_model=GuardianConsentOut,
+)
+def withdraw_guardian_consent(
+    body: GuardianConsentWithdrawIn,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """보호자의 개인정보 동의를 철회한다."""
+
+    if not body.confirm:
+
+        raise HTTPException(
+            400,
+            "개인정보 동의 철회를 확인해 주세요.",
+        )
+
+    status = consent.withdraw_consent(
+        store,
+        guardian,
+    )
+
+    if status is None:
+
+        raise HTTPException(
+            409,
+            "동의 정보가 변경되었어요. "
+            "다시 시도해 주세요.",
+        )
+
+    return GuardianConsentOut(
+        **status
+    )
+
+
+# ---------- 개인정보 동의 이력 ----------
+
+@router.get(
+    "/consent/history",
+    response_model=GuardianConsentHistoryOut,
+)
+def guardian_consent_history(
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """현재 보호자의 동의 및 철회 이력을 조회한다."""
+
+    current = store.get_guardian(
+        guardian["id"]
+    )
+
+    if current is None:
+
+        raise HTTPException(
+            401,
+            "다시 로그인해 주세요.",
+        )
+
+    return GuardianConsentHistoryOut(
+        **consent.get_consent_history(
+            current,
+            limit=limit,
+        )
+    )

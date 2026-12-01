@@ -263,6 +263,38 @@ class GuardianConsentOut(BaseModel):
     accepted_at: str | None = None
 
 
+
+class GuardianConsentWithdrawIn(BaseModel):
+    """개인정보 동의 철회 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: bool = Field(strict=True)
+
+
+class GuardianConsentHistoryItem(BaseModel):
+    """개별 동의 및 철회 이력."""
+
+    version: str
+
+    accepted: bool
+
+    accepted_at: int | str | None = None
+
+    withdrawn_at: str | None = None
+
+
+class GuardianConsentHistoryOut(BaseModel):
+    """보호자의 개인정보 동의 이력."""
+
+    total: int = 0
+
+    items: list[GuardianConsentHistoryItem] = Field(
+        default_factory=list
+    )
+
+
+
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------
 Character = Literal["lion", "rabbit", "bear"]  # 프론트 App.jsx의 숲 친구 id
 
