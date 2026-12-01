@@ -328,6 +328,56 @@ class ChildOut(BaseModel):
 
 
 
+class ChildLearningSettings(BaseModel):
+    """아동별 학습 환경 설정."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 음성 안내 및 효과음
+    voice_enabled: bool = Field(
+        default=True,
+        strict=True,
+    )
+
+    sound_enabled: bool = Field(
+        default=True,
+        strict=True,
+    )
+
+    # 감각 자극 최소화
+    reduced_motion: bool = Field(
+        default=False,
+        strict=True,
+    )
+
+    # 음성 처리 방식
+    voice_provider: Literal[
+        "device",
+        "azure",
+    ] = "device"
+
+    # 카메라 및 마이크 활동 사용 설정
+    camera_enabled: bool = Field(
+        default=False,
+        strict=True,
+    )
+
+    microphone_enabled: bool = Field(
+        default=False,
+        strict=True,
+    )
+
+
+class ChildSettingsOut(BaseModel):
+    """아동별 학습 환경 설정 응답."""
+
+    child_id: str
+
+    settings: ChildLearningSettings = Field(
+        default_factory=ChildLearningSettings
+    )
+
+
 class DeleteChildIn(BaseModel):
     """아동 프로필 삭제 요청."""
 

@@ -17,6 +17,17 @@ from ..services.child_management import (
 
 from .auth import limiter
 
+from ..schemas import (
+    ChildLearningSettings,
+    ChildSettingsOut,
+)
+
+from ..services.child_settings import (
+    build_settings_response,
+    update_learning_settings,
+    reset_learning_settings,
+)
+
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
 
 
@@ -144,4 +155,99 @@ def remove_child_profile(
     return DeleteChildOut(
         child_id=child_id,
         deleted=deleted,
+    )
+
+
+
+# ---------- 아동 학습 환경 설정 ----------
+
+def _owned_child(
+    store: Store,
+    guardian: dict,
+    child_id: str,
+) -> dict:
+    """실제 보호자 소유의 아동 프로필을 확인한다."""
+
+    child = store.get_child(
+        guardian["id"],
+        child_id,
+    )
+
+    if child is None:
+
+        raise HTTPException(
+            403,
+            "이 보호자의 아이 기록이 아니에요.",
+        )
+
+    return child
+
+
+@router.get(
+    "/{child_id}/settings",
+    response_model=ChildSettingsOut,
+)
+def get_child_settings(
+    child_id: str,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동별 학습 환경 설정을 조회한다."""
+
+    child = _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return build_settings_response(
+        child
+    )
+
+
+@router.patch(
+    "/{child_id}/settings",
+    response_model=ChildSettingsOut,
+)
+def patch_child_settings(
+    child_id: str,
+    body: ChildLearningSettings,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동별 학습 환경 설정을 수정한다."""
+
+    child = _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return update_learning_settings(
+        store,
+        child,
+        body,
+    )
+
+
+@router.post(
+    "/{child_id}/settings/reset",
+    response_model=ChildSettingsOut,
+)
+def reset_child_settings(
+    child_id: str,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동별 학습 환경 설정을 초기화한다."""
+
+    child = _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return reset_learning_settings(
+        store,
+        child,
     )
