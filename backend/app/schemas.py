@@ -546,6 +546,94 @@ class StoryStat(BaseModel):
     resolved_by: ResolvedCounts = Field(default_factory=ResolvedCounts)
 
 
+class StoryInputStat(BaseModel):
+    """성공적으로 응답한 대화의 입력 방식."""
+
+    picture: int = 0
+    voice: int = 0
+    text: int = 0
+    unknown: int = 0
+
+
+class StoryResolutionStat(BaseModel):
+    """대화 응답 처리 방식."""
+
+    button: int = 0
+    exact: int = 0
+    llm: int = 0
+    fallback: int = 0
+    unknown: int = 0
+
+
+class StoryEndReasonStat(BaseModel):
+    """대화 종료 사유."""
+
+    button: int = 0
+    max_turns: int = 0
+    not_ended: int = 0
+    unknown: int = 0
+
+
+class StoryDetailStat(BaseModel):
+    """이야기 및 AI 대화 상세 통계."""
+
+    action_records: int = 0
+    action_walks: int = 0
+
+    participating_walks: int = 0
+    completed_activity_walks: int = 0
+
+    conversations: int = 0
+    answered_conversations: int = 0
+    ended_conversations: int = 0
+    ended_with_response: int = 0
+
+    extra_conversations: int = 0
+    extra_conversation_rate: float | None = None
+
+    turns: int = 0
+    average_turns: float | None = None
+
+    input_modes: StoryInputStat = Field(
+        default_factory=StoryInputStat
+    )
+
+    resolved_by: StoryResolutionStat = Field(
+        default_factory=StoryResolutionStat
+    )
+
+    end_reasons: StoryEndReasonStat = Field(
+        default_factory=StoryEndReasonStat
+    )
+
+    script_turns: int = 0
+    llm_turns: int = 0
+    generation_calls: int = 0
+
+    fallback_to_picture: int = 0
+    fallback_rate: float | None = None
+
+    safety_blocked: int = 0
+    generation_limited: int = 0
+
+
+class StoryTopicDetail(StoryDetailStat):
+    """감정 및 이야기별 학습 통계."""
+
+    topic_id: TopicId
+    label: str
+    title: str
+
+
+class StoryDetailOut(StoryDetailStat):
+    """전체 이야기 및 AI 대화 통계."""
+
+    topics: list[StoryTopicDetail] = Field(
+        default_factory=list
+    )
+
+
+
 class WalkStat(BaseModel):
     completed: int  # 복습 제외
     reviews: int  # 복습으로 마친 산책
@@ -605,6 +693,9 @@ class Report(BaseModel):
         default_factory=MirrorDetailOut
     )
     story: StoryStat
+    story_detail: StoryDetailOut = Field(
+        default_factory=StoryDetailOut
+    )
     sticker_days: list[str]
 
     # 신규 학습 요약 지표

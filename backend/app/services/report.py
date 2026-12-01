@@ -9,6 +9,7 @@ from datetime import date
 
 from .report_emotion import build_emotion_detail
 from .report_mirror import build_mirror_detail
+from .report_story import build_story_detail
 
 from ..content import emotions, topic_ids
 from ..schemas import (
@@ -458,6 +459,12 @@ def _build_report_from_records(
             resolved_by=ResolvedCounts(
                 **resolved
             ),
+        ),
+
+        story_detail=build_story_detail(
+            walks,
+            attempts,
+            conversations,
         ),
 
         sticker_days=sticker_days,
