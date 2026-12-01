@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import (
     HTTPAuthorizationCredentials,
     HTTPBearer,
@@ -25,12 +25,24 @@ def today_kst():
 
 # ---------- 보호자 ----------
 def current_guardian(
+    request: Request,
     cred: HTTPAuthorizationCredentials | None = Depends(_bearer),
     store: Store = Depends(get_store),
 ) -> dict | None:
     """보호자 JWT, 인증 버전 및 이메일 인증 여부 확인."""
 
     if cred is None:
+
+        # 인증 헤더를 보냈지만 형식이 잘못된 경우
+        if request.headers.get("Authorization") is not None:
+
+            raise HTTPException(
+                status_code=401,
+                detail="올바른 인증 정보가 필요해요.",
+                headers=_LOGIN,
+            )
+
+        # 인증 헤더 자체가 없는 비로그인 요청
         return None
 
     claims = auth.read_token_claims(
@@ -80,21 +92,97 @@ def require_guardian(guardian: dict | None = Depends(current_guardian)) -> dict:
 
 
 # ---------- 아이 소유 확인 ----------
-def check_child(child_id: str, guardian: dict | None, store: Store) -> None:
-    """토큰이 있으면 그 보호자의 아이여야 한다(아니면 403).
-    토큰이 없으면 기기 child_id로 보고 통과한다. 단 보호자 프로필 아이의 기록과
-    프로필에 연결한 기기 id는 토큰이 있어야 한다(401)."""
-    claim = store.get_device_claim(child_id) if child_id.startswith("device-") else None
+
+def check_child(
+    child_id: str,
+    guardian: dict | None,
+    store: Store,
+) -> None:
+    """아동 프로필 및 기기 기록 접근 권한을 검증한다."""
+
+    # ---------- 1. 비로그인 접근 제한 ----------
+
     if guardian is None:
+
+        # 개인정보 보호 강제 적용 환경에서는
+        # 아동 데이터에 비로그인으로 접근할 수 없다.
+        if privacy.enforcement_enabled():
+
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "code": "LOGIN_REQUIRED",
+                    "message": "보호자 로그인이 필요해요.",
+                },
+                headers=_LOGIN,
+            )
+
+    # ---------- 2. 기기 연결 정보 확인 ----------
+
+    claim = (
+        store.get_device_claim(child_id)
+        if child_id.startswith("device-")
+        else None
+    )
+
+    # ---------- 3. 기존 비로그인 환경 호환 ----------
+
+    if guardian is None:
+
+        # 보호자 프로필 또는 연결된 기기의 기록은
+        # 비로그인 상태로 접근할 수 없다.
         if claim or store.find_child(child_id):
-            raise HTTPException(401, "로그인이 필요해요.", headers=_LOGIN)
+
+            raise HTTPException(
+                status_code=401,
+                detail="로그인이 필요해요.",
+                headers=_LOGIN,
+            )
+
         return
-    if claim:  # 연결한 기기 id는 연결한 보호자만 쓴다
+
+    # ---------- 4. 연결된 기기 접근 권한 ----------
+
+    if claim:
+
+        # 다른 보호자의 기기 접근 차단
         if claim["guardian_id"] != guardian["id"]:
-            raise HTTPException(403, "이 보호자의 아이 기록이 아니에요.")
+
+            raise HTTPException(
+                status_code=403,
+                detail="이 보호자의 아이 기록이 아니에요.",
+            )
+
+        # 기기가 연결된 실제 아동 프로필 확인
+        linked_child = store.get_child(
+            guardian["id"],
+            claim["child_id"],
+        )
+
+        # 삭제되었거나 존재하지 않는 프로필에
+        # 연결된 기기 기록 접근 차단
+        if linked_child is None:
+
+            raise HTTPException(
+                status_code=403,
+                detail="연결된 아이 프로필이 없어요.",
+            )
+
         return
-    if store.get_child(guardian["id"], child_id) is None:
-        raise HTTPException(403, "이 보호자의 아이 기록이 아니에요.")
+
+    # ---------- 5. 일반 아동 프로필 접근 권한 ----------
+
+    child = store.get_child(
+        guardian["id"],
+        child_id,
+    )
+
+    if child is None:
+
+        raise HTTPException(
+            status_code=403,
+            detail="이 보호자의 아이 기록이 아니에요.",
+        )
 
 
 def child_access(child_id: str, guardian: dict | None = Depends(current_guardian),
