@@ -5,6 +5,9 @@ from ..deps import child_access, require_guardian, today_kst
 from ..schemas import LinkDeviceIn, LinkDeviceOut, MovedCounts, TodayWalk
 from ..store import Store, get_store
 
+from ..services import privacy
+
+
 router = APIRouter(prefix="/children/{child_id}", tags=["기기 연결·산책 재개"])
 
 
@@ -22,6 +25,7 @@ def link_device(child_id: str, body: LinkDeviceIn, guardian: dict = Depends(requ
     if store.get_child(guardian["id"], child_id) is None:
         raise HTTPException(403, "이 보호자의 아이 기록이 아니에요.")
     device = body.device_child_id
+    privacy.require_learning_access(store, guardian, child_id,)
     claim = store.claim_device(device, guardian["id"], child_id)
     if (claim["guardian_id"], claim["child_id"]) != (guardian["id"], child_id):
         raise HTTPException(409, "이미 다른 프로필에 연결된 기기예요.")

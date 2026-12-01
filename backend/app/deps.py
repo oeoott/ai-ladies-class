@@ -11,6 +11,9 @@ from .schemas import Walk
 from .services import auth, email_verification
 from .store import Store, get_store
 
+from .services import privacy
+
+
 KST = timezone(timedelta(hours=9))
 _bearer = HTTPBearer(auto_error=False)
 _LOGIN = {"WWW-Authenticate": "Bearer"}
@@ -124,3 +127,42 @@ def conversation_or_404(conversation_id: str, guardian: dict | None = Depends(cu
         raise HTTPException(404, "대화를 찾을 수 없어요.")
     check_child(conv["child_id"], guardian, store)
     return conv
+
+
+
+# ---------- 개인정보 동의 기반 학습 권한 ----------
+
+def learning_child_access(
+    child_id: str,
+    guardian: dict | None = Depends(current_guardian),
+    store: Store = Depends(get_store),
+) -> str:
+
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
+
+    privacy.require_learning_access(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return child_id
+
+
+def learning_open_walk(
+    walk: Walk = Depends(open_walk),
+    guardian: dict | None = Depends(current_guardian),
+    store: Store = Depends(get_store),
+) -> Walk:
+
+    privacy.require_learning_access(
+        store,
+        guardian,
+        walk.child_id,
+    )
+
+    return walk

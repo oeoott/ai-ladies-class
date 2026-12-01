@@ -26,6 +26,8 @@ from ..schemas import (
 from ..services.learning import build_progress
 from ..store import Store, get_store
 
+from ..services import privacy
+
 
 router = APIRouter(tags=["산책"])
 
@@ -55,6 +57,12 @@ def start_walk(
         body.child_id,
         guardian,
         store,
+    )
+
+    privacy.require_learning_access(
+        store,
+        guardian,
+        body.child_id,
     )
 
     # 기본적으로 기존 클라이언트 난이도를 사용한다.
@@ -138,7 +146,15 @@ def stop_walk(
 def complete_walk(
     walk: Walk = Depends(walk_or_404),
     store: Store = Depends(get_store),
+    guardian: dict | None = Depends(current_guardian),
 ):
+
+    privacy.require_learning_access(
+        store,
+        guardian,
+        walk.child_id,
+    )
+        
     """산책 완료 및 스티커 지급. 재요청을 통한 보상 복구 지원."""
 
     # 중단된 산책은 완료 처리할 수 없다.

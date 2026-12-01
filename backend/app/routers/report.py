@@ -16,6 +16,8 @@ from ..services.report_trends import build_trends
 from ..schemas import (PlacementHistoryItem, PlacementHistoryOut,)
 from ..services.report import build_lifetime_report
 
+from ..deps import learning_child_access
+
 router = APIRouter(prefix="/children/{child_id}", tags=["레벨 테스트·리포트"])
 
 DEFAULT_DAYS = 30  # 기간을 비우면 오늘까지 30일
@@ -30,7 +32,7 @@ MAX_DAYS = 366
 )
 def save_placement(
     body: PlacementIn,
-    child_id: str = Depends(child_access),
+    child_id: str = Depends(learning_child_access),
     store: Store = Depends(get_store),
 ):
     """진단 응답을 검증하고 서버에서 판정한 난이도를 저장한다."""

@@ -7,6 +7,7 @@ from ..content import emotions
 from ..deps import open_walk
 from ..schemas import EmotionAnswer, EmotionLesson, EmotionResult, Level, TopicId, Walk
 from ..store import Store, get_store
+from ..deps import learning_open_walk
 
 router = APIRouter(prefix="/lessons/emotion", tags=["학습 1 감정 탐색"])
 
@@ -25,7 +26,11 @@ def lesson(topic_id: TopicId, level: Level = "basic"):
 
 
 @router.post("/walks/{walk_id}/answer", response_model=EmotionResult)
-def answer(body: EmotionAnswer, walk: Walk = Depends(open_walk), store: Store = Depends(get_store)):
+def answer(
+    body: EmotionAnswer,
+    walk: Walk = Depends(learning_open_walk),
+    store: Store = Depends(get_store),
+):
     f = emotions()[walk.topic_id]
     # 확장 과제는 화면과 같이 기본·비슷한 낱말 중 하나 이상을 고르면 정답
     allowed = {f["word"], f["kin"]} if walk.level == "expand" else {f["word"]}

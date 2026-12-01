@@ -10,6 +10,9 @@ from ..deps import open_walk
 from ..schemas import MirrorLesson, MirrorRecord, TopicId, Walk
 from ..store import Store, get_store
 
+from ..deps import current_guardian
+from ..services import privacy
+
 router = APIRouter(prefix="/lessons/mirror", tags=["학습 2 표정 거울"])
 
 
@@ -19,10 +22,32 @@ def lesson(topic_id: TopicId):
     return MirrorLesson(topic_id=topic_id, label=f["label"], motion=f["motion"])
 
 
+
 @router.post("/walks/{walk_id}/record")
-def record(body: MirrorRecord, walk: Walk = Depends(open_walk), store: Store = Depends(get_store)):
-    row = store.add_attempt(walk, "mirror", **body.model_dump())
+def record(
+    body: MirrorRecord,
+    walk: Walk = Depends(open_walk),
+    store: Store = Depends(get_store),
+    guardian: dict | None = Depends(current_guardian),
+):
+    privacy.require_mirror_access(
+        store,
+        guardian,
+        walk.child_id,
+        body,
+    )
+
+    row = store.add_attempt(
+        walk,
+        "mirror",
+        **body.model_dump(),
+    )
+
     if walk.step < 2:
         walk.step = 2
         store.save_walk(walk)
-    return {"saved": row["id"], "step": walk.step}
+
+    return {
+        "saved": row["id"],
+        "step": walk.step,
+    }

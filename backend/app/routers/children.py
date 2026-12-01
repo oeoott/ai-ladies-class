@@ -38,6 +38,7 @@ from ..schemas import (
 )
 
 from ..services import media_consent
+from ..services import privacy
 
 
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
@@ -48,10 +49,27 @@ def _out(child: dict) -> ChildOut:
 
 
 @router.post("", response_model=ChildOut, status_code=201)
-def create_child(body: ChildIn, guardian: dict = Depends(require_guardian), store: Store = Depends(get_store)):
-    child = store.create_child(guardian["id"], **body.model_dump())
+def create_child(
+    body: ChildIn,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    privacy.require_general_consent(
+        store,
+        guardian,
+    )
+
+    child = store.create_child(
+        guardian["id"],
+        **body.model_dump(),
+    )
+
     if child is None:
-        raise HTTPException(409, "이미 아이 프로필이 있어요.")
+        raise HTTPException(
+            409,
+            "이미 아이 프로필이 있어요.",
+        )
+
     return _out(child)
 
 

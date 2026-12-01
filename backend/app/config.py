@@ -32,6 +32,7 @@ class Settings:
     email_verification_required: bool = False
     learning_completion_required: bool = False
     placement_level_sync: bool = False
+    privacy_consent_required: bool = False
 
     @property
     def openai_enabled(self) -> bool:
@@ -88,6 +89,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         "EMAIL_VERIFICATION_REQUIRED",
         "LEARNING_COMPLETION_REQUIRED",
         "PLACEMENT_LEVEL_SYNC",
+        "PRIVACY_CONSENT_REQUIRED",
     )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
@@ -122,6 +124,18 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         raise ValueError(
             "PLACEMENT_LEVEL_SYNC는 true 또는 false여야 해요."
         )
+
+    privacy_required = env.get(
+        "PRIVACY_CONSENT_REQUIRED", ""
+    ).lower()
+
+    if privacy_required not in (
+        "", "true", "false"
+    ):
+        raise ValueError(
+            "PRIVACY_CONSENT_REQUIRED는 "
+            "true 또는 false여야 해요."
+        )
     
     return Settings(
         **({"cors_origins": origins} if origins else {}),
@@ -145,6 +159,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         email_verification_required=(verification_required == "true"),
         learning_completion_required=(completion_required == "true"),
         placement_level_sync=placement_sync == "true",
+        privacy_consent_required=(privacy_required == "true"),
     )
 
 
