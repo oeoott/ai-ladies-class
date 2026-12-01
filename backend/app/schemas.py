@@ -705,6 +705,7 @@ class Report(BaseModel):
 
 class DetailMetricChange(BaseModel):
     """개별 상세 지표의 이전·현재 값 및 변화량."""
+
     previous: int | float | None = None
     current: int | float | None = None
     delta: int | float | None = None
@@ -712,6 +713,7 @@ class DetailMetricChange(BaseModel):
     delta_unit: Literal[
         "count",
         "percentage_point",
+        "score",
         "seconds",
         "turns",
     ] = "count"
@@ -804,9 +806,8 @@ class LearningChange(BaseModel):
     story_turns: int
 
 
-class ReportNarrative(BaseModel):
-    """보호자용 학습 결과 자연어 요약."""
 
+class ReportNarrative(BaseModel):
     participation: str
     emotion: str
     mirror: str
@@ -815,6 +816,10 @@ class ReportNarrative(BaseModel):
     comparison: list[str]
 
     notice: str
+
+    details: list[str] = Field(
+        default_factory=list
+    )
 
 
 class ReportTrends(BaseModel):

@@ -294,7 +294,7 @@ def build_narrative(
 
 # ---------- 이메일 발송용 텍스트 ----------
 
-def render_narrative(
+def _render_base_narrative(
     narrative: ReportNarrative,
 ) -> str:
     """학습 요약을 일반 텍스트 형식으로 변환한다."""
@@ -324,3 +324,29 @@ def render_narrative(
     ]
 
     return "\n\n".join(sections)
+
+
+def render_narrative(
+    narrative: ReportNarrative,
+) -> str:
+    """기존 자연어 리포트에 상세 학습 요약을 추가한다."""
+
+    base = _render_base_narrative(
+        narrative
+    )
+
+    if not narrative.details:
+        return base
+
+    sections = [
+        base,
+        "",
+        "[상세 학습 기록]",
+    ]
+
+    sections.extend(
+        f"- {detail}"
+        for detail in narrative.details
+    )
+
+    return "\n".join(sections)

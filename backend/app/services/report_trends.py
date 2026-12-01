@@ -15,6 +15,7 @@ from ..schemas import (
 from ..store import Store
 from .report import build_period_reports
 from .report_narrative import build_narrative
+from .report_detail_narrative import build_detail_narrative
 
 from .report_detail_trends import (
     build_activity_details,
@@ -237,14 +238,26 @@ def build_trends(
     )
 
     # 보호자용 자연어 요약 생성
+    
+    # 기존 전체 학습 요약 생성
     narrative = build_narrative(
         current=current.summary,
         previous=previous.summary,
         change=change,
     )
 
-    # 최종 학습 추이 리포트 반환
-    
+    # 학습 1·2·3 상세 기간 비교
+    detail_change = build_detail_change(
+        current=current,
+        previous=previous,
+    )
+
+    # 상세 학습 자연어 요약 추가
+    narrative.details = build_detail_narrative(
+        current=current,
+        change=detail_change,
+    )
+
     return ReportTrends(
         child_id=child_id,
         unit=unit,
@@ -269,9 +282,7 @@ def build_trends(
 
         narrative=narrative,
 
-        detail_change=build_detail_change(
-            current=current,
-            previous=previous,
-        ),
+        detail_change=detail_change,
     )
+
 

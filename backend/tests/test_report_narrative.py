@@ -379,7 +379,18 @@ def test_report_trends_returns_narrative(
             "story",
             "comparison",
             "notice",
+            "details",
         } == set(data["narrative"])
+
+        assert isinstance(
+            data["narrative"]["details"],
+            list,
+        )
+
+        assert all(
+            isinstance(item, str)
+            for item in data["narrative"]["details"]
+        )
 
         assert (
             "일반 산책 1회 중 1회를 완료"
