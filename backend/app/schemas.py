@@ -328,6 +328,41 @@ class ChildOut(BaseModel):
 
 
 
+class DeleteChildIn(BaseModel):
+    """아동 프로필 삭제 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    password: str = Field(
+        min_length=1,
+        max_length=128,
+    )
+
+    confirm: bool = Field(
+        strict=True,
+    )
+
+
+class DeletedChildCounts(BaseModel):
+    """아동 프로필 삭제 결과."""
+
+    children: int = 0
+    walks: int = 0
+    attempts: int = 0
+    conversations: int = 0
+    stickers: int = 0
+    device_links: int = 0
+
+
+class DeleteChildOut(BaseModel):
+    """아동 프로필 및 관련 기록 삭제 응답."""
+
+    child_id: str
+
+    deleted: DeletedChildCounts
+
+
+
 # ---------- 레벨 테스트 (준비 산책) ----------
 
 MAX_PLACEMENT_PICKS = 256

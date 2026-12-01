@@ -6,6 +6,17 @@ from ..deps import require_guardian
 from ..schemas import ChildIn, ChildOut, ChildPatch
 from ..store import Store, get_store
 
+from ..schemas import DeleteChildIn, DeleteChildOut
+
+from ..services import auth
+
+from ..services.child_management import (
+    ChildDeleteConflict,
+    delete_child_profile,
+)
+
+from .auth import limiter
+
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
 
 
@@ -37,3 +48,100 @@ def update_child(child_id: str, body: ChildPatch, guardian: dict = Depends(requi
     child.update(body.model_dump(exclude_unset=True, exclude_none=True))
     store.save_child(child)
     return _out(child)
+
+
+
+@router.get(
+    "/{child_id}",
+    response_model=ChildOut,
+)
+def get_child_profile(
+    child_id: str,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """보호자가 자신의 아동 프로필을 조회한다."""
+
+    child = store.get_child(
+        guardian["id"],
+        child_id,
+    )
+
+    if child is None:
+
+        raise HTTPException(
+            403,
+            "이 보호자의 아이 기록이 아니에요.",
+        )
+
+    return _out(child)
+
+
+
+@router.delete(
+    "/{child_id}",
+    response_model=DeleteChildOut,
+)
+def remove_child_profile(
+    child_id: str,
+    body: DeleteChildIn,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동 프로필과 관련 학습 기록을 삭제한다."""
+
+    child = store.get_child(
+        guardian["id"],
+        child_id,
+    )
+
+    if child is None:
+
+        raise HTTPException(
+            403,
+            "이 보호자의 아이 기록이 아니에요.",
+        )
+
+    # 삭제 확인 여부 검증
+    if not body.confirm:
+
+        raise HTTPException(
+            400,
+            "아이 프로필 삭제에 동의해 주세요.",
+        )
+
+    # 보호자 비밀번호 재확인 및 시도 횟수 제한
+    ok = limiter.verify(
+        f"delete:{guardian['id']}",
+        lambda: auth.verify_password(
+            body.password,
+            guardian["password_hash"],
+        ),
+    )
+
+    if not ok:
+
+        raise HTTPException(
+            403,
+            "비밀번호를 확인해 주세요.",
+        )
+
+    try:
+
+        deleted = delete_child_profile(
+            store,
+            guardian,
+            child_id,
+        )
+
+    except ChildDeleteConflict:
+
+        raise HTTPException(
+            409,
+            "기록이 변경되었어요. 다시 시도해 주세요.",
+        )
+
+    return DeleteChildOut(
+        child_id=child_id,
+        deleted=deleted,
+    )
