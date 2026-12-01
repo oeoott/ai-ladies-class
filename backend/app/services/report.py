@@ -8,6 +8,7 @@
 from datetime import date
 
 from .report_emotion import build_emotion_detail
+from .report_mirror import build_mirror_detail
 
 from ..content import emotions, topic_ids
 from ..schemas import (
@@ -417,6 +418,12 @@ def _build_report_from_records(
                 touch,
                 len(mirror),
             ),
+        ),
+
+
+        mirror_detail=build_mirror_detail(
+            walks,
+            attempts,
         ),
 
         story=StoryStat(

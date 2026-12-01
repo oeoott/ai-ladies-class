@@ -451,6 +451,82 @@ class MirrorStat(BaseModel):
     touch_ratio: float | None
 
 
+
+class MirrorScoreVersionStat(BaseModel):
+    """동일한 AI 채점 버전의 표정 연습 점수 통계."""
+
+    score_version: str | None = None
+
+    scored_records: int = 0
+
+    best_score: float | None = None
+    average_score: float | None = None
+
+    star_records: int = 0
+    total_stars: int = 0
+    average_stars: float | None = None
+
+
+class MirrorEndReasonStat(BaseModel):
+    """표정 연습 종료 사유별 통계."""
+
+    locked: int = 0
+    skipped: int = 0
+    camera_denied: int = 0
+    exit: int = 0
+    unknown: int = 0
+
+
+class MirrorDetailStat(BaseModel):
+    """표정 연습 상세 통계."""
+
+    records: int = 0
+    recorded_walks: int = 0
+
+    camera_records: int = 0
+    touch_records: int = 0
+    unknown_mode_records: int = 0
+
+    camera_ratio: float | None = None
+    touch_ratio: float | None = None
+
+    skipped_records: int = 0
+
+    scored_records: int = 0
+    unscored_records: int = 0
+
+    attempt_records: int = 0
+    total_attempts: int = 0
+
+    tracked_records: int = 0
+    total_tracked_sec: float | None = None
+    average_tracked_sec: float | None = None
+
+    end_reasons: MirrorEndReasonStat = Field(
+        default_factory=MirrorEndReasonStat
+    )
+
+    score_versions: list[MirrorScoreVersionStat] = Field(
+        default_factory=list
+    )
+
+
+class MirrorTopicDetail(MirrorDetailStat):
+    """감정별 표정 연습 상세 통계."""
+
+    topic_id: TopicId
+    label: str
+
+
+class MirrorDetailOut(MirrorDetailStat):
+    """전체 표정 연습 상세 통계."""
+
+    topics: list[MirrorTopicDetail] = Field(
+        default_factory=list
+    )
+
+
+
 class ResolvedCounts(BaseModel):
     """대화 턴을 무엇으로 정했는지: 보기 버튼, 보기와 같은 말, 모델(LLM), 그림으로 돌아감."""
     button: int = 0
@@ -524,6 +600,10 @@ class Report(BaseModel):
         default_factory=list
     )
     mirror: MirrorStat
+
+    mirror_detail: MirrorDetailOut = Field(
+        default_factory=MirrorDetailOut
+    )
     story: StoryStat
     sticker_days: list[str]
 
