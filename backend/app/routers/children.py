@@ -28,6 +28,18 @@ from ..services.child_settings import (
     reset_learning_settings,
 )
 
+from fastapi import Query
+
+from ..schemas import (
+    MediaConsentScope,
+    MediaConsentIn,
+    MediaConsentOut,
+    MediaConsentHistoryOut,
+)
+
+from ..services import media_consent
+
+
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
 
 
@@ -250,4 +262,111 @@ def reset_child_settings(
     return reset_learning_settings(
         store,
         child,
+    )
+
+
+
+# ---------- 카메라·마이크 개별 동의 ----------
+
+@router.get(
+    "/{child_id}/consent/media",
+    response_model=MediaConsentOut,
+)
+def get_child_media_consent(
+    child_id: str,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동별 개별 동의 상태를 조회한다."""
+
+    child = _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return media_consent.get_media_consent(
+        guardian,
+        child,
+    )
+
+
+@router.put(
+    "/{child_id}/consent/media/{scope}",
+    response_model=MediaConsentOut,
+)
+def update_child_media_consent(
+    child_id: str,
+    scope: MediaConsentScope,
+    body: MediaConsentIn,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """개별 개인정보 처리에 동의하거나 철회한다."""
+
+    _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    if body.version != media_consent.CURRENT_VERSION:
+
+        raise HTTPException(
+            409,
+            "최신 동의 내용을 확인해 주세요.",
+        )
+
+    try:
+
+        return media_consent.record_media_consent(
+            store=store,
+            guardian=guardian,
+            child_id=child_id,
+            scope=scope,
+            accepted=body.accepted,
+        )
+
+    except media_consent.GeneralConsentRequired:
+
+        raise HTTPException(
+            403,
+            "먼저 개인정보 처리에 동의해 주세요.",
+        )
+
+    except media_consent.MediaConsentConflict:
+
+        raise HTTPException(
+            409,
+            "동의 정보가 변경되었어요. "
+            "다시 시도해 주세요.",
+        )
+
+
+@router.get(
+    "/{child_id}/consent/media/history",
+    response_model=MediaConsentHistoryOut,
+)
+def child_media_consent_history(
+    child_id: str,
+    limit: int = Query(
+        default=50,
+        ge=1,
+        le=100,
+    ),
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """아동별 개별 동의 및 철회 이력을 조회한다."""
+
+    _owned_child(
+        store,
+        guardian,
+        child_id,
+    )
+
+    return media_consent.get_media_consent_history(
+        guardian,
+        child_id,
+        limit=limit,
     )

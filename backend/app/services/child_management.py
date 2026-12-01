@@ -21,6 +21,7 @@ def _clear_report_email_data(
         "report_email_settings",
         "report_email_history",
         "report_email_auto_claims",
+        "media_consent_records",
     )
 
     # 다른 요청에서 보호자 설정을 변경할 수 있으므로
@@ -92,6 +93,26 @@ def _clear_report_email_data(
             changes[
                 "report_email_auto_claims"
             ] = remaining_claims
+
+        
+        # ---------- 카메라·마이크 개별 동의 기록 ----------
+
+        media_records = current.get(
+            "media_consent_records"
+        ) or []
+
+        remaining_media_records = [
+            record
+            for record in media_records
+            if record.get("child_id") not in child_ids
+        ]
+
+        if remaining_media_records != media_records:
+
+            changes["media_consent_records"] = (
+                remaining_media_records
+            )
+
 
         if not changes:
             return

@@ -295,6 +295,70 @@ class GuardianConsentHistoryOut(BaseModel):
 
 
 
+MediaConsentScope = Literal[
+    "camera",
+    "microphone",
+    "azure_speech",
+]
+
+
+class MediaConsentIn(BaseModel):
+    """개별 개인정보 처리 동의 요청."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    version: str = Field(
+        min_length=1,
+        max_length=64,
+    )
+
+    accepted: bool = Field(strict=True)
+
+
+class MediaConsentOut(BaseModel):
+    """아동별 개별 동의 상태 및 사용 조건."""
+
+    child_id: str
+
+    version: str
+
+    general_accepted: bool = False
+
+    # 개별 동의 여부
+    camera: bool = False
+    microphone: bool = False
+    azure_speech: bool = False
+
+    # 동의 및 학습 환경 설정을 함께 확인한 결과
+    camera_eligible: bool = False
+    microphone_eligible: bool = False
+    azure_speech_eligible: bool = False
+
+
+class MediaConsentHistoryItem(BaseModel):
+    """개별 동의 및 철회 이력."""
+
+    version: str
+
+    scope: MediaConsentScope
+
+    accepted: bool
+
+    recorded_at: str
+
+
+class MediaConsentHistoryOut(BaseModel):
+    """아동별 개별 동의 이력."""
+
+    child_id: str
+
+    total: int = 0
+
+    items: list[MediaConsentHistoryItem] = Field(
+        default_factory=list
+    )
+
+
 # ---------- 아이 프로필: 별명·출생 연도·캐릭터만 (실명·사진 없음) ----------
 Character = Literal["lion", "rabbit", "bear"]  # 프론트 App.jsx의 숲 친구 id
 
