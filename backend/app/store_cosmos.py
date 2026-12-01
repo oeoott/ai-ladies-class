@@ -18,7 +18,7 @@ import logging
 from urllib.parse import urlparse
 
 from azure.cosmos import CosmosClient, PartitionKey
-from azure.cosmos.exceptions import CosmosResourceExistsError, CosmosResourceNotFoundError
+from azure.cosmos.exceptions import CosmosResourceExistsError, CosmosResourceNotFoundError, CosmosAccessConditionFailedError
 
 from . import config
 from .schemas import Walk
@@ -355,6 +355,82 @@ class CosmosStore(Store):
 
     def save_walk(self, walk):
         self._c["walks"].upsert_item(walk.model_dump(mode="json"))
+
+    
+    def update_walk_if(
+        self,
+        expected,
+        changes,
+    ):
+
+        if set(changes) - {"step", "status"}:
+
+            raise ValueError(
+                "변경할 수 없는 산책 정보예요."
+            )
+
+        container = self._c["walks"]
+
+        try:
+
+            # ETag가 포함된 최신 산책 문서 조회
+            current = container.read_item(
+                item=expected.id,
+                partition_key=expected.child_id,
+            )
+
+            current_walk = Walk.model_validate(
+                _clean(current)
+            )
+
+            # 기존 요청의 산책 정보가 오래된 경우
+            if current_walk != expected:
+                return None
+
+            # 이미 종료된 산책은 수정 금지
+            if current_walk.status != "inProgress":
+                return None
+
+            # 진행 단계 역행 금지
+            if (
+                changes.get(
+                    "step",
+                    current_walk.step,
+                )
+                < current_walk.step
+            ):
+                return None
+
+            updated = {
+                **_clean(current),
+                **changes,
+            }
+
+            # 저장 전 데이터 형식 검증
+            Walk.model_validate(updated)
+
+            # 기존 문서만 조건부 수정
+            saved = container.replace_item(
+                item=expected.id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return Walk.model_validate(
+                _clean(saved)
+            )
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            return None
+
 
     def list_walks(self, child_id):
         return [Walk.model_validate(d) for d in self._query("walks", partition_key=child_id)]

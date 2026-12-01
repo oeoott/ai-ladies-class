@@ -13,6 +13,9 @@ from ..store import Store, get_store
 from ..deps import current_guardian
 from ..services import privacy
 
+from ..services.walk_updates import advance_walk_step
+
+
 router = APIRouter(prefix="/lessons/mirror", tags=["학습 2 표정 거울"])
 
 
@@ -43,9 +46,11 @@ def record(
         **body.model_dump(),
     )
 
-    if walk.step < 2:
-        walk.step = 2
-        store.save_walk(walk)
+    walk = advance_walk_step(
+        store,
+        walk,
+        2,
+    )
 
     return {
         "saved": row["id"],

@@ -27,6 +27,7 @@ from ..services.learning import build_progress
 from ..store import Store, get_store
 
 from ..services import privacy
+from ..services.walk_updates import transition_walk
 
 
 router = APIRouter(tags=["산책"])
@@ -131,11 +132,11 @@ def stop_walk(
     walk: Walk = Depends(walk_or_404),
     store: Store = Depends(get_store),
 ):
-    walk.status = "stopped"
-
-    store.save_walk(walk)
-
-    return walk
+    return transition_walk(
+        store,
+        walk,
+        "stopped",
+    )
 
 
 
@@ -190,9 +191,11 @@ def complete_walk(
                 )
 
         # 산책 완료 상태를 먼저 저장한다.
-        walk.status = "completed"
-
-        store.save_walk(walk)
+        walk = transition_walk(
+            store,
+            walk,
+            "completed",
+        )
 
     # 이미 완료된 산책도 스티커 지급 여부를 다시 확인한다.
     # 이전 요청에서 스티커 지급에 실패했다면 복구된다.

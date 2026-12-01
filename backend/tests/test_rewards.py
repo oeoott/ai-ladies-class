@@ -202,14 +202,14 @@ def test_walk_save_failure_does_not_grant_reward(
 
     walk_id = start(client)
 
-    original = db.save_walk
+    original = db.update_walk_if
 
     def fail(*args, **kwargs):
         raise RuntimeError("Simulated walk DB failure")
 
     monkeypatch.setattr(
         db,
-        "save_walk",
+        "update_walk_if",
         fail,
     )
 
@@ -223,7 +223,7 @@ def test_walk_save_failure_does_not_grant_reward(
 
     monkeypatch.setattr(
         db,
-        "save_walk",
+        "update_walk_if",
         original,
     )
 

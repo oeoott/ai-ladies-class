@@ -130,6 +130,18 @@ class Store(ABC):
     def save_walk(self, walk: Walk) -> None: ...
 
     @abstractmethod
+    def update_walk_if(
+        self,
+        expected: Walk,
+        changes: dict,
+    ) -> Walk | None:
+        """기존 산책 상태가 일치할 때만 변경 사항을 저장한다.
+
+        문서가 삭제되었거나 수정 충돌이 발생하면
+        None을 반환한다.
+        """
+
+    @abstractmethod
     def list_walks(self, child_id: str) -> list[Walk]: ...
 
     # --- 학습 기록 ---
@@ -410,6 +422,52 @@ class MemoryStore(Store):
 
     def save_walk(self, walk):
         self.walks[walk.id] = walk.model_copy()
+
+    
+    def update_walk_if(
+        self,
+        expected,
+        changes,
+    ):
+
+        # 산책 진행 단계와 상태만 변경 가능
+        if set(changes) - {"step", "status"}:
+            raise ValueError(
+                "변경할 수 없는 산책 정보예요."
+            )
+
+        with self._lock:
+
+            current = self.walks.get(
+                expected.id
+            )
+
+            if current is None:
+                return None
+
+            # 오래된 산책 객체의 저장 방지
+            if current != expected:
+                return None
+
+            # 종료된 산책은 다시 수정할 수 없음
+            if current.status != "inProgress":
+                return None
+
+            # 학습 진행 단계 역행 방지
+            if changes.get("step", current.step) < current.step:
+                return None
+
+            updated = Walk.model_validate({
+                **current.model_dump(),
+                **changes,
+            })
+
+            self.walks[updated.id] = (
+                updated.model_copy(deep=True)
+            )
+
+            return updated.model_copy(deep=True)
+
 
     def list_walks(self, child_id):
         return [w.model_copy() for w in self.walks.values() if w.child_id == child_id]

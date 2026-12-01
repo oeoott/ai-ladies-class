@@ -8,6 +8,8 @@ from ..deps import open_walk
 from ..schemas import EmotionAnswer, EmotionLesson, EmotionResult, Level, TopicId, Walk
 from ..store import Store, get_store
 from ..deps import learning_open_walk
+from ..services.walk_updates import advance_walk_step
+
 
 router = APIRouter(prefix="/lessons/emotion", tags=["학습 1 감정 탐색"])
 
@@ -36,7 +38,11 @@ def answer(
     allowed = {f["word"], f["kin"]} if walk.level == "expand" else {f["word"]}
     correct = set(body.selected) <= allowed if walk.level == "expand" else set(body.selected) == allowed
     store.add_attempt(walk, "emotion", selected=body.selected, correct=correct, used_hint=body.used_hint)
-    if correct and walk.step < 1:
-        walk.step = 1
-        store.save_walk(walk)
+    if correct:
+
+        walk = advance_walk_step(
+            store,
+            walk,
+            1,
+        )
     return EmotionResult(correct=correct, feedback=None if correct else f["clue"])
