@@ -14,6 +14,7 @@ from typing import Literal
 from ..schemas import ReportTrends
 from ..services.report_trends import build_trends
 from ..schemas import (PlacementHistoryItem, PlacementHistoryOut,)
+from ..services.report import build_lifetime_report
 
 router = APIRouter(prefix="/children/{child_id}", tags=["레벨 테스트·리포트"])
 
@@ -235,4 +236,31 @@ def get_placement_history(
         limit=limit,
         offset=offset,
         items=items,
+    )
+
+
+# ---------- 전체 누적 학습 리포트 ----------
+
+@router.get(
+    "/report/lifetime",
+    response_model=Report,
+)
+def get_lifetime_report(
+    child_id: str,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """보호자가 아동의 전체 누적 학습 리포트를 조회한다."""
+
+    # 보호자 및 아동 소유권 검증
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
+
+    return build_lifetime_report(
+        store=store,
+        child_id=child_id,
+        end=today_kst(),
     )

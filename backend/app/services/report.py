@@ -520,3 +520,42 @@ def build_monthly(
             for key in keys
         ],
     )
+
+
+def build_lifetime_report(
+    store: Store,
+    child_id: str,
+    end: date,
+) -> Report:
+    """최초 학습 기록부터 조회 기준일까지 누적 리포트를 생성한다."""
+
+    # 기준일까지 존재하는 산책 날짜
+    walk_days = [
+        walk.day
+        for walk in store.list_walks(child_id)
+        if walk.day <= end
+    ]
+
+    # 기존 스티커 기록도 누적 기간에 포함한다.
+    sticker_days = [
+        date.fromisoformat(day)
+        for day in store.sticker_days(child_id)
+        if day <= end.isoformat()
+    ]
+
+    recorded_days = walk_days + sticker_days
+
+    # 학습 기록이 없다면 오늘을 시작일로 사용한다.
+    start = min(
+        recorded_days,
+        default=end,
+    )
+
+    # 기존 기간별 리포트 집계 로직을 그대로 재사용한다.
+    return build_report(
+        store,
+        child_id,
+        start,
+        end,
+    )
+
