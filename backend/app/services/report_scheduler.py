@@ -202,15 +202,28 @@ def _send_one(
 
     start, end = period
 
-    # 동일 기간의 자동 발송 예약 여부 확인
-    if report_email.auto_claimed(
+    # 동일 기간의 자동 발송 예약 또는
+    # 기존 이메일 발송 성공 이력 확인
+    if report_email.auto_satisfied(
         guardian,
         child_id,
         frequency,
+        start,
         end,
     ):
 
         return "skipped"
+
+    # 진행 중이거나 결과가 확인되지 않은 발송 확인
+    if report_email.has_unresolved_send(
+        guardian,
+        child_id,
+        start,
+        end,
+    ):
+
+        return "skipped"
+
 
     # dry-run에서는 DB를 수정하거나 SMTP를 호출하지 않는다.
     if dry_run:

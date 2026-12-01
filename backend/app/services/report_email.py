@@ -25,6 +25,8 @@ MAX_HISTORY_ITEMS = 50
 
 MAX_UPDATE_RETRIES = 3
 
+PENDING_GRACE_SECONDS = 15 * 60
+
 
 # ---------- 이메일 발송 예외 ----------
 
@@ -45,6 +47,9 @@ class ReportEmailConflict(Exception):
 class ReportEmailAlreadyClaimed(ReportEmailConflict):
     """이미 자동 발송이 예약된 기간."""
 
+
+class ReportEmailInFlight(ReportEmailConflict):
+    """진행 중이거나 결과가 확인되지 않은 이메일 발송."""
 
 # ---------- 자동 발송 중복 확인 ----------
 
@@ -110,10 +115,11 @@ def reserve_send(
 
             raise ReportEmailConflict()
 
-        if auto_claimed(
+        if auto_satisfied(
             guardian,
             child_id,
             frequency,
+            start,
             end,
         ):
 
@@ -155,6 +161,19 @@ def reserve_send(
             raise ReportEmailCooldown(
                 SEND_INTERVAL_SECONDS - elapsed
             )
+
+
+    # ---------- 진행 중인 발송 충돌 방지 ----------
+
+    if has_unresolved_send(
+        guardian,
+        child_id,
+        start,
+        end,
+        now=now,
+    ):
+
+        raise ReportEmailInFlight()
 
     # ---------- pending 발송 이력 ----------
 
@@ -215,6 +234,81 @@ def reserve_send(
         raise ReportEmailConflict()
 
     return request_id
+
+
+def auto_satisfied(
+    guardian: dict,
+    child_id: str,
+    frequency: str,
+    start: date,
+    end: date,
+) -> bool:
+    """동일 기간의 자동 발송을 생략할 수 있는지 확인한다."""
+
+    if auto_claimed(
+        guardian,
+        child_id,
+        frequency,
+        end,
+    ):
+        return True
+
+    history = guardian.get(
+        "report_email_history"
+    ) or []
+
+    return any(
+        item.get("child_id") == child_id
+        and item.get("status") == "sent"
+        and item.get("from_day") == start.isoformat()
+        and item.get("to_day") == end.isoformat()
+        for item in history
+    )
+
+
+def has_unresolved_send(
+    guardian: dict,
+    child_id: str,
+    start: date,
+    end: date,
+    now: int | None = None,
+) -> bool:
+    """진행 중이거나 결과가 확인되지 않은 발송을 확인한다."""
+
+    if now is None:
+        now = _now()
+
+    history = guardian.get(
+        "report_email_history"
+    ) or []
+
+    for item in history:
+
+        if item.get("status") != "pending":
+            continue
+
+        same_period = (
+            item.get("child_id") == child_id
+            and item.get("from_day") == start.isoformat()
+            and item.get("to_day") == end.isoformat()
+        )
+
+        # 동일 기간은 실제 발송 성공 여부를
+        # 확인하기 전까지 재발송하지 않는다.
+        if same_period:
+            return True
+
+        requested_at = item.get(
+            "requested_at",
+            now,
+        )
+
+        # 다른 기간이라도 기존 발송이 진행 중일 수 있으면
+        # 추가 발송을 제한한다.
+        if now - requested_at < PENDING_GRACE_SECONDS:
+            return True
+
+    return False
 
 
 # ---------- 발송 결과 저장 ----------

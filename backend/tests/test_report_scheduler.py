@@ -255,7 +255,8 @@ def test_invalid_subscription_is_skipped(
 
 # ---------- 기존 수동 발송과 호환 ----------
 
-def test_manual_cooldown_does_not_consume_auto_period(env):
+
+def test_successful_manual_send_suppresses_auto_period(env):
 
     client, store, sender, clock = env
 
@@ -268,6 +269,8 @@ def test_manual_cooldown_does_not_consume_auto_period(env):
         headers,
     ).status_code == 200
 
+    assert sender.call_count == 1
+
     # 공통 발송 제한 시간 내에는 자동 발송 생략
     assert run(store)["sent"] == 0
 
@@ -277,19 +280,30 @@ def test_manual_cooldown_does_not_consume_auto_period(env):
 
     clock[0] += 60
 
-    # 제한 시간이 지나면 해당 기간 자동 발송 가능
-    assert run(store)["sent"] == 1
+    # 제한 시간이 지나더라도 동일 기간의 수동 발송이
+    # 성공했다면 자동 이메일을 중복 발송하지 않는다.
+    result = run(store)
 
-    history = store.get_guardian(
-        guardian_id
-    )["report_email_history"]
+    assert result["sent"] == 0
 
-    assert [
-        item["source"]
-        for item in history
-    ] == ["automatic", "manual"]
+    assert result["skipped"] == 1
 
-    assert sender.call_count == 2
+    # SMTP 호출은 최초 수동 발송 1회만 발생
+    assert sender.call_count == 1
+
+    guardian = store.get_guardian(guardian_id)
+
+    # 불필요한 자동 발송 예약이 생성되지 않아야 한다.
+    assert not guardian.get("report_email_auto_claims")
+
+    history = guardian.get("report_email_history") or []
+
+    assert len(history) == 1
+
+    assert history[0]["source"] == "manual"
+
+    assert history[0]["status"] == "sent"
+
 
 
 # ---------- 발송 실패 및 자동 재발송 방지 ----------

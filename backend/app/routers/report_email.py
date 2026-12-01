@@ -269,6 +269,22 @@ def send_learning_report(
             },
         ) from None
 
+    
+    except report_email.ReportEmailInFlight:
+
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "REPORT_EMAIL_IN_FLIGHT",
+                "message": (
+                    "이전 리포트 이메일의 발송 결과가 "
+                    "아직 확인되지 않았어요. "
+                    "발송 이력을 확인해 주세요."
+                ),
+            },
+        ) from None
+
+
     except report_email.ReportEmailConflict:
 
         raise HTTPException(
