@@ -408,6 +408,41 @@ class EmotionStat(BaseModel):
     hint_used: int
 
 
+class EmotionDetailStat(BaseModel):
+    """감정 이미지 학습 상세 통계."""
+
+    answered_walks: int = 0
+    retried_walks: int = 0
+
+    answers: int = 0
+    correct: int = 0
+    incorrect: int = 0
+    ungraded: int = 0
+
+    accuracy: float | None = None
+
+    hint_used: int = 0
+    hint_rate: float | None = None
+
+
+class EmotionTopicDetail(EmotionDetailStat):
+    """특정 난이도의 감정별 학습 통계."""
+
+    topic_id: TopicId
+    label: str
+
+
+class EmotionLevelDetail(EmotionDetailStat):
+    """난이도별 감정 이미지 학습 통계."""
+
+    level: Level
+
+    topics: list[EmotionTopicDetail] = Field(
+        default_factory=list
+    )
+
+
+
 class MirrorStat(BaseModel):
     records: int
     camera: int
@@ -485,6 +520,9 @@ class Report(BaseModel):
 
     walks: WalkStat
     emotion: list[EmotionStat]
+    emotion_by_level: list[EmotionLevelDetail] = Field(
+        default_factory=list
+    )
     mirror: MirrorStat
     story: StoryStat
     sticker_days: list[str]

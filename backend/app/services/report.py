@@ -7,6 +7,8 @@
 
 from datetime import date
 
+from .report_emotion import build_emotion_detail
+
 from ..content import emotions, topic_ids
 from ..schemas import (
     EmotionStat,
@@ -397,6 +399,11 @@ def _build_report_from_records(
         ),
 
         emotion=emotion,
+
+        emotion_by_level=build_emotion_detail(
+            walks,
+            attempts,
+        ),
 
         mirror=MirrorStat(
             records=len(mirror),
