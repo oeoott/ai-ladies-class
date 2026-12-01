@@ -13,6 +13,7 @@ from typing import Literal
 
 from ..schemas import ReportTrends
 from ..services.report_trends import build_trends
+from ..schemas import (PlacementHistoryItem, PlacementHistoryOut,)
 
 router = APIRouter(prefix="/children/{child_id}", tags=["레벨 테스트·리포트"])
 
@@ -163,3 +164,75 @@ def report_trends(
             status_code=422,
             detail=str(error),
         ) from None
+
+
+
+# ---------- 레벨 테스트 이력 조회 ----------
+
+@router.get(
+    "/placement/history",
+    response_model=PlacementHistoryOut,
+)
+def get_placement_history(
+    child_id: str,
+
+    limit: int = Query(
+        default=20,
+        ge=1,
+        le=100,
+    ),
+
+    offset: int = Query(
+        default=0,
+        ge=0,
+    ),
+
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+    """보호자가 아동의 과거 레벨 테스트 결과를 조회한다."""
+
+    # 아동 소유권 검증
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
+
+    # 기존 학습 기록에서 레벨 테스트 기록만 추출
+    records = [
+        record
+        for record in store.list_attempts(child_id)
+        if record.get("kind") == "placement"
+    ]
+
+    # 최신 진단 결과부터 정렬
+    records.sort(
+        key=lambda record: record["created_at"],
+        reverse=True,
+    )
+
+    total = len(records)
+
+    # 페이지 단위 조회
+    selected = records[
+        offset:offset + limit
+    ]
+
+    # 보호자 화면에 필요한 진단 결과만 반환
+    items = [
+        PlacementHistoryItem(
+            id=record["id"],
+            level=record["level"],
+            created_at=record["created_at"],
+        )
+        for record in selected
+    ]
+
+    return PlacementHistoryOut(
+        child_id=child_id,
+        total=total,
+        limit=limit,
+        offset=offset,
+        items=items,
+    )

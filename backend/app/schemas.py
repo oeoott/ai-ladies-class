@@ -327,23 +327,75 @@ class ChildOut(BaseModel):
     character: Character
 
 
+
 # ---------- 레벨 테스트 (준비 산책) ----------
+
+MAX_PLACEMENT_PICKS = 256
+
+
 class PlacementAnswer(BaseModel):
+    """레벨 테스트 문항별 응답 기록."""
+
     model_config = ConfigDict(extra="forbid")
-    target: TopicId  # 찾을 표정
-    picks: list[TopicId] = Field(min_length=1, max_length=4)  # 누른 순서대로
-    used_hint: bool = False
+
+    target: TopicId
+
+    picks: list[TopicId] = Field(
+        min_length=1,
+        max_length=MAX_PLACEMENT_PICKS,
+    )
+
+    used_hint: bool = Field(
+        default=False,
+        strict=True,
+    )
 
 
 class PlacementIn(BaseModel):
+    """레벨 테스트 결과 저장 요청."""
+
     model_config = ConfigDict(extra="forbid")
-    answers: list[PlacementAnswer] = Field(min_length=1, max_length=5)
-    level: Level  # 프론트엔드 호환용. 저장 시 서버에서 다시 판정한다.
+
+    answers: list[PlacementAnswer] = Field(
+        min_length=1,
+        max_length=5,
+    )
+
+    # 기존 프론트엔드 호환성을 위해 유지한다.
+    # 실제 저장 난이도는 서버에서 판정한다.
+    level: Level
 
 
 class PlacementOut(PlacementIn):
+    """저장된 레벨 테스트 결과."""
+
     model_config = ConfigDict(extra="ignore")
+
     created_at: str
+
+
+class PlacementHistoryItem(BaseModel):
+    """개별 레벨 테스트 이력 요약."""
+
+    id: str
+
+    level: Level
+
+    created_at: str
+
+
+class PlacementHistoryOut(BaseModel):
+    """아동별 레벨 테스트 이력."""
+
+    child_id: str
+
+    total: int = Field(ge=0)
+
+    limit: int
+
+    offset: int
+
+    items: list[PlacementHistoryItem]
 
 
 # ---------- 보호자 리포트 (대화 문장은 넣지 않음) ----------
