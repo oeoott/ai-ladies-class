@@ -6,7 +6,7 @@ from collections.abc import Callable
 from fastapi import HTTPException
 
 from ..store import Store
-
+from .child_lifecycle import require_active_child
 
 MAX_RETRIES = 3
 
@@ -33,6 +33,8 @@ def update_child_fields(
                 detail="이 보호자의 아이 기록이 아니에요.",
             )
 
+        require_active_child(current)
+
         # 최신 문서로 변경 사항 계산
         changes = build_changes(current)
 
@@ -52,6 +54,8 @@ def update_child_fields(
             key: current.get(key)
             for key in changes
         }
+
+        expected["deleting"] = current.get("deleting")
 
         updated = store.update_child_if(
             guardian_id,

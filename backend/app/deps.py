@@ -12,6 +12,7 @@ from .services import auth, email_verification
 from .store import Store, get_store
 
 from .services import privacy
+from .services.child_lifecycle import require_active_child
 
 
 KST = timezone(timedelta(hours=9))
@@ -159,6 +160,17 @@ def check_child(
             claim["child_id"],
         )
 
+        if linked_child is None:
+
+            raise HTTPException(
+                status_code=403,
+                detail="연결된 아이 프로필이 없어요.",
+            )
+
+        require_active_child(linked_child)
+
+        return
+
         # 삭제되었거나 존재하지 않는 프로필에
         # 연결된 기기 기록 접근 차단
         if linked_child is None:
@@ -183,6 +195,8 @@ def check_child(
             status_code=403,
             detail="이 보호자의 아이 기록이 아니에요.",
         )
+
+    require_active_child(child)
 
 
 def child_access(child_id: str, guardian: dict | None = Depends(current_guardian),

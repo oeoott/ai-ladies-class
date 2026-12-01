@@ -9,34 +9,38 @@ from fastapi import (
 
 from .. import config
 from ..content import emotions, topic_ids
+
 from ..deps import (
     check_child,
     child_access,
     current_guardian,
-    open_walk,
     today_kst,
     walk_or_404,
 )
+
 from ..schemas import (
     LearningProgress,
     Walk,
     WalkComplete,
     WalkStart,
 )
-from ..services.learning import build_progress
-from ..store import Store, get_store
 
-from ..services import privacy
+from ..services import idempotency, privacy
+from ..services.idempotency import IdempotencyKey
+from ..services.learning import build_progress
 from ..services.walk_updates import transition_walk
 
-from ..services import idempotency
-from ..services.idempotency import IdempotencyKey
+from ..store import Store, get_store
+
 
 router = APIRouter(tags=["산책"])
 
 
+# ---------- 학습 주제 조회 ----------
+
 @router.get("/topics")
 def list_topics():
+
     return [
         {
             "id": topic,
@@ -46,6 +50,7 @@ def list_topics():
     ]
 
 
+# ---------- 산책 시작 ----------
 
 @router.post("/walks", response_model=Walk)
 def start_walk(
@@ -57,12 +62,14 @@ def start_walk(
     """새로운 산책을 시작하고 학습 난이도를 결정한다."""
 
     # 아동 소유권 및 접근 권한 검증
+    # 삭제 진행 중인 아동의 접근도 차단한다.
     check_child(
         body.child_id,
         guardian,
         store,
     )
 
+    # 개인정보 동의 및 학습 권한 검증
     privacy.require_learning_access(
         store,
         guardian,
@@ -78,17 +85,21 @@ def start_walk(
         config.settings.placement_level_sync
         and not body.review
     ):
+
         placement = store.latest_placement(
             body.child_id
         )
 
         if placement is not None:
+
             saved_level = placement.get("level")
 
             if saved_level in ("basic", "expand"):
+
                 level = saved_level
 
-    # 복습 및 기존 산책의 난이도 정책은 유지한다.
+    # 복습 및 기존 산책의 난이도 정책 유지
+    # Idempotency-Key 기반 중복 산책 생성 방지
     return idempotency.create_walk(
         store,
         idempotency_key,
@@ -100,6 +111,7 @@ def start_walk(
     )
 
 
+# ---------- 산책 조회 ----------
 
 @router.get(
     "/walks/{walk_id}",
@@ -108,6 +120,7 @@ def start_walk(
 def get_walk(
     walk: Walk = Depends(walk_or_404),
 ):
+
     return walk
 
 
@@ -129,6 +142,8 @@ def get_learning_progress(
     )
 
 
+# ---------- 산책 중단 ----------
+
 @router.post(
     "/walks/{walk_id}/stop",
     response_model=Walk,
@@ -137,6 +152,8 @@ def stop_walk(
     walk: Walk = Depends(walk_or_404),
     store: Store = Depends(get_store),
 ):
+    """산책을 중단하고 동시 상태 변경 충돌을 방지한다."""
+
     return transition_walk(
         store,
         walk,
@@ -144,6 +161,7 @@ def stop_walk(
     )
 
 
+# ---------- 산책 완료 및 스티커 지급 ----------
 
 @router.post(
     "/walks/{walk_id}/complete",
@@ -154,17 +172,18 @@ def complete_walk(
     store: Store = Depends(get_store),
     guardian: dict | None = Depends(current_guardian),
 ):
+    """산책 완료 및 스티커 지급. 재요청을 통한 보상 복구 지원."""
 
+    # 개인정보 동의 및 학습 권한 검증
     privacy.require_learning_access(
         store,
         guardian,
         walk.child_id,
     )
-        
-    """산책 완료 및 스티커 지급. 재요청을 통한 보상 복구 지원."""
 
     # 중단된 산책은 완료 처리할 수 없다.
     if walk.status == "stopped":
+
         raise HTTPException(
             status_code=409,
             detail="이미 중단된 산책이에요.",
@@ -174,12 +193,14 @@ def complete_walk(
     if walk.status == "inProgress":
 
         if config.settings.learning_completion_required:
+
             progress = build_progress(
                 store,
                 walk,
             )
 
             if not progress.ready_to_complete:
+
                 raise HTTPException(
                     status_code=409,
                     detail={
@@ -196,15 +217,27 @@ def complete_walk(
                 )
 
         # 산책 완료 상태를 먼저 저장한다.
+        # CAS 기반 상태 전환으로 동시 요청 충돌을 방지한다.
         walk = transition_walk(
             store,
             walk,
             "completed",
         )
 
+    # Phase 10-B-3:
+    # 스티커 지급 직전 아동 접근 권한 재검증
+    # 산책 완료 처리 도중 아동 삭제가 시작되었거나
+    # 아동 프로필이 삭제된 경우 보상 생성을 차단한다.
+    check_child(
+        walk.child_id,
+        guardian,
+        store,
+    )
+
     # 이미 완료된 산책도 스티커 지급 여부를 다시 확인한다.
     # 이전 요청에서 스티커 지급에 실패했다면 복구된다.
     # 기존 give_sticker()가 동일 날짜의 중복 지급을 방지한다.
+    # 복습 산책에는 새로운 스티커를 지급하지 않는다.
     given = (
         False
         if walk.review
@@ -223,12 +256,14 @@ def complete_walk(
     )
 
 
+# ---------- 스티커 조회 ----------
 
 @router.get("/children/{child_id}/stickers")
 def stickers(
     child_id: str = Depends(child_access),
     store: Store = Depends(get_store),
 ):
+
     return {
         "days": store.sticker_days(child_id),
     }

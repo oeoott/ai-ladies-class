@@ -1,7 +1,7 @@
 """기기 기록 연결과 산책 재개 (백엔드 2)."""
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..deps import child_access, require_guardian, today_kst
+from ..deps import child_access, require_guardian, today_kst, check_child
 from ..schemas import LinkDeviceIn, LinkDeviceOut, MovedCounts, TodayWalk
 from ..store import Store, get_store
 
@@ -24,12 +24,27 @@ def link_device(child_id: str, body: LinkDeviceIn, guardian: dict = Depends(requ
     """
     if store.get_child(guardian["id"], child_id) is None:
         raise HTTPException(403, "이 보호자의 아이 기록이 아니에요.")
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
     device = body.device_child_id
     privacy.require_learning_access(store, guardian, child_id,)
     claim = store.claim_device(device, guardian["id"], child_id)
     if (claim["guardian_id"], claim["child_id"]) != (guardian["id"], child_id):
         raise HTTPException(409, "이미 다른 프로필에 연결된 기기예요.")
-    moved = store.move_child_records(device, child_id)  # 처음이든 다시 하든 남은 기록만 옮긴다
+    # 기기 연결 정보 생성 이후 삭제 상태 재검사
+    check_child(
+        child_id,
+        guardian,
+        store,
+    )
+
+    moved = store.move_child_records(
+        device,
+        child_id,
+    )
     return LinkDeviceOut(child_id=child_id, device_child_id=device, moved=MovedCounts(**moved))
 
 

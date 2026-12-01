@@ -2,7 +2,7 @@
 """아동 프로필 및 관련 학습 기록 삭제."""
 
 from ..store import Store
-
+from .child_lifecycle import mark_child_deleting
 
 class ChildDeleteConflict(Exception):
     """보호자 설정 변경으로 삭제를 완료하지 못한 경우."""
@@ -155,6 +155,12 @@ def delete_child_profile(
 
     if child is None:
         raise ChildDeleteConflict()
+
+    mark_child_deleting(
+        store,
+        guardian["id"],
+        child_id,
+    )
 
     deleted = {
         "children": 0,
