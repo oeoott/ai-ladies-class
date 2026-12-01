@@ -702,12 +702,79 @@ class Report(BaseModel):
     summary: LearningSummary
 
 
-class ReportPeriod(BaseModel):
-    """특정 기간의 학습 요약."""
 
+class DetailMetricChange(BaseModel):
+    """개별 상세 지표의 이전·현재 값 및 변화량."""
+    previous: int | float | None = None
+    current: int | float | None = None
+    delta: int | float | None = None
+
+    delta_unit: Literal[
+        "count",
+        "percentage_point",
+        "seconds",
+        "turns",
+    ] = "count"
+
+
+class DetailMetricGroup(BaseModel):
+    """학습 지표 및 채점 버전별 비교 결과."""
+
+    metrics: dict[str, DetailMetricChange] = Field(
+        default_factory=dict
+    )
+
+    score_versions: dict[
+        str, dict[str, DetailMetricChange]
+    ] = Field(default_factory=dict)
+
+
+class ActivityDetailChange(DetailMetricGroup):
+    """학습 활동 전체 및 감정별 변화."""
+
+    topics: dict[str, DetailMetricGroup] = Field(
+        default_factory=dict
+    )
+
+
+class LearningDetailChange(BaseModel):
+    """학습 1·2·3 상세 통계의 기간 비교."""
+
+    emotion_by_level: dict[
+        str, ActivityDetailChange
+    ] = Field(default_factory=dict)
+
+    mirror: ActivityDetailChange = Field(
+        default_factory=ActivityDetailChange
+    )
+
+    story: ActivityDetailChange = Field(
+        default_factory=ActivityDetailChange
+    )
+
+
+class ReportActivityDetails(BaseModel):
+    """개별 기간의 학습 활동 상세 통계."""
+
+    emotion_by_level: list[EmotionLevelDetail] = Field(
+        default_factory=list
+    )
+
+    mirror_detail: MirrorDetailOut = Field(
+        default_factory=MirrorDetailOut
+    )
+
+    story_detail: StoryDetailOut = Field(
+        default_factory=StoryDetailOut
+    )
+
+
+class ReportPeriod(BaseModel):
     from_day: Date
     to_day: Date
     summary: LearningSummary
+
+    details: ReportActivityDetails | None = None
 
 
 class TrendPeriod(ReportPeriod):
@@ -765,6 +832,8 @@ class ReportTrends(BaseModel):
     periods: list[TrendPeriod]
 
     narrative: ReportNarrative
+
+    detail_change: LearningDetailChange | None = None
 
 
 class MonthWalks(BaseModel):

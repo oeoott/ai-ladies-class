@@ -16,6 +16,11 @@ from ..store import Store
 from .report import build_period_reports
 from .report_narrative import build_narrative
 
+from .report_detail_trends import (
+    build_activity_details,
+    build_detail_change,
+)
+
 
 def _percentage_point(
     current: float | None,
@@ -209,10 +214,11 @@ def build_trends(
     # 주간·월간 학습 추이 생성
     trends = [
         TrendPeriod(
-            from_day=period_start,
-            to_day=period_end,
-            partial=partial,
+            from_day=report.from_day,
+            to_day=report.to_day,
             summary=report.summary,
+            partial=partial,
+            details=build_activity_details(report),
         )
         for (
             period_start,
@@ -238,20 +244,23 @@ def build_trends(
     )
 
     # 최종 학습 추이 리포트 반환
+    
     return ReportTrends(
         child_id=child_id,
         unit=unit,
 
         current=ReportPeriod(
-            from_day=start,
-            to_day=end,
+            from_day=current.from_day,
+            to_day=current.to_day,
             summary=current.summary,
+            details=build_activity_details(current),
         ),
 
         previous=ReportPeriod(
-            from_day=previous_start,
-            to_day=previous_end,
+            from_day=previous.from_day,
+            to_day=previous.to_day,
             summary=previous.summary,
+            details=build_activity_details(previous),
         ),
 
         change=change,
@@ -259,4 +268,10 @@ def build_trends(
         periods=trends,
 
         narrative=narrative,
+
+        detail_change=build_detail_change(
+            current=current,
+            previous=previous,
+        ),
     )
+
