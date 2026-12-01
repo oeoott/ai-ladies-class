@@ -26,6 +26,7 @@ from .store import (Store, device_claim, empty_counts, latest, new_conversation,
                     placement_doc, sticker_id)
 from azure.core import MatchConditions
 from azure.cosmos.exceptions import (
+    CosmosResourceExistsError,
     CosmosResourceNotFoundError,
     CosmosAccessConditionFailedError,
     CosmosHttpResponseError,
@@ -42,6 +43,7 @@ CONTAINERS = {
     "attempts": {"partition_key": "/child_id"},
     "conversations": {"partition_key": "/child_id"},
     "stickers": {"partition_key": "/child_id"},
+    "auth_attempts": {"partition_key": "/id", "default_ttl": -1,},
 }
 
 
@@ -61,10 +63,81 @@ class CosmosStore(Store):
         self._c = {}
         for name, spec in CONTAINERS.items():
             kwargs = {}
+            if "default_ttl" in spec:
+                kwargs["default_ttl"] = spec["default_ttl"]
             if spec.get("unique_keys"):  # 고유 키는 컨테이너를 만들 때만 정할 수 있다
                 kwargs["unique_key_policy"] = {"uniqueKeys": [{"paths": spec["unique_keys"]}]}
             self._c[name] = database.create_container_if_not_exists(
                 id=name, partition_key=PartitionKey(path=spec["partition_key"]), **kwargs)
+
+    
+    # ---------- 인증 시도 제한 ----------
+
+    def get_auth_attempt(self, key):
+
+        return self._read(
+            "auth_attempts",
+            key,
+            key,
+        )
+
+    def update_auth_attempt_if(
+        self,
+        key,
+        expected_revision,
+        changes,
+    ):
+
+        container = self._c["auth_attempts"]
+
+        updated = {
+            **changes,
+            "id": key,
+        }
+
+        # 아직 제한 문서가 없는 경우
+        if expected_revision is None:
+
+            try:
+
+                container.create_item(updated)
+
+                return True
+
+            except CosmosResourceExistsError:
+
+                return False
+
+        # 이미 존재하는 제한 문서 수정
+        try:
+
+            current = container.read_item(
+                item=key,
+                partition_key=key,
+            )
+
+            if current["revision"] != expected_revision:
+
+                return False
+
+            container.replace_item(
+                item=key,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return True
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            return False
+
 
     @classmethod
     def from_settings(cls, settings: config.Settings) -> "CosmosStore":

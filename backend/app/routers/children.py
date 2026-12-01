@@ -40,6 +40,7 @@ from ..schemas import (
 from ..services import media_consent
 from ..services import privacy
 from ..services.child_updates import update_child_fields
+from ..services.shared_rate_limit import verify_password_attempt
 
 
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
@@ -169,7 +170,9 @@ def remove_child_profile(
         )
 
     # 보호자 비밀번호 재확인 및 시도 횟수 제한
-    ok = limiter.verify(
+    ok = verify_password_attempt(
+        store,
+        limiter,
         f"delete:{guardian['id']}",
         lambda: auth.verify_password(
             body.password,

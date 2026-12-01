@@ -33,6 +33,7 @@ class Settings:
     learning_completion_required: bool = False
     placement_level_sync: bool = False
     privacy_consent_required: bool = False
+    auth_shared_rate_limit: bool = False
 
     @property
     def openai_enabled(self) -> bool:
@@ -90,6 +91,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         "LEARNING_COMPLETION_REQUIRED",
         "PLACEMENT_LEVEL_SYNC",
         "PRIVACY_CONSENT_REQUIRED",
+        "AUTH_SHARED_RATE_LIMIT",
     )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
@@ -136,6 +138,17 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
             "PRIVACY_CONSENT_REQUIRED는 "
             "true 또는 false여야 해요."
         )
+
+
+    shared_rate_limit = env.get(
+        "AUTH_SHARED_RATE_LIMIT", ""
+    ).lower()
+
+    if shared_rate_limit not in ("", "true", "false"):
+        raise ValueError(
+            "AUTH_SHARED_RATE_LIMIT는 "
+            "true 또는 false여야 해요."
+        )
     
     return Settings(
         **({"cors_origins": origins} if origins else {}),
@@ -160,6 +173,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         learning_completion_required=(completion_required == "true"),
         placement_level_sync=placement_sync == "true",
         privacy_consent_required=(privacy_required == "true"),
+        auth_shared_rate_limit=(shared_rate_limit == "true"),
     )
 
 

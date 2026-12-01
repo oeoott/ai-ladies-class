@@ -203,6 +203,27 @@ class Store(ABC):
         """받은 날짜 (YYYY-MM-DD, 오름차순)."""
 
 
+    @abstractmethod
+    def get_auth_attempt(
+        self,
+        key: str,
+    ) -> dict | None:
+        """저장된 인증 시도 제한 상태를 조회한다."""
+
+    @abstractmethod
+    def update_auth_attempt_if(
+        self,
+        key: str,
+        expected_revision: str | None,
+        changes: dict,
+    ) -> bool:
+        """기존 revision이 일치할 때만 상태를 저장한다.
+
+        expected_revision이 None이면
+        문서가 존재하지 않을 때만 생성한다.
+        """
+
+
 class MemoryStore(Store):
     """서버를 다시 켜면 비는 저장소. 테스트와 로컬 개발용."""
 
@@ -216,6 +237,46 @@ class MemoryStore(Store):
         self.conversations: dict[str, dict] = {}
         self.stickers: dict[str, dict] = {}  # sticker_id -> 문서
         self.device_links: dict[str, dict] = {}  # 기기 child_id -> 연결
+        self.auth_attempts: dict[str, dict] = {}
+
+
+    # ---------- 인증 시도 제한 ----------
+
+    def get_auth_attempt(self, key):
+
+        with self._lock:
+
+            return copy.deepcopy(
+                self.auth_attempts.get(key)
+            )
+
+    def update_auth_attempt_if(
+        self,
+        key,
+        expected_revision,
+        changes,
+    ):
+
+        with self._lock:
+
+            current = self.auth_attempts.get(key)
+
+            current_revision = (
+                current["revision"]
+                if current is not None
+                else None
+            )
+
+            if current_revision != expected_revision:
+                return False
+
+            self.auth_attempts[key] = {
+                **copy.deepcopy(changes),
+                "id": key,
+            }
+
+            return True
+
 
     # --- 보호자 ---
     def create_guardian(self, email, password_hash):

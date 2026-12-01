@@ -6,10 +6,12 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
 )
 
 from .. import config
 from ..deps import require_guardian
+
 from ..schemas import (
     AuthOut,
     Credentials,
@@ -18,13 +20,16 @@ from ..schemas import (
     EmailVerificationIn,
     EmailVerificationOut,
     ForgotPasswordIn,
+    GuardianConsentHistoryOut,
     GuardianConsentIn,
     GuardianConsentOut,
+    GuardianConsentWithdrawIn,
     GuardianOut,
     PasswordResetOut,
     ResetPasswordIn,
     SignupPendingOut,
 )
+
 from ..services import (
     account,
     auth,
@@ -33,15 +38,11 @@ from ..services import (
     email_verification,
     password_reset,
 )
+
 from ..services.rate_limit import PasswordAttemptLimiter
+from ..services.shared_rate_limit import verify_password_attempt
+
 from ..store import Store, get_store, normalize_email
-
-from fastapi import Query
-
-from ..schemas import (
-    GuardianConsentWithdrawIn,
-    GuardianConsentHistoryOut,
-)
 
 
 router = APIRouter(
@@ -54,6 +55,8 @@ me_router = APIRouter(tags=["보호자 계정"])
 limiter = PasswordAttemptLimiter()
 
 
+# ---------- 공통 인증 기능 ----------
+
 def _ready() -> None:
     """보호자 로그인 기능 사용 가능 여부."""
 
@@ -65,6 +68,7 @@ def _ready() -> None:
 
 
 def _verification_required() -> bool:
+
     return config.settings.email_verification_required
 
 
@@ -103,7 +107,6 @@ def _guardian_out(guardian: dict) -> GuardianOut:
     )
 
 
-
 def _out(guardian: dict) -> AuthOut:
     """인증 버전이 포함된 JWT 및 보호자 정보 반환."""
 
@@ -124,7 +127,9 @@ def _check_credentials(
 
     normalized = normalize_email(body.email)
 
-    guardian = store.get_guardian_by_email(normalized)
+    guardian = store.get_guardian_by_email(
+        normalized
+    )
 
     password_hash = (
         guardian["password_hash"]
@@ -132,7 +137,11 @@ def _check_credentials(
         else auth.DUMMY_HASH
     )
 
-    ok = limiter.verify(
+    # Phase 10-A-3:
+    # 공유 저장소 기반 인증 시도 제한 적용
+    ok = verify_password_attempt(
+        store,
+        limiter,
         f"login:{normalized}",
         lambda: (
             auth.verify_password(
@@ -171,6 +180,7 @@ def _send_verification(
         )
 
     try:
+
         email.send_email(
             recipient=guardian["email"],
             subject="[마음숲] 보호자 이메일 인증",
@@ -188,6 +198,7 @@ def _send_verification(
         email.EmailUnavailable,
         email.EmailDeliveryError,
     ):
+
         raise HTTPException(
             503,
             "인증 이메일을 보내지 못했어요. "
@@ -207,10 +218,12 @@ def signup(
     body: Credentials,
     store: Store = Depends(get_store),
 ):
+
     _ready()
 
     # 인증이 필수라면 메일 설정을 먼저 확인한다.
     if _verification_required():
+
         _verification_ready(require_mail=True)
 
     guardian = store.create_guardian(
@@ -219,6 +232,7 @@ def signup(
     )
 
     if guardian is None:
+
         raise HTTPException(
             409,
             "이미 가입한 이메일이에요.",
@@ -226,10 +240,14 @@ def signup(
 
     # 기존 개발 환경과 프론트엔드 호환
     if not _verification_required():
+
         return _out(guardian)
 
     # 인증 완료 전에는 JWT를 발급하지 않는다.
-    _send_verification(store, guardian)
+    _send_verification(
+        store,
+        guardian,
+    )
 
     return SignupPendingOut(
         email=guardian["email"],
@@ -248,14 +266,19 @@ def login(
     body: Credentials,
     store: Store = Depends(get_store),
 ):
+
     _ready()
 
-    guardian = _check_credentials(body, store)
+    guardian = _check_credentials(
+        body,
+        store,
+    )
 
     if (
         _verification_required()
         and not email_verification.is_verified(guardian)
     ):
+
         raise HTTPException(
             403,
             "이메일 인증을 먼저 완료해 주세요.",
@@ -274,17 +297,22 @@ def verify_email(
     body: EmailVerificationIn,
     store: Store = Depends(get_store),
 ):
+
     # 이미 발급된 토큰은 SMTP 서버가 일시적으로
     # 다운되더라도 인증할 수 있어야 한다.
     _verification_ready()
 
-    guardian = _check_credentials(body, store)
+    guardian = _check_credentials(
+        body,
+        store,
+    )
 
     if not email_verification.verify_token(
         store,
         guardian["id"],
         body.token,
     ):
+
         raise HTTPException(
             400,
             "유효하지 않거나 만료된 인증 코드예요.",
@@ -305,17 +333,27 @@ def resend_verification(
     body: Credentials,
     store: Store = Depends(get_store),
 ):
-    _verification_ready(require_mail=True)
 
-    guardian = _check_credentials(body, store)
+    _verification_ready(
+        require_mail=True
+    )
+
+    guardian = _check_credentials(
+        body,
+        store,
+    )
 
     if email_verification.is_verified(guardian):
+
         raise HTTPException(
             409,
             "이미 이메일 인증이 완료된 계정이에요.",
         )
 
-    _send_verification(store, guardian)
+    _send_verification(
+        store,
+        guardian,
+    )
 
     return EmailVerificationOut(
         message="인증 이메일을 다시 보냈어요.",
@@ -332,6 +370,7 @@ def resend_verification(
 def me(
     guardian: dict = Depends(require_guardian),
 ):
+
     return _guardian_out(guardian)
 
 
@@ -348,7 +387,11 @@ def delete_me(
 ):
     """비밀번호 재확인 후 계정 및 관련 기록 삭제."""
 
-    ok = limiter.verify(
+    # Phase 10-A-3:
+    # 계정 삭제 비밀번호 확인에도 공유 인증 제한 적용
+    ok = verify_password_attempt(
+        store,
+        limiter,
         f"delete:{guardian['id']}",
         lambda: auth.verify_password(
             body.password,
@@ -357,6 +400,7 @@ def delete_me(
     )
 
     if not ok:
+
         raise HTTPException(
             403,
             "비밀번호를 확인해 주세요.",
@@ -383,6 +427,7 @@ def _deliver_password_reset(
     )
 
     if guardian is None:
+
         return
 
     token = password_reset.issue_token(
@@ -391,9 +436,11 @@ def _deliver_password_reset(
     )
 
     if token is None:
+
         return
 
     try:
+
         email.send_email(
             recipient=guardian["email"],
             subject="[마음숲] 비밀번호 재설정",
@@ -412,6 +459,7 @@ def _deliver_password_reset(
         email.EmailUnavailable,
         email.EmailDeliveryError,
     ):
+
         # 발송 실패로 계정 존재 여부가 노출되지 않도록 한다.
         return
 
@@ -430,6 +478,7 @@ def forgot_password(
     _ready()
 
     if not email.enabled():
+
         raise HTTPException(
             503,
             "지금은 비밀번호 재설정 이메일을 "
@@ -480,6 +529,7 @@ def reset_password(
     )
 
     if not success:
+
         raise HTTPException(
             400,
             "유효하지 않거나 만료된 재설정 코드예요.",
@@ -521,12 +571,14 @@ def create_consent(
     """보호자의 명시적인 개인정보 수집 및 이용 동의 기록."""
 
     if not body.accepted:
+
         raise HTTPException(
             400,
             "명시적인 동의가 필요해요.",
         )
 
     if body.version != consent.CURRENT_VERSION:
+
         raise HTTPException(
             409,
             "동의 문서가 변경되었어요. "
@@ -540,14 +592,16 @@ def create_consent(
     )
 
     if result is None:
+
         raise HTTPException(
             409,
             "동의 정보를 저장하지 못했어요. "
             "다시 시도해 주세요.",
         )
 
-    return GuardianConsentOut(**result)
-
+    return GuardianConsentOut(
+        **result
+    )
 
 
 # ---------- 개인정보 동의 철회 ----------

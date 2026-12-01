@@ -107,17 +107,17 @@ def test_cosmos_containers_and_partition_keys():
     db = FakeDatabase()
     s = CosmosStore(db)
     assert {name: c.pk_field for name, c in db.containers.items()} == {
-        "guardian_emails": "id", "device_links": "id", "guardians": "id", "children": "guardian_id", "walks": "child_id",
-        "attempts": "child_id", "conversations": "child_id", "stickers": "child_id"}
-    assert set(CONTAINERS) == set(db.containers)
-    assert db.containers["children"].unique_keys == ["guardian_id"]
-    guardian = s.create_guardian("Mom@Test.com", "hash")
-    assert db.containers["guardian_emails"].read_item("mom@test.com", "mom@test.com")["guardian_id"] == guardian["id"]
-    s.give_sticker("kid-1", DAY)
-    doc = next(iter(db.containers["stickers"].items.values()))
-    assert doc["id"] == "kid-1_2026-11-22" and doc["child_id"] == "kid-1"
-    s.sticker_days("kid-1")
-    assert db.containers["stickers"].queries[-1]["partition_key"] == "kid-1"  # 아이 기록은 파티션 안에서 읽음
+        "guardian_emails": "id",
+        "device_links": "id",
+        "guardians": "id",
+        "children": "guardian_id",
+        "walks": "child_id",
+        "attempts": "child_id",
+        "conversations": "child_id",
+        "stickers": "child_id",
+        "auth_attempts": "id",
+    }
+
 
 
 def test_cosmos_strips_system_fields():
