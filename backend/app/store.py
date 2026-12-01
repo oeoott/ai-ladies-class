@@ -105,6 +105,20 @@ class Store(ABC):
     @abstractmethod
     def save_child(self, child: dict) -> None: ...
 
+    @abstractmethod
+    def update_child_if(
+            self,
+            guardian_id: str,
+            child_id: str,
+            expected: dict,
+            changes: dict,
+        ) -> dict | None:
+            """조건이 일치하는 기존 아동 문서만 수정한다.
+    
+            성공하면 수정된 문서를 반환하고,
+            문서가 없거나 충돌하면 None을 반환한다.
+            """
+
     # --- 산책 ---
     @abstractmethod
     def create_walk(self, **data) -> Walk: ...
@@ -273,6 +287,55 @@ class MemoryStore(Store):
 
     def save_child(self, child):
         self.children[child["id"]] = copy.deepcopy(child)
+
+    
+    def update_child_if(
+        self,
+        guardian_id,
+        child_id,
+        expected,
+        changes,
+    ):
+
+        # 문서의 식별 정보 변경 금지
+        protected = {
+            "id",
+            "guardian_id",
+            "created_at",
+        }
+
+        if protected.intersection(changes):
+            raise ValueError(
+                "아동 문서의 식별 정보는 변경할 수 없어요."
+            )
+
+        with self._lock:
+
+            current = self.children.get(child_id)
+
+            # 삭제되었거나 다른 보호자의 아동인 경우
+            if (
+                current is None
+                or current["guardian_id"] != guardian_id
+            ):
+                return None
+
+            # 예상한 값과 현재 값 비교
+            if any(
+                current.get(key) != value
+                for key, value in expected.items()
+            ):
+                return None
+
+            updated = {
+                **copy.deepcopy(current),
+                **copy.deepcopy(changes),
+            }
+
+            self.children[child_id] = updated
+
+            return copy.deepcopy(updated)
+
 
     # --- 산책 ---
     def create_walk(self, **data):

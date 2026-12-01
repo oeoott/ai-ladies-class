@@ -39,6 +39,7 @@ from ..schemas import (
 
 from ..services import media_consent
 from ..services import privacy
+from ..services.child_updates import update_child_fields
 
 
 router = APIRouter(prefix="/children", tags=["아이 프로필"])
@@ -80,14 +81,30 @@ def list_children(guardian: dict = Depends(require_guardian), store: Store = Dep
     return [_out(c) for c in children]
 
 
-@router.patch("/{child_id}", response_model=ChildOut)
-def update_child(child_id: str, body: ChildPatch, guardian: dict = Depends(require_guardian),
-                 store: Store = Depends(get_store)):
-    child = store.get_child(guardian["id"], child_id)
-    if child is None:
-        raise HTTPException(403, "이 보호자의 아이 기록이 아니에요.")
-    child.update(body.model_dump(exclude_unset=True, exclude_none=True))
-    store.save_child(child)
+
+@router.patch(
+    "/{child_id}",
+    response_model=ChildOut,
+)
+def update_child(
+    child_id: str,
+    body: ChildPatch,
+    guardian: dict = Depends(require_guardian),
+    store: Store = Depends(get_store),
+):
+
+    changes = body.model_dump(
+        exclude_unset=True,
+        exclude_none=True,
+    )
+
+    child = update_child_fields(
+        store=store,
+        guardian_id=guardian["id"],
+        child_id=child_id,
+        build_changes=lambda current: changes,
+    )
+
     return _out(child)
 
 

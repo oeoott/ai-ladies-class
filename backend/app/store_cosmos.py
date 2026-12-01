@@ -25,7 +25,11 @@ from .schemas import Walk
 from .store import (Store, device_claim, empty_counts, latest, new_conversation, new_id, normalize_email, now_iso,
                     placement_doc, sticker_id)
 from azure.core import MatchConditions
-from azure.cosmos.exceptions import CosmosHttpResponseError
+from azure.cosmos.exceptions import (
+    CosmosResourceNotFoundError,
+    CosmosAccessConditionFailedError,
+    CosmosHttpResponseError,
+)
 
 log = logging.getLogger("maeum.store")
 
@@ -201,6 +205,70 @@ class CosmosStore(Store):
 
     def save_child(self, child):
         self._c["children"].upsert_item(child)
+
+    def update_child_if(
+        self,
+        guardian_id,
+        child_id,
+        expected,
+        changes,
+    ):
+
+        protected = {
+            "id",
+            "guardian_id",
+            "created_at",
+        }
+
+        if protected.intersection(changes):
+            raise ValueError(
+                "아동 문서의 식별 정보는 변경할 수 없어요."
+            )
+
+        container = self._c["children"]
+
+        try:
+
+            # ETag를 포함한 최신 문서 조회
+            current = container.read_item(
+                item=child_id,
+                partition_key=guardian_id,
+            )
+
+            if current["guardian_id"] != guardian_id:
+                return None
+
+            if any(
+                current.get(key) != value
+                for key, value in expected.items()
+            ):
+                return None
+
+            updated = {
+                **_clean(current),
+                **changes,
+            }
+
+            # upsert 대신 replace 사용
+            saved = container.replace_item(
+                item=child_id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return _clean(saved)
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            return None
+
 
     # --- 산책 ---
     def create_walk(self, **data):

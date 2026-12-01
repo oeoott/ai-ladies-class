@@ -7,6 +7,8 @@ from ..schemas import (
 )
 from ..store import Store
 
+from .child_updates import update_child_fields
+
 
 SETTINGS_KEY = "learning_settings"
 
@@ -42,80 +44,74 @@ def build_settings_response(
     )
 
 
+
 def update_learning_settings(
-    store: Store,
-    child: dict,
-    body: ChildLearningSettings,
-) -> ChildSettingsOut:
-    """요청에 포함된 설정만 변경한다."""
+    store,
+    child,
+    body,
+):
 
-    current = get_learning_settings(
-        child
+    patch = body.model_dump(
+        exclude_unset=True,
     )
 
-    changes = body.model_dump(
-        exclude_unset=True
-    )
+    if not patch:
 
-    # 빈 수정 요청이면 기존 설정만 반환
-    if not changes:
-
-        return ChildSettingsOut(
+        updated = update_child_fields(
+            store=store,
+            guardian_id=child["guardian_id"],
             child_id=child["id"],
-            settings=current,
+            build_changes=lambda current: {},
         )
 
-    merged = {
-        **current.model_dump(),
-        **changes,
-    }
+        return build_settings_response(updated)
 
-    # 합쳐진 결과도 다시 검증
-    updated = ChildLearningSettings.model_validate(
-        merged
-    )
+    def build_changes(current):
 
-    # 동일한 설정을 반복 저장하지 않음
-    if updated == current:
+        # 기존 요청의 child가 아니라
+        # 최신 문서의 환경 설정을 가져온다.
+        settings = get_learning_settings(
+            current
+        ).model_dump()
 
-        return ChildSettingsOut(
-            child_id=child["id"],
-            settings=current,
-        )
+        merged = {
+            **settings,
+            **patch,
+        }
 
-    updated_child = {
-        **child,
-        SETTINGS_KEY: updated.model_dump(),
-    }
+        if settings == merged:
+            return {}
 
-    store.save_child(
-        updated_child
-    )
+        return {
+            SETTINGS_KEY: merged,
+        }
 
-    return ChildSettingsOut(
+    updated = update_child_fields(
+        store=store,
+        guardian_id=child["guardian_id"],
         child_id=child["id"],
-        settings=updated,
+        build_changes=build_changes,
     )
+
+    return build_settings_response(updated)
+
+
 
 
 def reset_learning_settings(
-    store: Store,
-    child: dict,
-) -> ChildSettingsOut:
-    """학습 환경 설정을 기본값으로 초기화한다."""
+    store,
+    child,
+):
 
-    defaults = ChildLearningSettings()
+    defaults = ChildLearningSettings().model_dump()
 
-    updated_child = {
-        **child,
-        SETTINGS_KEY: defaults.model_dump(),
-    }
-
-    store.save_child(
-        updated_child
-    )
-
-    return ChildSettingsOut(
+    updated = update_child_fields(
+        store=store,
+        guardian_id=child["guardian_id"],
         child_id=child["id"],
-        settings=defaults,
+        build_changes=lambda current: {
+            SETTINGS_KEY: defaults,
+        },
     )
+
+    return build_settings_response(updated)
