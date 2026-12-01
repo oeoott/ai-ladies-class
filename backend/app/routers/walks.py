@@ -41,28 +41,50 @@ def list_topics():
     ]
 
 
-@router.post(
-    "/walks",
-    response_model=Walk,
-)
+
+@router.post("/walks", response_model=Walk)
 def start_walk(
     body: WalkStart,
     guardian: dict | None = Depends(current_guardian),
     store: Store = Depends(get_store),
 ):
+    """새로운 산책을 시작하고 학습 난이도를 결정한다."""
+
+    # 아동 소유권 및 접근 권한 검증
     check_child(
         body.child_id,
         guardian,
         store,
     )
 
+    # 기본적으로 기존 클라이언트 난이도를 사용한다.
+    level = body.level
+
+    # 서버 난이도 연동이 활성화된 경우,
+    # 새로운 일반 학습에는 최신 레벨 테스트 결과를 적용한다.
+    if (
+        config.settings.placement_level_sync
+        and not body.review
+    ):
+        placement = store.latest_placement(
+            body.child_id
+        )
+
+        if placement is not None:
+            saved_level = placement.get("level")
+
+            if saved_level in ("basic", "expand"):
+                level = saved_level
+
+    # 복습 및 기존 산책의 난이도 정책은 유지한다.
     return store.create_walk(
         child_id=body.child_id,
         topic_id=body.topic_id,
-        level=body.level,
+        level=level,
         review=body.review,
         day=body.day or today_kst(),
     )
+
 
 
 @router.get(

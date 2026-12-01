@@ -31,6 +31,7 @@ class Settings:
     smtp_from: str = ""
     email_verification_required: bool = False
     learning_completion_required: bool = False
+    placement_level_sync: bool = False
 
     @property
     def openai_enabled(self) -> bool:
@@ -86,6 +87,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         "SMTP_FROM",
         "EMAIL_VERIFICATION_REQUIRED",
         "LEARNING_COMPLETION_REQUIRED",
+        "PLACEMENT_LEVEL_SYNC",
     )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
@@ -111,6 +113,15 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         raise ValueError(
             "LEARNING_COMPLETION_REQUIRED는 true 또는 false여야 해요."
         )
+
+    placement_sync = env.get(
+        "PLACEMENT_LEVEL_SYNC", ""
+    ).lower()
+
+    if placement_sync not in ("", "true", "false"):
+        raise ValueError(
+            "PLACEMENT_LEVEL_SYNC는 true 또는 false여야 해요."
+        )
     
     return Settings(
         **({"cors_origins": origins} if origins else {}),
@@ -133,6 +144,7 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         smtp_from=env.get("SMTP_FROM", ""),
         email_verification_required=(verification_required == "true"),
         learning_completion_required=(completion_required == "true"),
+        placement_level_sync=placement_sync == "true",
     )
 
 
