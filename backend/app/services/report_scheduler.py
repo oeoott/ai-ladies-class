@@ -6,9 +6,13 @@ import logging
 from datetime import date, datetime, timedelta
 from typing import Literal
 
+from fastapi import HTTPException
+
 from ..deps import KST
 from ..store import Store
-from . import consent, email, email_verification, report_email
+
+from . import report_email, email
+from .report_delivery_guard import require_delivery_access
 
 
 logger = logging.getLogger(__name__)
@@ -25,7 +29,10 @@ def due_period(
     """한국 시간 기준으로 오늘 발송해야 할 기간을 계산한다."""
 
     if now.tzinfo is None or now.utcoffset() is None:
-        raise ValueError("Timezone-aware datetime is required")
+
+        raise ValueError(
+            "Timezone-aware datetime is required"
+        )
 
     local = now.astimezone(KST)
 
@@ -70,16 +77,27 @@ def _eligible(
 ) -> bool:
     """실제 자동 발송 권한을 검증한다."""
 
+    # 보호자 계정이 존재하지 않으면 발송 불가
     if guardian is None:
         return False
 
-    if not email_verification.is_verified(guardian):
+    # Phase 10-C-1:
+    # 최신 인증 버전, 이메일 인증, 개인정보 동의,
+    # 아동 소유권 및 삭제 상태 검증
+    try:
+
+        current = require_delivery_access(
+            store,
+            guardian,
+            child_id,
+        )
+
+    except HTTPException:
+
         return False
 
-    if not consent.get_status(guardian)["accepted"]:
-        return False
-
-    settings = guardian.get(
+    # 최신 정기 발송 설정 확인
+    settings = current.get(
         "report_email_settings"
     ) or {}
 
@@ -88,15 +106,10 @@ def _eligible(
         or settings.get("child_id") != child_id
         or settings.get("frequency") != frequency
     ):
+
         return False
 
-    return (
-        store.get_child(
-            guardian["id"],
-            child_id,
-        )
-        is not None
-    )
+    return True
 
 
 # ---------- 최종 발송 상태 기록 ----------
@@ -107,8 +120,10 @@ def _finish(
     request_id: str,
     status: Literal["sent", "failed"],
 ) -> str:
+    """예약된 이메일 발송의 최종 상태를 기록한다."""
 
     try:
+
         updated = report_email.finish_send(
             store,
             guardian_id,
@@ -138,6 +153,9 @@ def _send_one(
     now: datetime,
     dry_run: bool,
 ) -> str:
+    """개별 보호자의 정기 학습 리포트를 발송한다."""
+
+    # ---------- 1. 보호자 및 수신 설정 조회 ----------
 
     guardian = store.get_guardian(
         guardian_id
@@ -158,7 +176,10 @@ def _send_one(
         not child_id
         or frequency not in ("weekly", "monthly")
     ):
+
         return "skipped"
+
+    # ---------- 2. 발송 권한 확인 ----------
 
     if not _eligible(
         store,
@@ -166,7 +187,10 @@ def _send_one(
         child_id,
         frequency,
     ):
+
         return "skipped"
+
+    # ---------- 3. 정기 발송 기간 확인 ----------
 
     period = due_period(
         now,
@@ -178,20 +202,24 @@ def _send_one(
 
     start, end = period
 
+    # 동일 기간의 자동 발송 예약 여부 확인
     if report_email.auto_claimed(
         guardian,
         child_id,
         frequency,
         end,
     ):
+
         return "skipped"
 
     # dry-run에서는 DB를 수정하거나 SMTP를 호출하지 않는다.
     if dry_run:
         return "would_send"
 
-    # 발송 예약 및 기간 중복 방지
+    # ---------- 4. 발송 예약 및 기간 중복 방지 ----------
+
     try:
+
         request_id = report_email.reserve_send(
             store=store,
             guardian=guardian,
@@ -206,9 +234,13 @@ def _send_one(
         report_email.ReportEmailCooldown,
         report_email.ReportEmailConflict,
     ):
+
         return "skipped"
 
+    # ---------- 5. 리포트 생성 및 이메일 발송 ----------
+
     try:
+
         # 기존 학습 리포트 본문 생성 서비스 재사용
         subject, body = report_email.build_email(
             store,
@@ -217,24 +249,30 @@ def _send_one(
             end,
         )
 
-        # 실제 이메일 발송 직전 최신 보호자 상태 재확인
-        latest = store.get_guardian(
-            guardian_id
+        # Phase 10-C-1:
+        # 실제 SMTP 발송 직전 최신 보호자 및 아동 권한 검증
+        # 최초 보호자 정보와 비교하여
+        # 리포트 생성 도중 발생한 권한 변경을 감지한다.
+        latest = require_delivery_access(
+            store,
+            guardian,
+            child_id,
         )
 
+        # 최신 정기 발송 설정 확인
+        latest_settings = latest.get(
+            "report_email_settings"
+        ) or {}
+
+        # 구독 해제, 발송 대상 변경,
+        # 발송 주기 변경 및 수신 설정 변경 감지
         if (
-            not _eligible(
-                store,
-                latest,
-                child_id,
-                frequency,
-            )
-            or latest["email"] != guardian["email"]
-            or latest.get("auth_version")
-            != guardian.get("auth_version")
-            or latest.get("report_email_settings")
-            != settings
+            latest_settings.get("enabled") is not True
+            or latest_settings.get("child_id") != child_id
+            or latest_settings.get("frequency") != frequency
+            or latest_settings != settings
         ):
+
             return _finish(
                 store,
                 guardian_id,
@@ -242,14 +280,32 @@ def _send_one(
                 "failed",
             )
 
-        # 기존 SMTP 서비스 재사용
+        # 모든 권한 검사를 통과한 경우에만 SMTP 발송
         email.send_email(
             recipient=latest["email"],
             subject=subject,
             body=body,
         )
 
+    except HTTPException:
+
+        # 개인정보 철회, 인증 버전 변경,
+        # 이메일 변경 및 아동 삭제 등으로 인한 발송 제한
+        logger.warning(
+            "Scheduled report delivery authorization changed"
+        )
+
+        return _finish(
+            store,
+            guardian_id,
+            request_id,
+            "failed",
+        )
+
     except Exception:
+
+        # 이메일 발송 및 리포트 생성 오류
+        # 개인정보와 이메일 본문은 기록하지 않는다.
         logger.warning(
             "Scheduled report delivery failed"
         )
@@ -260,6 +316,8 @@ def _send_one(
             request_id,
             "failed",
         )
+
+    # ---------- 6. 발송 성공 기록 ----------
 
     return _finish(
         store,
@@ -282,9 +340,13 @@ def run_due(
     now = now or datetime.now(KST)
 
     if now.tzinfo is None or now.utcoffset() is None:
-        raise ValueError("Timezone-aware datetime is required")
+
+        raise ValueError(
+            "Timezone-aware datetime is required"
+        )
 
     if not dry_run and not email.enabled():
+
         raise RuntimeError(
             "SMTP is not configured"
         )
@@ -302,6 +364,7 @@ def run_due(
     for guardian_id in guardian_ids:
 
         try:
+
             result = _send_one(
                 store,
                 guardian_id,
@@ -312,6 +375,7 @@ def run_due(
             stats[result] += 1
 
         except Exception:
+
             # 한 보호자의 처리 오류가 다른 보호자의
             # 발송 작업을 중단시키지 않도록 한다.
             logger.error(

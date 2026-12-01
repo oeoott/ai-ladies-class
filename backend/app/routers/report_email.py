@@ -26,6 +26,10 @@ from ..services import (
     report_email_preferences,
 )
 
+from ..services.report_delivery_guard import (
+    require_delivery_access,
+)
+
 from ..store import Store, get_store
 
 
@@ -44,12 +48,14 @@ def _check_email_permission(
 ) -> None:
 
     if not email_verification.is_verified(guardian):
+
         raise HTTPException(
             status_code=403,
             detail="이메일 인증을 먼저 완료해 주세요.",
         )
 
     if not consent.get_status(guardian)["accepted"]:
+
         raise HTTPException(
             status_code=403,
             detail="개인정보 수집 및 이용 동의가 필요해요.",
@@ -120,11 +126,20 @@ def update_report_email_settings(
     # 활성화할 때만 이메일 인증 및 동의를 요구한다.
     # 수신 중단 요청에는 추가 조건을 부과하지 않는다.
     if body.enabled:
+
         _check_email_permission(
             guardian
         )
 
+        # 삭제 진행 중인 아동의 정기 이메일 활성화 방지
+        check_child(
+            child_id,
+            guardian,
+            store,
+        )
+
     try:
+
         return report_email_preferences.update_settings(
             store=store,
             guardian=guardian,
@@ -133,6 +148,7 @@ def update_report_email_settings(
         )
 
     except report_email_preferences.ReportEmailSettingsConflict:
+
         raise HTTPException(
             status_code=409,
             detail="수신 설정이 변경되었어요. 다시 요청해 주세요.",
@@ -147,13 +163,11 @@ def update_report_email_settings(
 )
 def get_report_email_history(
     child_id: str,
-
     limit: int = Query(
         50,
         ge=1,
         le=50,
     ),
-
     guardian: dict = Depends(require_guardian),
     store: Store = Depends(get_store),
 ):
@@ -188,7 +202,7 @@ def send_learning_report(
 ):
     """보호자가 요청한 학습 리포트를 가입 이메일로 발송한다."""
 
-    # 아동 소유권 확인
+    # 아동 소유권 및 삭제 상태 확인
     check_child(
         child_id,
         guardian,
@@ -211,6 +225,7 @@ def send_learning_report(
         or period_days > MAX_DAYS
         or start.toordinal() <= period_days
     ):
+
         raise HTTPException(
             status_code=422,
             detail="리포트 조회 기간을 확인해 주세요.",
@@ -218,13 +233,23 @@ def send_learning_report(
 
     # SMTP 서비스 확인
     if not email.enabled():
+
         raise HTTPException(
             status_code=503,
             detail="지금은 리포트 이메일을 보낼 수 없어요.",
         )
 
+    # Phase 10-C-1:
+    # 발송 예약 전 최신 보호자 및 아동 권한 확인
+    require_delivery_access(
+        store,
+        guardian,
+        child_id,
+    )
+
     # 발송 제한 및 pending 이력 저장
     try:
+
         request_id = report_email.reserve_send(
             store=store,
             guardian=guardian,
@@ -235,6 +260,7 @@ def send_learning_report(
         )
 
     except report_email.ReportEmailCooldown as error:
+
         raise HTTPException(
             status_code=429,
             detail="잠시 후 이메일을 다시 요청해 주세요.",
@@ -244,6 +270,7 @@ def send_learning_report(
         ) from None
 
     except report_email.ReportEmailConflict:
+
         raise HTTPException(
             status_code=409,
             detail=(
@@ -254,6 +281,17 @@ def send_learning_report(
 
     # 이메일 발송
     try:
+
+        # Phase 10-C-1:
+        # 발송 예약 이후 최신 권한 재검증
+        require_delivery_access(
+            store,
+            guardian,
+            child_id,
+        )
+
+        # 최초 보호자 정보를 유지하여
+        # 발송 준비 중 발생한 권한 변경을 감지한다.
         report_email.send_report(
             store=store,
             guardian=guardian,
@@ -262,10 +300,24 @@ def send_learning_report(
             end=end,
         )
 
+    except HTTPException:
+
+        # 개인정보 철회, 인증 버전 변경,
+        # 아동 삭제 등의 권한 검사 실패 처리
+        report_email.record_result(
+            store,
+            guardian["id"],
+            request_id,
+            "failed",
+        )
+
+        raise
+
     except (
         email.EmailUnavailable,
         email.EmailDeliveryError,
     ):
+
         report_email.record_result(
             store,
             guardian["id"],
@@ -282,6 +334,7 @@ def send_learning_report(
         ) from None
 
     except Exception:
+
         report_email.record_result(
             store,
             guardian["id"],

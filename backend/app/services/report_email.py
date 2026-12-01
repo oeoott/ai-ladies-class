@@ -10,7 +10,9 @@ from uuid import uuid4
 
 from ..schemas import ReportEmailHistoryItem
 from ..store import Store
+
 from . import email
+from .report_delivery_guard import require_delivery_access
 from .report_narrative import render_narrative
 from .report_trends import build_trends
 
@@ -24,11 +26,15 @@ MAX_HISTORY_ITEMS = 50
 MAX_UPDATE_RETRIES = 3
 
 
+# ---------- 이메일 발송 예외 ----------
+
 class ReportEmailCooldown(Exception):
     """이메일 반복 발송 제한."""
 
     def __init__(self, retry_after: int):
+
         self.retry_after = retry_after
+
         super().__init__("Report email cooldown")
 
 
@@ -39,6 +45,8 @@ class ReportEmailConflict(Exception):
 class ReportEmailAlreadyClaimed(ReportEmailConflict):
     """이미 자동 발송이 예약된 기간."""
 
+
+# ---------- 자동 발송 중복 확인 ----------
 
 def auto_claimed(
     guardian: dict,
@@ -63,11 +71,11 @@ def auto_claimed(
 
 
 def _now() -> int:
+
     return int(time.time())
 
 
 # ---------- 발송 예약 및 초기 이력 ----------
-
 
 def reserve_send(
     store: Store,
@@ -99,6 +107,7 @@ def reserve_send(
             or settings.get("child_id") != child_id
             or settings.get("frequency") != frequency
         ):
+
             raise ReportEmailConflict()
 
         if auto_claimed(
@@ -107,6 +116,7 @@ def reserve_send(
             frequency,
             end,
         ):
+
             raise ReportEmailAlreadyClaimed()
 
         previous_claims = guardian.get(
@@ -141,6 +151,7 @@ def reserve_send(
         elapsed = now - last_requested
 
         if elapsed < SEND_INTERVAL_SECONDS:
+
             raise ReportEmailCooldown(
                 SEND_INTERVAL_SECONDS - elapsed
             )
@@ -200,10 +211,10 @@ def reserve_send(
     )
 
     if not updated:
+
         raise ReportEmailConflict()
 
     return request_id
-
 
 
 # ---------- 발송 결과 저장 ----------
@@ -248,6 +259,7 @@ def finish_send(
 
         # 이미 완료된 발송 상태는 덮어쓰지 않는다.
         if target["status"] != "pending":
+
             return target["status"] == status
 
         target["status"] = status
@@ -283,6 +295,7 @@ def record_result(
     """
 
     try:
+
         updated = finish_send(
             store,
             guardian_id,
@@ -291,11 +304,13 @@ def record_result(
         )
 
         if not updated:
+
             logger.warning(
                 "Report email history update incomplete"
             )
 
     except Exception:
+
         # 로그에 이메일 주소와 학습 내용을 남기지 않는다.
         logger.error(
             "Report email history update failed"
@@ -381,6 +396,7 @@ def send_report(
 ) -> None:
     """인증된 보호자 가입 이메일로 리포트를 발송한다."""
 
+    # 기존 학습 리포트 제목 및 본문 생성
     subject, body = build_email(
         store=store,
         child_id=child_id,
@@ -388,8 +404,27 @@ def send_report(
         end=end,
     )
 
+    # Phase 10-C-1:
+    # 리포트 생성 이후 실제 SMTP 발송 직전
+    # 최신 보호자 및 아동 접근 권한을 재검증한다.
+    #
+    # - 보호자 계정 존재 여부
+    # - 인증 버전 변경 여부
+    # - 이메일 변경 및 인증 상태
+    # - 개인정보 동의 및 철회 여부
+    # - 아동 소유권 및 존재 여부
+    # - 아동 삭제 진행 여부
+
+    current_guardian = require_delivery_access(
+        store,
+        guardian,
+        child_id,
+    )
+
+    # 모든 권한 검사를 통과한 경우에만 발송한다.
+    # 최신 검증을 통과한 보호자의 이메일을 사용한다.
     email.send_email(
-        recipient=guardian["email"],
+        recipient=current_guardian["email"],
         subject=subject,
         body=body,
     )
