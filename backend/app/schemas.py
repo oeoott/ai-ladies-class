@@ -140,8 +140,20 @@ class TalkStart(BaseModel):
 
 
 class TalkTurnIn(BaseModel):
-    choice_index: int | None = Field(default=None, ge=0)
-    text: str | None = Field(default=None, max_length=200)
+    """동화 대화 입력. 음성 원본 파일은 저장하지 않는다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    choice_index: int | None = Field(
+        default=None,
+        ge=0,
+    )
+
+    text: str | None = Field(
+        default=None,
+        max_length=200,
+    )
+
     input_mode: InputMode = "picture"
 
 

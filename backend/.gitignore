@@ -1,3 +1,18 @@
 __pycache__/
 .pytest_cache/
 .env
+
+# 환경변수 및 비밀정보
+.env
+.env.*
+!.env.example
+
+# 인증서 및 개인키
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 로컬 로그
+*.log
+logs/
