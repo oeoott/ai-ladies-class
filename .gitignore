@@ -21,19 +21,3 @@ frontend/playwright-report/
 
 # 배경 그림 원본(PNG)은 저장소 밖 ../art-source/tale-backgrounds/에 둔다
 new-tales/
-
-
-# 환경변수 및 비밀정보
-.env
-.env.*
-!.env.example
-
-# 인증서 및 개인키
-*.pem
-*.key
-*.p12
-*.pfx
-
-# 로컬 로그
-*.log
-logs/
