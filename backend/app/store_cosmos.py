@@ -71,6 +71,50 @@ class CosmosStore(Store):
                 id=name, partition_key=PartitionKey(path=spec["partition_key"]), **kwargs)
 
     
+    def create_walk_once(self, walk):
+
+        try:
+
+            saved = self._c["walks"].create_item(
+                walk.model_dump(mode="json")
+            )
+
+            return Walk.model_validate(
+                _clean(saved)
+            )
+
+        except CosmosResourceExistsError:
+
+            current = self._read(
+                "walks",
+                walk.id,
+                walk.child_id,
+            )
+
+            return (
+                Walk.model_validate(current)
+                if current is not None
+                else None
+            )
+
+    def add_attempt_once(self, row):
+
+        try:
+
+            saved = self._c["attempts"].create_item(row)
+
+            return _clean(saved)
+
+        except CosmosResourceExistsError:
+
+            return self._read(
+                "attempts",
+                row["id"],
+                row["child_id"],
+            )
+
+
+    
     # ---------- 인증 시도 제한 ----------
 
     def get_auth_attempt(self, key):

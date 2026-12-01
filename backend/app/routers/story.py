@@ -27,6 +27,9 @@ from ..schemas import (
 from ..services import conversation, privacy
 from ..store import Store, get_store
 
+from ..services import idempotency
+from ..services.idempotency import IdempotencyKey
+
 
 router = APIRouter(tags=["학습 3 동화·대화"])
 
@@ -53,6 +56,7 @@ def lesson(topic_id: TopicId):
 
 # ---------- 이야기 행동 선택 ----------
 
+
 @router.post(
     "/lessons/story/walks/{walk_id}/action",
     response_model=TaleAction,
@@ -61,6 +65,7 @@ def pick_action(
     body: StoryActionPick,
     walk: Walk = Depends(learning_open_walk),
     store: Store = Depends(get_store),
+    idempotency_key: IdempotencyKey = None,
 ):
 
     actions = tales()[walk.topic_id]["actions"]
@@ -72,9 +77,11 @@ def pick_action(
             "없는 행동이에요.",
         )
 
-    store.add_attempt(
+    idempotency.add_attempt(
+        store,
         walk,
         "story_action",
+        idempotency_key,
         action_index=body.action_index,
     )
 

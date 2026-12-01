@@ -15,6 +15,9 @@ from ..services import privacy
 
 from ..services.walk_updates import advance_walk_step
 
+from ..services import idempotency
+from ..services.idempotency import IdempotencyKey
+
 
 router = APIRouter(prefix="/lessons/mirror", tags=["학습 2 표정 거울"])
 
@@ -25,14 +28,15 @@ def lesson(topic_id: TopicId):
     return MirrorLesson(topic_id=topic_id, label=f["label"], motion=f["motion"])
 
 
-
 @router.post("/walks/{walk_id}/record")
 def record(
     body: MirrorRecord,
     walk: Walk = Depends(open_walk),
     store: Store = Depends(get_store),
     guardian: dict | None = Depends(current_guardian),
+    idempotency_key: IdempotencyKey = None,
 ):
+
     privacy.require_mirror_access(
         store,
         guardian,
@@ -40,9 +44,11 @@ def record(
         body,
     )
 
-    row = store.add_attempt(
+    row = idempotency.add_attempt(
+        store,
         walk,
         "mirror",
+        idempotency_key,
         **body.model_dump(),
     )
 

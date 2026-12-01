@@ -64,6 +64,21 @@ def new_conversation(walk: Walk, friend: str = "lion") -> dict:
 class Store(ABC):
     """저장소 인터페이스. 돌려주는 값은 복사본이므로 바꾼 뒤에는 save_*로 저장한다."""
 
+
+    @abstractmethod
+    def create_walk_once(
+        self,
+        walk: Walk,
+    ) -> Walk | None:
+        """같은 ID의 산책이 있으면 기존 산책을 반환한다."""
+
+    @abstractmethod
+    def add_attempt_once(
+        self,
+        row: dict,
+    ) -> dict | None:
+        """같은 ID의 학습 기록이 있으면 기존 기록을 반환한다."""
+
     # --- 보호자 ---
     @abstractmethod
     def create_guardian(self, email: str, password_hash: str) -> dict | None:
@@ -250,6 +265,41 @@ class MemoryStore(Store):
         self.stickers: dict[str, dict] = {}  # sticker_id -> 문서
         self.device_links: dict[str, dict] = {}  # 기기 child_id -> 연결
         self.auth_attempts: dict[str, dict] = {}
+
+    
+    def create_walk_once(self, walk):
+
+        with self._lock:
+
+            current = self.walks.get(walk.id)
+
+            if current is not None:
+                return current.model_copy(deep=True)
+
+            self.walks[walk.id] = (
+                walk.model_copy(deep=True)
+            )
+
+            return walk.model_copy(deep=True)
+
+    def add_attempt_once(self, row):
+
+        with self._lock:
+
+            for current in self.attempts:
+
+                if (
+                    current["id"] == row["id"]
+                    and current["child_id"] == row["child_id"]
+                ):
+
+                    return copy.deepcopy(current)
+
+            self.attempts.append(
+                copy.deepcopy(row)
+            )
+
+            return copy.deepcopy(row)
 
 
     # ---------- 인증 시도 제한 ----------

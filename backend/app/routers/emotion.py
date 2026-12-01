@@ -10,6 +10,9 @@ from ..store import Store, get_store
 from ..deps import learning_open_walk
 from ..services.walk_updates import advance_walk_step
 
+from ..services import idempotency
+from ..services.idempotency import IdempotencyKey
+
 
 router = APIRouter(prefix="/lessons/emotion", tags=["학습 1 감정 탐색"])
 
@@ -32,12 +35,21 @@ def answer(
     body: EmotionAnswer,
     walk: Walk = Depends(learning_open_walk),
     store: Store = Depends(get_store),
+    idempotency_key: IdempotencyKey = None,
 ):
     f = emotions()[walk.topic_id]
     # 확장 과제는 화면과 같이 기본·비슷한 낱말 중 하나 이상을 고르면 정답
     allowed = {f["word"], f["kin"]} if walk.level == "expand" else {f["word"]}
     correct = set(body.selected) <= allowed if walk.level == "expand" else set(body.selected) == allowed
-    store.add_attempt(walk, "emotion", selected=body.selected, correct=correct, used_hint=body.used_hint)
+    idempotency.add_attempt(
+        store,
+        walk,
+        "emotion",
+        idempotency_key,
+        selected=body.selected,
+        correct=correct,
+        used_hint=body.used_hint,
+    )
     if correct:
 
         walk = advance_walk_step(

@@ -29,6 +29,8 @@ from ..store import Store, get_store
 from ..services import privacy
 from ..services.walk_updates import transition_walk
 
+from ..services import idempotency
+from ..services.idempotency import IdempotencyKey
 
 router = APIRouter(tags=["산책"])
 
@@ -50,6 +52,7 @@ def start_walk(
     body: WalkStart,
     guardian: dict | None = Depends(current_guardian),
     store: Store = Depends(get_store),
+    idempotency_key: IdempotencyKey = None,
 ):
     """새로운 산책을 시작하고 학습 난이도를 결정한다."""
 
@@ -86,7 +89,9 @@ def start_walk(
                 level = saved_level
 
     # 복습 및 기존 산책의 난이도 정책은 유지한다.
-    return store.create_walk(
+    return idempotency.create_walk(
+        store,
+        idempotency_key,
         child_id=body.child_id,
         topic_id=body.topic_id,
         level=level,
