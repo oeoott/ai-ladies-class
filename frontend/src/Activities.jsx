@@ -140,8 +140,8 @@ function FaceDetail({ feeling }) {
     </div>
   )
 }
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title }) {
-  useNarration(voiceLine)
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false }) {
+  useNarration(voiceLine, undefined, narrator)
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -166,6 +166,7 @@ function Board({ title, description, illustration, guide, className = '', childr
     <section
       className={`edu-board ${illustration ? 'edu-spread' : 'edu-preparation'} ${className}`.trim()}
       aria-labelledby={id}
+      data-narrator={narrator || undefined}
     >
       {illustration ? (
         <>
@@ -915,6 +916,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     <Board
       title={title}
       className={isConsequence || inDialogue ? 'edu-tale-dialogue' : undefined}
+      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome)) || isEnding}
       voiceLine={transfer ? transferFeedback || practice.scene
         : phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
         : phase === 'situation' ? signal || tale.explanation

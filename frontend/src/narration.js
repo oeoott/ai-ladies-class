@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useEffectEvent } from 'react'
 import lionAudio from './raon-audio.js'
+import storyNarratorAudio from './story-narrator-audio.js'
 
 export const NarrationActive = createContext(true)
 export const NarrationVoice = createContext(null)
@@ -124,11 +125,13 @@ function speakWithBrowser(text, { onStart, onEnd } = {}) {
   synth.speak(line)
 }
 
-export function useNarration(text, onComplete) {
+export function useNarration(text, onComplete, narrator = false) {
   const active = useContext(NarrationActive)
   const voice = useContext(NarrationVoice)
-  const filename = voice === 'lion' && Object.hasOwn(lionAudio, text) ? lionAudio[text] : null
-  const recording = filename ? import.meta.env.BASE_URL + 'audio/raon/' + filename : undefined
+  const narrationFile = narrator && Object.hasOwn(storyNarratorAudio, text) ? storyNarratorAudio[text] : null
+  const raonFile = voice === 'lion' && Object.hasOwn(lionAudio, text) ? lionAudio[text] : null
+  const recording = narrationFile ? import.meta.env.BASE_URL + 'audio/narrator/' + narrationFile
+    : raonFile ? import.meta.env.BASE_URL + 'audio/raon/' + raonFile : undefined
   const autoAdvance = Boolean(onComplete)
   const complete = useEffectEvent(() => onComplete?.())
   useEffect(() => {

@@ -666,9 +666,9 @@
   .edu-portrait[data-active="true"] .edu-character-eyes {
     animation: guide-blink 4.8s ease-in-out infinite;
   }
-  [data-talking="true"] .edu-portrait[data-active="true"] .resting-mouth { visibility: hidden; }
-  [data-talking="true"] .edu-portrait[data-active="true"] .speaking-mouth { visibility: visible; }
-  [data-talking="true"] .edu-portrait[data-active="true"] .speaking-mouth > g {
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .resting-mouth { visibility: hidden; }
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .speaking-mouth { visibility: visible; }
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .speaking-mouth > g {
     transform-box: view-box;
     transform-origin: 0 0;
     animation: guide-articulate 440ms ease-in-out infinite;
