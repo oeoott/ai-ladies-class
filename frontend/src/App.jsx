@@ -142,7 +142,7 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) 
       {isBook ? (
         <>
           <h1 ref={title} tabIndex="-1">
-            마음숲 스티커판
+            두들 스티커판
           </h1>
           <p>{bookLine}</p>
           <div className="stamp-board">

@@ -13,6 +13,8 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   })
   await prepare(page)
   await page.goto(OFFLINE)
+  await expect(page).toHaveTitle('두들 · 오늘의 감정 산책')
+  await expect(page.getByRole('heading', { name: '두들', exact: true })).toBeVisible()
 
   const topicId = topicIds[0] // a new session starts with the first emotion in emotions.json
   const talk = tales[topicId].talk
@@ -103,6 +105,6 @@ test('놀람 학습의 힌트를 복원하고 복습을 칭찬으로 마친다',
   await click('산책 마무리하기')
   await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()
   await click('산책 마치기')
-  await expect(page.getByRole('heading', { name: '마음숲 스티커판' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '두들 스티커판' })).toBeVisible()
   expect((await readStored(page, STORAGE_KEY)).records).toEqual([{ date: today(), topic: emotions.surprise.label }])
 })

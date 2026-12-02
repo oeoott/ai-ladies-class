@@ -164,7 +164,7 @@ function RecordBook({ records, onOpen }) {
 
 function LearningReport({ records, recipient, onOpen }) {
   const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const title = '마음숲 학습 리포트'
+  const title = '두들 학습 리포트'
   const rows = recent.map((record) => dateLabel(record.date) + ' · ' + record.topic + ' 산책 완료')
   const body = [
     title,
@@ -471,7 +471,7 @@ function SpeechChoice({ speech, available, onSpeech, onBack }) {
         <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
         <p className="forest-panel-note">
           ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요. 안내와 동화도 Azure 목소리로
-          읽어 줘요. 목소리와 인식된 문장은 마음숲에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
+          읽어 줘요. 목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
           가린 뒤 대화 기록에 남아요.
         </p>
         <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>

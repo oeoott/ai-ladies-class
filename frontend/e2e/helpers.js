@@ -270,7 +270,7 @@ export async function finishTalk(page, topicId, extraChoice = 0) {
   await expect(heading(page, '동화 놀이를 마쳤어요')).toBeVisible()
   await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()
   await button(page, '스티커판 보기').click()
-  await expect(heading(page, '마음숲 스티커판')).toBeVisible()
+  await expect(heading(page, '두들 스티커판')).toBeVisible()
 }
 
 // Guardian menu behind the PIN.
