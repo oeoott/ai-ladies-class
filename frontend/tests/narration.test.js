@@ -1,6 +1,43 @@
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
 import test from 'node:test'
 import { narrate, stopNarration } from '../src/narration.js'
+import raonAudio from '../src/raon-audio.js'
+import storyNarratorAudio from '../src/story-narrator-audio.js'
+import { tales } from '../src/content.js'
+
+test('the updated Raon prompts resolve to bundled recordings', () => {
+  for (const line of [
+    '안녕! 나는 라온이야. 나랑 같이 놀자!',
+    '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
+    '편한 방법으로 표정을 연습하고 마음을 전했어요!',
+    '친구의 반응을 살펴보고 이야기를 나눴어요!',
+  ]) assert.ok(raonAudio[line], line)
+
+  for (const file of new Set(Object.values(raonAudio))) {
+    assert.match(file, /^[\w-]+\.mp3$/)
+    const asset = new URL('../public/audio/raon/' + file, import.meta.url)
+    assert.ok(statSync(asset).size > 0, file)
+  }
+})
+
+test('story pages, action outcomes and endings have bundled narration', () => {
+  for (const tale of Object.values(tales)) {
+    const narration = [
+      ...tale.pages,
+      ...(tale.finalPageReaction ? [tale.finalPageReaction] : []),
+      ...tale.actions.map((action) => action.event),
+      ...tale.talk.ends,
+    ]
+    for (const line of narration) {
+      const text = line.replaceAll('{친구}', '숲 친구')
+      const file = storyNarratorAudio[text]
+      assert.ok(file, text)
+      assert.ok(statSync(new URL('../public/audio/narrator/' + file, import.meta.url)).size > 0, file)
+    }
+    for (const line of tale.talk.replies) assert.equal(storyNarratorAudio['“' + line + '”'], undefined)
+  }
+})
 
 test('only the current audible line moves the guide’s mouth', (t) => {
   const lines = []

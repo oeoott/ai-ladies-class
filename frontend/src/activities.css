@@ -244,23 +244,43 @@
 .edu-word-bubble.is-selected::before {
   border-color: var(--edu-green);
 }
-.edu-board .edu-secondary {
+.edu-board .edu-secondary,
+.praise-actions .edu-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
   background: transparent;
   color: #355f4b;
-  border: 1px solid var(--edu-line);
+  border: 1px solid var(--forest-line);
   padding: 10px 15px;
   align-self: flex-start;
   font-size: 1rem;
 }
+.praise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--forest-action-gap);
+}
+.praise-actions .edu-secondary {
+  min-height: var(--forest-touch);
+  border-radius: var(--forest-button-radius);
+  background: #fff6df;
+  font-weight: 700;
+  cursor: pointer;
+}
 .edu-mirror-actions,
-.edu-tale-actions {
+.edu-tale-actions,
+.edu-signal-choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--forest-action-gap);
+}
+.edu-signal-choices [aria-pressed="true"] {
+  background: #e1eddf;
+  border-color: #355f4b;
 }
 .edu-board :is(.edu-mirror-actions, .edu-tale-actions) > button {
   align-self: stretch;
@@ -646,9 +666,9 @@
   .edu-portrait[data-active="true"] .edu-character-eyes {
     animation: guide-blink 4.8s ease-in-out infinite;
   }
-  [data-talking="true"] .edu-portrait[data-active="true"] .resting-mouth { visibility: hidden; }
-  [data-talking="true"] .edu-portrait[data-active="true"] .speaking-mouth { visibility: visible; }
-  [data-talking="true"] .edu-portrait[data-active="true"] .speaking-mouth > g {
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .resting-mouth { visibility: hidden; }
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .speaking-mouth { visibility: visible; }
+  [data-talking="true"] .edu-portrait[data-active="true"]:not([data-narrator] *) .speaking-mouth > g {
     transform-box: view-box;
     transform-origin: 0 0;
     animation: guide-articulate 440ms ease-in-out infinite;
@@ -726,6 +746,17 @@
 
 .edu-placement-prompt .edu-placement {
   width: 100%;
+}
+
+.edu-quiz-hint {
+  display: grid;
+  justify-items: start;
+  gap: var(--forest-action-gap);
+}
+
+.edu-placement-prompt .edu-quiz-hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
 
 .edu-placement-guide {

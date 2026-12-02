@@ -9,6 +9,7 @@ import { GuidePortrait, PaintedFriend } from './PaintedFriend.jsx'
 import './activities.css'
 import { TaleActions, TaleScene } from './ForestTale.jsx'
 import { forestTales } from './forestTales.js'
+import { surpriseContexts, taleClues } from './learningFeedback.js'
 import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { api } from './api.js'
@@ -139,8 +140,8 @@ function FaceDetail({ feeling }) {
     </div>
   )
 }
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title }) {
-  useNarration(voiceLine)
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false }) {
+  useNarration(voiceLine, undefined, narrator)
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -165,6 +166,7 @@ function Board({ title, description, illustration, guide, className = '', childr
     <section
       className={`edu-board ${illustration ? 'edu-spread' : 'edu-preparation'} ${className}`.trim()}
       aria-labelledby={id}
+      data-narrator={narrator || undefined}
     >
       {illustration ? (
         <>
@@ -226,8 +228,8 @@ const PLACEMENT = [
     hint: '눈과 입이 동그래진 얼굴을 찾아봐요.',
   },
 ]
-function QuizFeedback({ correct, hint, illustration, friend, active, onContinue, nextLabel = '다음' }) {
-  const title = correct ? '딩동댕! 맞았어요!' : '아까워요! 다시 생각해 볼까요?'
+function QuizFeedback({ hint, illustration, friend, active, onContinue, nextLabel }) {
+  const title = '딩동댕! 맞았어요!'
   return (
     <Board
       title={title}
@@ -236,8 +238,24 @@ function QuizFeedback({ correct, hint, illustration, friend, active, onContinue,
       illustration={illustration}
       guide={<GuidePortrait friend={friend} active={active} />}
     >
-      <Action onClick={onContinue}>{correct ? nextLabel : '다시 골라 보기'}</Action>
+      <Action onClick={onContinue}>{nextLabel}</Action>
     </Board>
+  )
+}
+
+function QuizHint({ level, detail, onNext }) {
+  const hint = useRef(null)
+  useEffect(() => {
+    if (level) hint.current?.focus()
+  }, [level])
+  if (!level) return null
+  return (
+    <div className="edu-quiz-hint">
+      <p ref={hint} tabIndex="-1" className="edu-note">{detail}</p>
+      {level < 3 && <button type="button" className="edu-secondary" onClick={onNext}>
+        {level === 1 ? '단서 하나 더 보기' : '친구와 함께 보기'}
+      </button>}
+    </div>
   )
 }
 
@@ -255,21 +273,19 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
     if (idx === 0) onUpdate({ placement: { index: 1, usedHint: Boolean(state.usedHint), answers } })
     else onDone(state.usedHint ? 'basic' : 'expand', answers)
   }
-  if (item.alternatives.includes(state.choice)) {
-    const correct = state.choice === item.target
+  if (state.choice === item.target) {
     return (
       <QuizFeedback
-        correct={correct}
-        hint={correct ? FEELINGS[item.target].clue : item.hint}
+        hint={FEELINGS[item.target].clue}
         illustration={<figure className="edu-figure"><EmotionCard feeling={state.choice} /></figure>}
         friend={friend}
         active={active}
-        onContinue={correct ? advance : () => update({ choice: null, introduced: true })}
-        nextLabel={idx === 0 ? '다음 얼굴 보기' : '진단 마치기'}
+        onContinue={advance}
+        nextLabel={idx === 0 ? '다음 얼굴 보기' : '준비 놀이 마치기'}
       />
     )
   }
-  if (!state.introduced) {
+  if (!state.introduced && !item.alternatives.includes(state.choice)) {
     return (
       <EmotionIntroduction
         feeling={item.target}
@@ -280,8 +296,10 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
       />
     )
   }
+  const hintLevel = state.hintLevel || (item.alternatives.includes(state.choice) ? 1 : 0)
+  const hint = [null, item.example, item.hint, FEELINGS[item.target].clue][hintLevel]
   return (
-    <Board title={item.prompt}>
+    <Board title={item.prompt} voiceLine={hintLevel ? hint : item.prompt}>
       <div className="edu-placement-prompt">
         <div className="edu-placement">
           {item.alternatives.map((key) => (
@@ -294,13 +312,17 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
                 choice: key,
                 usedHint: Boolean(state.usedHint) || key !== item.target,
                 // wrong taps are kept for the placement record; the right one is added in advance()
-                ...(key !== item.target ? { picks: [...(state.picks || []), key] } : {}),
+                ...(key !== item.target ? {
+                  picks: [...(state.picks || []), key],
+                  hintLevel: Math.min(3, Math.max(state.hintLevel || 1, (state.picks?.length || 0) + 1)),
+                } : {}),
               })}
             >
               <EmotionCard feeling={key} alt="" />
             </button>
           ))}
         </div>
+        <QuizHint level={hintLevel} detail={hint} onNext={() => update({ hintLevel: hintLevel + 1 })} />
         <GuidePortrait friend={friend} className="edu-placement-guide" active={active} />
       </div>
     </Board>
@@ -310,7 +332,10 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
 function EmotionActivity({ fact, feeling, friend, state, update, next, expanded, active, walkId }) {
   const practice = feelingPractice[feeling]
   // Older walks saved word choices before the introductory scenes existed.
-  const phase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
+  const savedPhase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
+  const wrongCue = savedPhase === 'cue-result' && state.cue !== practice.target
+  const wrongWord = savedPhase === 'word-result' && state.solved !== true
+  const phase = wrongCue ? 'discovery' : wrongWord ? 'words' : savedPhase
   const guide = <GuidePortrait friend={friend} active={active} />
   const card = <figure className="edu-figure"><EmotionCard feeling={feeling} /></figure>
   if (phase === 'intro' || phase === 'example') {
@@ -355,9 +380,12 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     )
   }
   if (phase === 'discovery') {
+    const hintLevel = wrongCue ? state.cueHintLevel || 1 : 0
+    const hint = [null, practice.example, practice.cueHint, practice.target + ' 모양을 그림에서 찾아봐요.'][hintLevel]
     return (
       <Board
         title={practice.cueQuestion}
+        voiceLine={hintLevel ? hint : practice.cueQuestion}
         guide={guide}
         illustration={
           <div className="edu-figure practice-field practice-field-detail">
@@ -366,11 +394,12 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
           </div>
         }
       >
+        <QuizHint level={hintLevel} detail={hint} onNext={() => update({ cueHintLevel: hintLevel + 1 })} />
         <div className="practice-cue-options" role="group" aria-label="표정 단서">
           {practice.cues.map((cue) => (
             <Choice
               key={cue}
-              onClick={() => update({ cue, practicePhase: 'cue-result' })}
+              onClick={() => update({ cue, practicePhase: 'cue-result', cueHintLevel: wrongCue ? Math.max(state.cueHintLevel || 1, 2) : 1 })}
             >
               {cue}
             </Choice>
@@ -381,27 +410,34 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   }
   if (phase === 'cue-result' || phase === 'word-result') {
     const cueResult = phase === 'cue-result'
-    const correct = cueResult ? state.cue === practice.target : state.solved === true
     return (
       <QuizFeedback
-        correct={correct}
-        hint={!correct && cueResult ? practice.cueHint : fact.clue}
+        hint={fact.clue}
         illustration={cueResult ? <figure className="edu-figure"><FaceDetail feeling={feeling} /></figure> : card}
         friend={friend}
         active={active}
         onContinue={() => {
-          if (cueResult) update({ practicePhase: correct ? 'words' : 'discovery', cue: null })
-          else if (correct) next()
-          else update({ practicePhase: 'words', selected: [], solved: false })
+          if (cueResult) update({ practicePhase: feeling === 'surprise' ? 'surprise-context' : 'words', cue: null })
+          else next()
         }}
         nextLabel={cueResult ? '마음 낱말 고르기' : '감정 탐색 마치기'}
       />
     )
   }
+  if (phase === 'surprise-context' || phase === 'fear-context') {
+    const [title, line] = surpriseContexts[phase === 'surprise-context' ? 0 : 1]
+    return (
+      <Board title={title} description={line} illustration={card} guide={guide}>
+        <Action onClick={() => update({ practicePhase: phase === 'surprise-context' ? 'fear-context' : 'words' })}>
+          {phase === 'surprise-context' ? '또 다른 마음 살펴보기' : '마음 낱말 고르기'}
+        </Action>
+      </Board>
+    )
+  }
   const words = expanded ? [fact.word, fact.kin, fact.opposite] : [fact.word, fact.opposite]
   // Answer position per emotion (emotions.json 'oppositeFirst'), stable on repeat visits.
   if (fact.oppositeFirst) words.unshift(words.pop())
-  const selected = Array.isArray(state.selected)
+  const selected = !wrongWord && Array.isArray(state.selected)
     ? state.selected.filter((x) => words.includes(x))
     : []
   // The server only keeps a record (with whether a wrong answer was seen first); the screen judges answers.
@@ -410,19 +446,29 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   }
   function answer(correct, selection = selected) {
     record(selection)
-    update({ selected: selection, solved: correct, practicePhase: 'word-result', ...(correct ? {} : { hinted: true }) })
+    update({
+      selected: selection, solved: correct, practicePhase: 'word-result',
+      ...(correct ? {} : { hinted: true, wordHintLevel: state.hinted ? Math.max(state.wordHintLevel || 1, 2) : 1 }),
+    })
   }
   function pick(word) {
     if (!expanded) return answer(word === fact.word, [word])
-    update({ selected: selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word] })
+    update({
+      practicePhase: 'words',
+      selected: selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word],
+    })
   }
+  const hintLevel = state.hinted || wrongWord ? state.wordHintLevel || 1 : 0
+  const hint = [null, practice.example, fact.clue, '이 마음은 ‘' + fact.label + '’이에요. 어울리는 말을 골라 봐요.'][hintLevel]
   return (
     <Board
       title="어떤 마음일까요?"
       description={expanded ? '맞는 말을 하나나 두 개 골라요.' : '맞는 말 하나를 골라요.'}
+      voiceLine={hintLevel ? hint : undefined}
       illustration={card}
       guide={guide}
     >
+      <QuizHint level={hintLevel} detail={hint} onNext={() => update({ wordHintLevel: hintLevel + 1 })} />
       <div className="edu-choices edu-word-options" role="group" aria-label="마음 낱말">
         {words.map((word) => (
           <Choice bubble key={word} selected={selected.includes(word)} onClick={() => pick(word)}>
@@ -761,6 +807,10 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const conversation = namedTalk(outcome ? tale.talk : fact, friend?.familiar || friendName)
   const isExtra = phase === 'extra'
   const isEnding = phase === 'ending'
+  const practice = taleClues[feeling]
+  const signal = practice?.signals[state.signal]
+  const transfer = phase === 'reply' && practice && state.transfer === true
+  const transferFeedback = transfer ? practice.feedback[state.transferChoice] : null
   const lines = isEnding ? conversation.ends : conversation.replies
   const reply = talkReply(state, isEnding, lines)
   // Earlier sessions may have finished the exchange without selecting a line.
@@ -845,6 +895,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   if (phase === 'act') title = '이때 어떻게 할까요?'
   if (isConsequence && outcome) title = outcome.title
   if (inDialogue) title = isEnding ? '이야기를 마쳤어요' : withFriend(friendName) + ' 나누는 이야기'
+  if (transfer) title = transferFeedback ? '친구에게 이렇게 다가갔어요' : '다른 상황에서는 어떻게 할까요?'
   const showActions = phase === 'act' || (isConsequence && !outcome)
   const afterChoice = (isConsequence || inDialogue) && outcome != null
   let expression = feeling
@@ -865,21 +916,23 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     <Board
       title={title}
       className={isConsequence || inDialogue ? 'edu-tale-dialogue' : undefined}
-      voiceLine={phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
-        : phase === 'situation' ? tale.explanation
+      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome)) || isEnding}
+      voiceLine={transfer ? transferFeedback || practice.scene
+        : phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
+        : phase === 'situation' ? signal || tale.explanation
         : isConsequence && outcome ? (phase === 'consequence' ? outcome.event : outcome.line)
         : phase === 'question' ? conversation.ask
         : isExtra ? conversation.again
         : phase === 'reply' || isEnding ? replyText : title}
-      focusKey={sceneKey}
+      focusKey={transfer ? title : sceneKey}
       illustration={
         <TaleScene
           feeling={feeling}
           page={page}
           branch={isConsequence || inDialogue ? chosen : null}
           active={active}
-          speech={friendSays}
-          speechLive={phase === 'reply'}
+          speech={transfer ? null : friendSays}
+          speechLive={!transfer && phase === 'reply'}
         >
           <Portrait
             friend={friend}
@@ -910,9 +963,15 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       )}
       {phase === 'situation' && (
         <>
-          <p className="edu-story">
-            {tale.explanation}
-          </p>
+          <p className="edu-story" aria-live="polite">{signal || tale.explanation}</p>
+          {practice && (
+            <div className="edu-signal-choices" role="group" aria-label="친구의 단서 살펴보기">
+              {['표정', '몸짓', '말과 목소리'].map((label, index) => (
+                <button key={label} type="button" className="edu-secondary" aria-pressed={state.signal === index}
+                  onClick={() => update({ signal: index })}>{label}</button>
+              ))}
+            </div>
+          )}
           <Action onClick={() => update({ phase: 'act' })}>내가 해 보기</Action>
         </>
       )}
@@ -934,7 +993,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       )}
       {phase === 'consequence-line' && outcome && (
         <>
-          {/* The friend's line is in the speech bubble by the friend. */}
+          {practice && <p className="edu-note">{practice.observe[chosen]}</p>}
           <div className="edu-tale-actions">
             <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
             <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
@@ -954,7 +1013,21 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           onListening={setListening}
         />
       )}
-      {(phase === 'reply' || isEnding) && (
+      {transfer && (
+        <>
+          <p className="edu-story">{transferFeedback || practice.scene}</p>
+          {transferFeedback ? (
+            <Action onClick={() => update({ transfer: false, transferChoice: null })}>이야기로 돌아가기</Action>
+          ) : (
+            <div className="edu-choices" role="group" aria-label="친구에게 다가가는 방법">
+              {practice.choices.map((choice, index) => (
+                <Choice key={choice} onClick={() => update({ transferChoice: index })}>{choice}</Choice>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {!transfer && (phase === 'reply' || isEnding) && (
         <>
           {/* The friend's reply is in the speech bubble; the ending (what happened) stays here, first,
               with '내가 한 말' under it. */}
@@ -975,6 +1048,11 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               </button>
             )}
           </div>
+          {phase === 'reply' && practice && (
+            <button className="edu-secondary" type="button" onClick={() => update({ transfer: true, transferChoice: null })}>
+              다른 상황에서도 해 보기
+            </button>
+          )}
         </>
       )}
     </Board>
@@ -993,9 +1071,17 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
     update({ completed: true })
   }
   if (state.completed) {
+    const title = ['감정 탐색을 마쳤어요', '표정 거울을 마쳤어요', '동화 놀이를 마쳤어요'][step]
+    const praise = [
+      '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
+      '편한 방법으로 표정을 연습하고 마음을 전했어요!',
+      '친구의 반응을 살펴보고 이야기를 나눴어요!',
+    ][step]
     return (
-      <Board title={step === 0 ? '감정 탐색을 마쳤어요' : '표정 거울을 마쳤어요'} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="neutral" active={active} /></figure>}>
-        <Action onClick={() => onUpdate({ step: step + 1, activity: null })}>다음 학습 시작</Action>
+      <Board title={title} description={praise} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
+        <Action onClick={step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
+          {step === 2 ? '산책 마치기' : '다음 학습 시작'}
+        </Action>
       </Board>
     )
   }
@@ -1033,7 +1119,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
       friend={friend}
       state={state}
       update={update}
-      onComplete={onComplete}
+      onComplete={progress.reviewTopicId ? next : onComplete}
       active={active}
       walkId={progress.walkId}
     />

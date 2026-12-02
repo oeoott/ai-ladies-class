@@ -270,7 +270,7 @@ async function walk(browser, config) {
       await inspect(id + '-praise')
       await click('스티커판 보기')
     }
-    await heading('마음숲 스티커판')
+    await heading('두들 스티커판')
     await inspect(id + '-stickers')
   }
   try {

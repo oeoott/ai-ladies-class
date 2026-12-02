@@ -48,7 +48,7 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
       <div className="entrance-sign">
         <span className="entrance-sign-pin left" aria-hidden="true" />
         <span className="entrance-sign-pin right" aria-hidden="true" />
-        <h1 id="entrance-title">마음숲</h1>
+        <h1 id="entrance-title">두들</h1>
       </div>
       <div className="entrance-clearing">
         <div

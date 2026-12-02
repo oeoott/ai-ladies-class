@@ -109,21 +109,25 @@ function Stamp({ record, nextTopic, onNext }) {
   )
 }
 
-function LessonReady({ friend, onStart }) {
+function LessonReady({ friend, level, onStart }) {
   useNarration('준비가 끝났어요. 이제 첫 번째 놀이를 시작해요.')
   return (
     <section className="praise-clearing">
-      <div className="praise-note"><h1>학습 진단을 마쳤어요</h1></div>
+      <div className="praise-note">
+        <h1>준비 놀이를 마쳤어요</h1>
+        <p>{level === 'expand' ? '비슷한 마음 낱말도 함께 찾아봐요.' : '두 가지 마음 낱말 중 하나를 골라 봐요.'}</p>
+      </div>
       <GuidePortrait className="reward-friend" friend={friend} />
       <button type="button" className="primary" onClick={onStart}>학습 시작하기</button>
     </section>
   )
 }
 
-function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onNext }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) {
   const completionTitle = '동화 놀이를 마쳤어요'
+  const praise = '친구의 반응을 살펴보고 이야기를 나눴어요!'
   const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
-  useNarration(page === 'stickers' ? bookLine : completionTitle + '. 스티커를 보러 갈까요?')
+  useNarration(page === 'stickers' ? bookLine : praise)
   const title = useRef(null)
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
@@ -138,7 +142,7 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
       {isBook ? (
         <>
           <h1 ref={title} tabIndex="-1">
-            마음숲 스티커판
+            두들 스티커판
           </h1>
           <p>{bookLine}</p>
           <div className="stamp-board">
@@ -165,14 +169,13 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
             <h1 ref={title} tabIndex="-1">
               {completionTitle}
             </h1>
-            <p>
-              {friend.familiar}와 {topic.phrase}을 알아보고 이야기를 나눴어요.
-            </p>
+            <p>{praise}</p>
           </div>
           <GuidePortrait className="reward-friend" friend={friend} />
-          <button type="button" className="primary" onClick={onBook}>
-            스티커판 보기
-          </button>
+          <div className="praise-actions">
+            <button type="button" className="primary" onClick={onFinish}>산책 마치기</button>
+            <button type="button" className="edu-secondary" onClick={onBook}>스티커판 보기</button>
+          </div>
         </>
       )}
     </section>
@@ -328,7 +331,7 @@ function App() {
   function move(values) {
     setResuming(false)
     const { page, placement, step, activity, retestReturn, onboarded, level } = session
-    const phaseChanged = ['practicePhase', 'mirrorPhase', 'phase', 'bookPage', 'showBookReaction', 'completed']
+    const phaseChanged = ['practicePhase', 'mirrorPhase', 'phase', 'bookPage', 'showBookReaction', 'completed', 'transfer', 'transferChoice']
       .some((field) => activity?.[field] !== values.activity?.[field])
     if ((values.page && values.page !== page) || ('step' in values && step !== values.step)
       || ('activity' in values && (phaseChanged || values.activity === null))
@@ -563,7 +566,7 @@ function App() {
                     <LevelTest progress={session} onUpdate={move} onDone={afterTest} friend={friend} active={!panel} />
                   )}
                   {page === 'ready' && (
-                    <LessonReady friend={friend} onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
+                    <LessonReady friend={friend} level={session.level} onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
                   )}
                   {page === 'lesson' && (
                     <Lesson
@@ -584,7 +587,6 @@ function App() {
                     <Reward
                       page={page}
                       friend={friend}
-                      topic={topic}
                       records={session.records}
                       nextTopic={session.onboarded ? nextStickerTopic(session) : null}
                       onNext={() => {
@@ -638,6 +640,9 @@ function App() {
         onSignupDraft={(email) => { signupDraft.current = email }}
         onAccountDone={completeAccount}
         onRetest={retest}
+        practiceLevel={session.level}
+        canAdjustPractice={session.onboarded && page !== 'lesson' && page !== 'placement'}
+        onPracticeLevel={(level) => patch({ level })}
         accountEnabled={api.enabled}
         speech={speech}
         speechServer={speechServer}

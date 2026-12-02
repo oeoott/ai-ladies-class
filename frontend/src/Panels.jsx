@@ -18,7 +18,7 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, speech }) {
         detail: guardian.token && guardian.profileName ? guardian.profileName : undefined },
       { icon: 'letter', name: '학습 리포트', open: 'report' },
       { icon: 'sticker', name: '스티커판', open: 'records' },
-      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest' },
+      { icon: 'book', name: '준비 놀이와 난이도', open: 'retest' },
     ]],
     ['꾸미기', [
       { icon: 'paw', name: '숲 친구', open: 'friends' },
@@ -164,7 +164,7 @@ function RecordBook({ records, onOpen }) {
 
 function LearningReport({ records, recipient, onOpen }) {
   const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const title = '마음숲 학습 리포트'
+  const title = '두들 학습 리포트'
   const rows = recent.map((record) => dateLabel(record.date) + ' · ' + record.topic + ' 산책 완료')
   const body = [
     title,
@@ -227,7 +227,7 @@ const titles = {
   report: '학습 리포트',
   records: '스티커판',
   rest: '잠깐 쉬어 가요',
-  retest: '학습 진단을 다시 할까요?',
+  retest: '준비 놀이와 난이도',
   login: '보호자 로그인',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
@@ -250,6 +250,9 @@ function PanelDialog({
   onFriend,
   onStartPlacement,
   onRetest,
+  practiceLevel,
+  canAdjustPractice,
+  onPracticeLevel,
   onUnlock,
   records = [],
   onOpen,
@@ -410,11 +413,17 @@ function PanelDialog({
       {mode === 'retest' && (
         <>
           <p className="forest-panel-note">
-            그림을 보고 감정 단어를 골라요. 놀이가 끝나면 다음 학습의 단어 난이도가 달라질 수
-            있어요.
+            짧은 안내를 듣거나 보고 그림 두 장 중 하나를 고르는 놀이예요. 처음에는 아이와 함께 해 보세요.
           </p>
-          <button className="forest-panel-primary" type="button" onClick={onRetest}>
-            학습 진단 시작 <Icon name="next" size={18} />
+          <p className="forest-panel-note">기본은 마음 낱말 두 개를, 확장은 비슷한 낱말도 함께 살펴봐요.</p>
+          {canAdjustPractice ? (
+            <div className="forest-portrait-choices forest-practice-level" role="group" aria-label="학습 난이도">
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'basic'} onClick={() => onPracticeLevel('basic')}>기본</button>
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'expand'} onClick={() => onPracticeLevel('expand')}>확장</button>
+            </div>
+          ) : <p className="forest-panel-note">산책을 마친 뒤 난이도를 바꿀 수 있어요.</p>}
+          <button className="forest-panel-primary" type="button" onClick={onRetest} disabled={!canAdjustPractice}>
+            준비 놀이 다시 하기 <Icon name="next" size={18} />
           </button>
           <button className="forest-panel-link" type="button" onClick={() => onOpen('guardian')}>
             설정으로 돌아가기
@@ -462,7 +471,7 @@ function SpeechChoice({ speech, available, onSpeech, onBack }) {
         <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
         <p className="forest-panel-note">
           ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요. 안내와 동화도 Azure 목소리로
-          읽어 줘요. 목소리와 인식된 문장은 마음숲에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
+          읽어 줘요. 목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
           가린 뒤 대화 기록에 남아요.
         </p>
         <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>
