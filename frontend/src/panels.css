@@ -161,6 +161,60 @@
   font-size: 14px;
   color: var(--panel-muted);
 }
+/* Guardian settings: a heading per group and a two-column grid of tiles (icon, name, small detail).
+   Same colours and border as the menu rows; every tile is the same height. */
+.forest-panel .forest-panel-groups {
+  display: grid;
+  gap: 18px;
+}
+.forest-panel .forest-panel-group h3 {
+  margin: 0 0 8px;
+  color: var(--panel-muted);
+  font-size: 14px;
+  font-weight: 720;
+}
+.forest-panel .forest-panel-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.forest-panel .forest-panel-tile {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 112px; /* one height for every tile, with or without a detail line */
+  padding: 12px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #fff;
+  color: var(--panel-ink);
+  text-align: center;
+}
+/* An odd last tile (e.g. without a server address) takes the whole row, so no cell is left empty. */
+.forest-panel .forest-panel-tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.forest-panel .forest-panel-tile-title {
+  font-size: 16px;
+  font-weight: 670;
+  line-height: 1.35;
+}
+.forest-panel .forest-panel-tile .forest-panel-row-detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .forest-panel .forest-panel-tile:hover {
+    background: #edf5e9;
+  }
+}
 .forest-panel .forest-account-form {
   display: grid;
   gap: 9px;
@@ -216,42 +270,59 @@
   font-size: 14px;
   line-height: 1.6;
 }
-.forest-panel .forest-stamp-list {
-  list-style: none;
-  margin: 0 0 18px;
-  padding: 0;
+/* 보호자 스티커판: 아이 스티커판(styles.css .sticker-book, .stamp)과 같은 크림색 판과 둥근 스티커.
+   '모은 스티커 N장' 한 줄, 그 아래 판에 5칸씩(좁으면 4칸) 스티커와 날짜(13px, muted). 남는 칸은 발자국 빈칸.
+   많으면 판 안에서만 스크롤. 보여 주기만 한다. 색은 styles.css의 스티커판 색 그대로. */
+.forest-panel .forest-sticker-count {
+  margin: 0 0 12px;
+}
+.forest-panel .forest-sticker-board {
+  margin: 0 0 20px;
+  padding: 18px 10px 16px;
+  border: 1px solid #c2a776;
+  border-radius: 22px 26px 23px 21px;
+  background: #fff6df;
+  box-shadow: 0 3px 0 #dabf89;
+}
+.forest-panel .forest-sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 6px;
+  margin: 0;
+  padding: 4px 0;
   max-height: 40dvh;
-  overflow: auto;
+  overflow-y: auto;
+  list-style: none;
 }
-.forest-panel .forest-stamp-list li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  min-height: 55px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--panel-border);
-  font-size: 15px;
-  font-weight: 650;
-}
-.forest-panel .forest-stamp-list time {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--panel-muted);
-}
-.forest-panel .forest-stamp-empty {
-  margin-bottom: 20px;
-  padding: 25px 10px;
-  border: 1px dashed #b5ceb9;
-  border-radius: 16px;
+.forest-panel .forest-sticker-grid li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
   text-align: center;
-  background: #f3f8ef;
 }
-.forest-panel .forest-stamp-empty p {
-  margin: 9px 0 0;
-  font-size: 15px;
+.forest-panel .forest-sticker-grid .stamp {
+  width: 60px;
+  font-size: 13px;
+}
+.forest-panel .forest-sticker-grid .stamp svg {
+  width: 22px;
+  height: 22px;
+}
+.forest-panel .forest-sticker-grid time {
   color: var(--panel-muted);
+  font-size: 13px;
+}
+.forest-panel .forest-sticker-empty {
+  margin: 14px 0 0;
+  color: var(--panel-muted);
+  font-size: 15px;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .forest-panel .forest-sticker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .forest-panel.is-rest {
   text-align: center;
@@ -341,4 +412,344 @@
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 9px;
+}
+
+/* Guardian account screens (GuardianAccount.jsx). Only colors and variables already used in this file. */
+.forest-panel .forest-panel-row[aria-pressed='true'] {
+  border-color: var(--panel-green);
+  box-shadow: inset 0 0 0 1px var(--panel-green);
+  background: #f0f6eb;
+}
+.forest-panel .forest-panel-row[aria-pressed='true'] > svg {
+  color: var(--panel-green);
+}
+.forest-panel .profile-list .forest-panel-row-icon .friend-look {
+  width: 32px;
+  height: 32px;
+}
+.forest-panel .profile-list {
+  margin-bottom: 12px;
+}
+.forest-panel .forest-account-form .studio-group {
+  margin: 4px 0 0;
+}
+/* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+.forest-panel .forest-account-delete {
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid var(--panel-border);
+}
+.forest-panel .forest-account-delete .forest-panel-link {
+  min-height: 48px;
+  font-size: 14px;
+}
+/* Learning dashboard (GuardianAccount.jsx). One column in both orientations, three parts split by a thin line.
+   Only sizes already used in this file: activity title 16px bold (.forest-panel-row-title), item 15px
+   (.forest-sticker-name), big number 17px bold (input text), notes 13-14px muted (.forest-panel-row-detail). */
+.forest-panel.is-dashboard {
+  width: min(600px, calc(100vw - 36px));
+}
+.forest-panel.is-dashboard .forest-panel-head {
+  margin-bottom: 4px;
+}
+.forest-panel .dashboard-toggle {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: #fff;
+}
+.forest-panel .dashboard-toggle button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--forest-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.forest-panel .dashboard-toggle button[aria-pressed='true'] {
+  border-color: var(--panel-green);
+  background: #f0f6eb;
+  color: var(--forest-ink);
+  font-weight: 720;
+}
+/* A long title ("…의 학습 대시보드") wraps onto a second line beside the toggle instead of squeezing it. */
+.forest-panel.is-dashboard .forest-panel-head h2 {
+  min-width: 0;
+  word-break: keep-all;
+}
+.forest-panel .dashboard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--forest-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* 48px touch area, but the row only takes 36px: the buttons overlap 6px above and below. */
+.forest-panel .dashboard-nav button {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--forest-ink);
+}
+.forest-panel .dashboard-nav button:disabled {
+  color: var(--forest-muted);
+  opacity: 0.35;
+}
+.forest-panel .dashboard-prev {
+  display: grid;
+  transform: scaleX(-1);
+}
+.forest-panel .dashboard-section {
+  padding: 10px 0;
+}
+.forest-panel .dashboard-section + .dashboard-section {
+  border-top: 1px solid var(--panel-border);
+}
+.forest-panel .dashboard-section h3 {
+  margin: 0 0 8px;
+  color: var(--forest-ink);
+  font-size: 16px;
+  font-weight: 720;
+}
+.forest-panel .dashboard-line {
+  margin: 0;
+  color: var(--forest-ink);
+  font-size: 15px;
+}
+.forest-panel .dashboard-line strong,
+.forest-panel .dashboard-value {
+  color: var(--forest-ink);
+  font-size: 17px;
+  font-weight: 720;
+}
+.forest-panel .dashboard-dot {
+  margin: 0 10px;
+  color: var(--forest-muted);
+}
+.forest-panel .dashboard-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .dashboard-rows li {
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr) 3.5em;
+  align-items: center;
+  gap: 12px;
+}
+/* iPad landscape (820px tall): the 월간 calendar and chart fill the panel, so the feeling rows sit closer
+   instead of the chart shrinking. Portrait keeps the wider spacing. */
+@media (orientation: landscape) and (max-height: 900px) {
+  .forest-panel .dashboard-rows {
+    gap: 5px;
+  }
+  .forest-panel .dashboard-rows li {
+    line-height: 1.15;
+  }
+  .forest-panel .dashboard-detail {
+    margin-top: 6px;
+  }
+}
+.forest-panel .dashboard-label {
+  color: var(--forest-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.forest-panel .dashboard-bar {
+  display: block;
+  height: 10px;
+  border-radius: 99px;
+  background: #edf4e8;
+  overflow: hidden;
+}
+.forest-panel .dashboard-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--panel-green);
+}
+.forest-panel .dashboard-value {
+  text-align: right;
+}
+.forest-panel .dashboard-empty {
+  grid-column: 2 / -1;
+  color: var(--forest-muted);
+  font-size: 14px;
+  opacity: 0.7;
+}
+.forest-panel .dashboard-detail {
+  margin: 10px 0 0;
+  color: var(--forest-muted);
+  font-size: 14px;
+}
+.forest-panel .dashboard-week {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .dashboard-week li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.forest-panel .dashboard-circle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--panel-border);
+  border-radius: 50%;
+}
+.forest-panel .dashboard-circle.got {
+  border-color: var(--panel-green);
+  background: var(--panel-green);
+  color: #fff;
+}
+.forest-panel .dashboard-week .dashboard-circle {
+  font-size: 15px;
+  font-weight: 720;
+}
+.forest-panel .dashboard-circle.is-zero {
+  color: var(--forest-muted);
+  font-weight: 500;
+  opacity: 0.7;
+}
+/* 월간 calendar: same circle size and column gap as the 주간 row, no cell borders. */
+/* 월간: sentence on the left, a small calendar on the right. Wraps the calendar under the sentence
+   when the panel is too narrow for both. */
+/* The calendar is always in the middle, under the period name (‹ 2026년 11월 ›), like the 주간 circles.
+   이번 달 / 지난달 sit in the left column, right beside the calendar. */
+.forest-panel .dashboard-month {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+}
+.forest-panel .dashboard-month > .dashboard-stats {
+  justify-self: end;
+}
+/* 이번 달 / 지난달 beside the calendar: small faint name, large bold number. */
+.forest-panel .dashboard-stats {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.forest-panel .dashboard-stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.forest-panel .dashboard-stats dt {
+  color: var(--forest-muted);
+  font-size: 13px;
+}
+.forest-panel .dashboard-stats dd {
+  margin: 0;
+  color: var(--forest-ink);
+  font-size: 17px;
+  font-weight: 720;
+}
+/* Six-month line chart: the existing green, the viewed month's point solid, the rest lighter. */
+/* 12px more room above and below the chart than the other parts; about 80px tall (dashboard.js monthChart). */
+.forest-panel .dashboard-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 20px 0 12px;
+  overflow: visible;
+}
+.forest-panel .dashboard-chart polyline {
+  fill: none;
+  stroke: var(--panel-green);
+  stroke-width: 2;
+  opacity: 0.45;
+}
+.forest-panel .dashboard-chart circle {
+  fill: var(--panel-green);
+  opacity: 0.55;
+}
+.forest-panel .dashboard-chart .is-current circle {
+  opacity: 1;
+}
+.forest-panel .dashboard-chart text {
+  fill: var(--forest-muted);
+  font-size: 12px;
+}
+.forest-panel .dashboard-chart .is-current text {
+  fill: var(--forest-ink);
+  font-weight: 720;
+}
+.forest-panel .dashboard-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 28px);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .dashboard-calendar .dashboard-weekday {
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+.forest-panel .dashboard-calendar .dashboard-circle {
+  width: 28px;
+  height: 28px;
+  border-color: transparent;
+  font-size: 12px;
+}
+.forest-panel .dashboard-calendar .dashboard-circle.got {
+  font-weight: 720;
+}
+.forest-panel .dashboard-calendar .dashboard-circle.is-today {
+  border-color: var(--panel-green);
+  opacity: 1;
+}
+.forest-panel .dashboard-weekday {
+  color: var(--forest-muted);
+  font-size: 13px;
+}
+
+/* Guardian account panels have different heights, so centered they can cut through the scene title
+   behind them (ready sign, sticker book title). While one is open, that title is hidden. */
+#root:has(> dialog.forest-panel:is(.is-login, .is-signupAccount, .is-guardianAccount, .is-dashboard)[open])
+  :is(.praise-note, .sticker-book > h1) {
+  visibility: hidden;
+}
+
+/* 음성 기능: 동의 체크 (터치 영역 48px 이상, 체크 표시로 선택을 알림) */
+.forest-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--forest-touch);
+  color: var(--forest-ink);
+  font-size: var(--forest-body-size);
+}
+.forest-panel-check input {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  accent-color: var(--forest-action);
 }

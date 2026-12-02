@@ -108,7 +108,7 @@ function Eyes({ face, feeling, imageId, softEdge }) {
               y={y}
               width={2 * rx + 6}
               height={2 * ry + 6}
-              scale={feeling === 'surprise' ? 1.16 : 1}
+              scale={feeling === 'surprise' ? 1.16 : feeling === 'fear' ? 1.1 : feeling === 'disgust' ? 0.9 : 1}
               className="edu-character-eyes"
             />
           </React.Fragment>
@@ -144,13 +144,17 @@ function Brows({ face, feeling, imageId, softEdge }) {
         <g key={index} transform={`translate(${x} ${y - face.eyeR[1] - 10})`}>
           <g transform={index === 1 ? 'scale(-1 1)' : undefined}>
             <path
-              className={feeling === 'anger' ? 'edu-character-brow' : undefined}
+              className={feeling === 'anger' || feeling === 'disgust' ? 'edu-character-brow' : undefined}
               d={
                 feeling === 'anger'
                   ? 'M-14 -7 Q-4 -2 13 5'
                   : feeling === 'sad'
                     ? 'M-14 3 Q1 2 12 -8'
-                    : 'M-14 -4 Q-3 -13 11 -8'
+                    : feeling === 'fear' // inner ends raised high, like sad but wider open
+                      ? 'M-14 2 Q-1 -1 12 -12'
+                      : feeling === 'disgust' // lowered and a little pinched toward the nose
+                        ? 'M-14 -4 Q-3 -1 12 2'
+                        : 'M-14 -4 Q-3 -13 11 -8'
               }
               fill="none"
               stroke={face.ink}
@@ -208,7 +212,11 @@ function Mouth({ face, feeling, imageId, softEdge }) {
                     ? 'M-29 13 Q-6 -9 3 -5 Q14 -7 29 11'
                     : feeling === 'neutral'
                       ? 'M-19 2 Q-8 4 0 -2 Q8 4 19 2'
-                      : 'M-24 3 Q-9 0 0 -3 Q10 0 23 1'
+                      : feeling === 'fear' // lips pulled to the sides, a small wave
+                        ? 'M-27 5 Q-15 -1 -6 4 Q3 9 12 3 Q20 -1 27 5'
+                        : feeling === 'disgust' // upper lip raised on one side
+                          ? 'M-23 6 Q-12 -6 -1 -3 Q11 2 23 4'
+                          : 'M-24 3 Q-9 0 0 -3 Q10 0 23 1'
                 }
                 fill="none"
                 stroke={face.ink}
@@ -253,6 +261,9 @@ function WavingPose({ imageId, face }) {
   )
 }
 
+// The seven feelings (공통 감정 코드). fear and disgust drawings are drafts awaiting the team's review.
+export const DRAWN_FEELINGS = new Set(['neutral', 'joy', 'sad', 'surprise', 'anger', 'fear', 'disgust'])
+
 export function PaintedFriend({
   kind,
   src,
@@ -265,7 +276,15 @@ export function PaintedFriend({
   headwear,
   cover = false,
   className = '',
+  emote = null,
+  emoteKey,
+  emoteNow = false,
 }) {
+  // Faces are drawn for these feelings only; a new emotion without a drawn face looks calm.
+  if (!DRAWN_FEELINGS.has(feeling)) feeling = 'neutral'
+  // emote: a one-time whole-body movement for a feeling (activities.css edu-emote-*), replayed only when
+  // emoteKey changes. emoteNow: it plays in this scene, so the scene's gesture waits until it is done.
+  if (!DRAWN_FEELINGS.has(emote) || emote === 'neutral') emote = null
   const id = useId()
   const face = faces[kind]
   const imageId = id + '-original'
@@ -292,6 +311,8 @@ export function PaintedFriend({
         </radialGradient>
       </defs>
       {!cover && <ellipse cx="138" cy="300" rx="57" ry="6" fill="#454a28" opacity=".18" />}
+      <g className="edu-character-body" key={emote ? emoteKey : 'still'} data-emote={emote || undefined}
+        data-emote-now={(emote && emoteNow) || undefined}>
       <g transform={cover ? undefined : `translate(${insetLeft} ${insetTop}) scale(${scale})`}>
         <g key={actionKey} data-gesture={gesture} data-feeling={feeling}>
           <g className="edu-character-head">
@@ -306,6 +327,7 @@ export function PaintedFriend({
             <FriendCharm kind={kind} charm={charm} headwear={headwear} />
           </g>
         </g>
+      </g>
       </g>
     </svg>
   )

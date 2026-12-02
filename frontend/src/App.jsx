@@ -1,4 +1,7 @@
-import { narrate, NarrationActive, NarrationVoice, useNarration } from './narration.js'
+import { narrate, NarrationActive, NarrationVoice, setSpeechProvider, useNarration } from './narration.js'
+import { createAzureSpeech } from './azureSpeech.js'
+import { setAzureSpeech } from './speechEngine.js'
+import { readSpeechSetting, saveSpeechSetting } from './speechSettings.js'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Pause, PawPrint, Play, ShieldCheck, Sprout } from 'lucide-react'
 import { ForestEntrance } from './ForestEntrance.jsx'
@@ -6,6 +9,22 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
+import { api, setLearner } from './api.js'
+import { taleBackground } from './taleBackgrounds.js'
+import {
+  childNickname,
+  choseProfile,
+  createLinkGate,
+  deviceId,
+  expired,
+  learnerFor,
+  linkedDevice,
+  loadGuardian,
+  needsLink,
+  saveGuardian,
+  signOutDevice,
+  signedIn,
+} from './guardian.js'
 import {
   STORAGE_KEY,
   beginWalk,
@@ -13,7 +32,6 @@ import {
   finishWalk,
   forToday,
   readSession,
-  reviewSticker,
   nextStickerTopic,
   startNextStickerLesson,
   topics,
@@ -32,6 +50,8 @@ const friends = [
   image: asset('art/' + friend.id + '.webp'),
   walkImage: asset('art/' + friend.id + '-walk.webp'),
 }))
+
+const friendName = (id) => (friends.find((f) => f.id === id) || friends[0]).name
 
 function startSession() {
   try {
@@ -68,7 +88,8 @@ function SceneTools({ onGuard, onRest, learning, resting }) {
   )
 }
 
-function Stamp({ record, onReview, nextTopic, onNext }) {
+// Collected stickers are only shown (a picture, not a button). The first empty slot still starts the next lesson.
+function Stamp({ record, nextTopic, onNext }) {
   if (!record && nextTopic) {
     return (
       <button type="button" className="stamp stamp-next" onClick={onNext} aria-label={nextTopic.label + ' 학습 시작'}>
@@ -81,11 +102,10 @@ function Stamp({ record, onReview, nextTopic, onNext }) {
     return <span className="stamp" aria-hidden="true"><PawPrint /></span>
   }
   return (
-    <button type="button" className="stamp filled" onClick={() => onReview(record)}
-      aria-label={record.topic + ' 다시 하기 · ' + record.date}>
+    <span className="stamp filled" role="img" aria-label={record.topic + ' 스티커 · ' + record.date}>
       <Sprout aria-hidden="true" />
-      <span>{record.topic}</span>
-    </button>
+      <span aria-hidden="true">{record.topic}</span>
+    </span>
   )
 }
 
@@ -100,9 +120,10 @@ function LessonReady({ friend, onStart }) {
   )
 }
 
-function Reward({ page, friend, topic, records, onBook, onFinish, onReview, nextTopic, onNext }) {
+function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onNext }) {
   const completionTitle = '동화 놀이를 마쳤어요'
-  useNarration(page === 'stickers' ? '다음 학습을 시작하거나, 스티커를 눌러 다시 해 봐요.' : completionTitle + '. 스티커를 보러 갈까요?')
+  const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
+  useNarration(page === 'stickers' ? bookLine : completionTitle + '. 스티커를 보러 갈까요?')
   const title = useRef(null)
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
@@ -119,10 +140,10 @@ function Reward({ page, friend, topic, records, onBook, onFinish, onReview, next
           <h1 ref={title} tabIndex="-1">
             마음숲 스티커판
           </h1>
-          <p>다음 학습을 시작하거나, 스티커를 눌러 다시 해 봐요.</p>
+          <p>{bookLine}</p>
           <div className="stamp-board">
             {Array.from({ length: 5 }, (_, i) => (
-              <Stamp key={i} record={group[i]} onReview={onReview}
+              <Stamp key={i} record={group[i]}
                 nextTopic={pageStart + i === records.length ? nextTopic : null} onNext={onNext} />
             ))}
           </div>
@@ -178,6 +199,34 @@ function App() {
       return ''
     }
   })
+  // Guardian account (only with a server). Learning requests read it through setLearner below.
+  const [guardian, setGuardianState] = useState(loadGuardian)
+  const guardianRef = useRef(guardian)
+  const [linkNote, setLinkNote] = useState('')
+  // 음성 기능: the guardian's choice on this device and whether the server has Azure Speech.
+  // Azure is used only when both are true; otherwise the on-device recognition and browser voice, as before.
+  const [speech, setSpeech] = useState(() => readSpeechSetting())
+  const [speechServer, setSpeechServer] = useState(false)
+  useEffect(() => {
+    let live = true
+    api.speechStatus?.().then((status) => { if (live) setSpeechServer(Boolean(status?.available)) })
+    return () => { live = false }
+  }, [])
+  useEffect(() => {
+    const engine = speech.provider === 'azure' && speechServer ? createAzureSpeech({ getToken: () => api.speechToken() }) : null
+    setAzureSpeech(engine)
+    setSpeechProvider(engine && { speak: engine.speak, stopSpeaking: engine.stopSpeaking })
+    return () => engine?.cancelListening()
+  }, [speech, speechServer])
+  const setGuardian = useCallback((update) => {
+    const next = typeof update === 'function' ? update(guardianRef.current) : update
+    guardianRef.current = next
+    saveGuardian(next)
+    setGuardianState(next)
+  }, [])
+  useEffect(() => {
+    setLearner(() => linkGate.current.learner())
+  }, [])
   const entry = useRef('welcome')
   const signupDraft = useRef(null)
   const history = useRef([])
@@ -198,9 +247,12 @@ function App() {
   const showEntrance = !hasEntered || page === 'welcome'
   const learning = !showEntrance && (page === 'lesson' || page === 'placement')
   const inTale = page === 'lesson' && session.step === 2
-  const landscape = inTale ? 'art/tale-' + topic.id + '.webp' : 'art/forest-gate.webp'
+  // Lesson 3: the tale's one background picture for every scene (taleBackgrounds.js).
+  const landscape = inTale ? taleBackground(topic.id) : 'art/forest-gate.webp'
   const finished = session.records.some((r) => r.date === session.day)
   const patch = useCallback((values) => setSession((current) => ({ ...current, ...values })), [])
+  const sessionRef = useRef(session)
+  sessionRef.current = session
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
@@ -231,6 +283,47 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [page, session.step, showEntrance])
+
+  // A memory-backed development server can restart while this tab retains its walk/talk ids.
+  // Check once per saved walk; only 404 clears server ids. Keep local learning progress and stickers.
+  useEffect(() => {
+    if (page !== 'lesson' || !session.walkId || !api.enabled) return
+    const savedId = session.walkId
+    let live = true
+    api.getWalk(savedId).then((result) => {
+      if (!live || result.status !== 404) return
+      setSession((current) => {
+        if (current.page !== 'lesson' || current.walkId !== savedId) return current
+        const activity = current.activity ? { ...current.activity, talkId: null } : null
+        if (current.step === 2 && activity && ['question', 'reply', 'extra', 'ending'].includes(activity.phase)) {
+          // A new server conversation must start at turn 0, even if the screen was on the second turn.
+          Object.assign(activity, { phase: 'question', choice: null, extraChoice: null,
+            serverReply: null, serverEnd: null, replyFace: null, endFace: null })
+        }
+        return { ...current, walkId: null, activity }
+      })
+    })
+    return () => { live = false }
+  }, [page, session.walkId])
+
+  // The walk is recorded on the server when available; the lesson never waits for it.
+  const pendingWalk = useRef(null)
+  const walkKey = page === 'lesson' && !session.walkId
+    ? [session.day, topic.id, session.level, Boolean(session.reviewTopicId)].join('|')
+    : null
+  useEffect(() => {
+    if (!walkKey || !api.enabled || pendingWalk.current === walkKey) return
+    pendingWalk.current = walkKey
+    const [day, topicId, level, review] = walkKey.split('|')
+    api.startWalk({ topicId, level, day, review: review === 'true' }).then((walk) => {
+      if (pendingWalk.current === walkKey) pendingWalk.current = null
+      if (!walk?.id) return
+      setSession((current) => current.page === 'lesson' && !current.walkId
+        && [current.day, current.reviewTopicId || current.topicId, current.level, Boolean(current.reviewTopicId)].join('|') === walkKey
+        ? { ...current, walkId: walk.id }
+        : current)
+    })
+  }, [walkKey])
 
   function move(values) {
     setResuming(false)
@@ -301,12 +394,21 @@ function App() {
     }
     patch(appearance)
     setPanel(entry.current === 'onboarding' ? 'friendHello' : 'guardian')
+    // Signed in: the child profile follows the forest friend and its name (sent, not awaited).
+    // Without a server, or if it fails, the change stays on this device as before.
+    const g = guardianRef.current
+    if (g.token && g.profileId) {
+      const childName = childNickname(nickname, friendName(id))
+      api.updateChild(g.token, g.profileId, { nickname: childName, character: id })
+      setGuardian((current) => ({ ...current, profileName: childName }))
+    }
   }
   function startPlacement() {
     patch({ page: 'placement', placement: null })
     setPanel(null)
   }
-  function afterTest(level) {
+  function afterTest(level, answers) {
+    if (answers?.length) api.savePlacement({ answers, level }) // 보내기만 하고 기다리지 않는다
     move({
       onboarded: true,
       level,
@@ -315,6 +417,100 @@ function App() {
       retestReturn: null,
     })
   }
+  // The first time a profile is chosen on this device, move the device records to it (retried until it works).
+  // The link note is shown only while the guardian account panel is open, right after linking.
+  // Leaving the panel clears it, so reopening the panel does not show an old note.
+  const panelRef = useRef(panel)
+  panelRef.current = panel
+  const showLinkNote = useCallback((text) => {
+    setLinkNote(panelRef.current === 'guardianAccount' ? text : '')
+  }, [])
+  useEffect(() => {
+    if (panel !== 'guardianAccount') setLinkNote('')
+  }, [panel])
+
+  // Learning, walk and talk requests made while linking wait in the gate; the screen does not.
+  const linkGate = useRef(null)
+  linkGate.current ??= createLinkGate(() => learnerFor(guardianRef.current, deviceId()))
+  const linkThisDevice = useCallback(() => {
+    const gate = linkGate.current
+    const current = guardianRef.current
+    const device = deviceId()
+    if (gate.linking || !needsLink(current, device)) return
+    gate.start()
+    showLinkNote('이 기기의 기록을 ' + current.profileName + ' 프로필로 옮기고 있어요.')
+    api.linkDevice(current.token, current.profileId, device).then((result) => {
+      if (result.data || result.status === 409) {
+        // The device id is tied to a profile now (409: already tied), so it is not used again either way.
+        setGuardian((g) => linkedDevice(g, device))
+        showLinkNote(result.data ? '이 기기의 기록을 ' + current.profileName + ' 프로필로 옮겼어요.' : '')
+      } else if (result.status === 401 && guardianRef.current.token === current.token) {
+        showLinkNote('')
+        setGuardian(expired)
+      } else {
+        showLinkNote('기록 옮기기는 다음에 다시 할게요.')
+      }
+      gate.finish() // waiting requests go out now: profile id and token, or the device id if linking failed
+    })
+  }, [setGuardian, showLinkNote])
+  useEffect(() => {
+    if (api.enabled) linkThisDevice()
+  }, [linkThisDevice])
+
+  // One account has one child. After sign-up or sign-in, use that child (or make it from this device's
+  // forest friend and its name), then link this device's records to it. Retried on the next start if it fails.
+  const settling = useRef(false)
+  const settleChild = useCallback(async () => {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token || g.profileId || settling.current) return
+    settling.current = true
+    try {
+      const listed = await api.listChildren(g.token)
+      if (listed.status === 401) {
+        setGuardian(expired)
+        return
+      }
+      if (!listed.data) return
+      let child = listed.data[0] || null
+      if (child) {
+        // Another device made this child: show the same forest friend here.
+        const base = friends.find((f) => f.id === child.character) || friends[0]
+        patch({ friendId: base.id, friendNickname: child.nickname === base.name ? '' : child.nickname })
+      } else {
+        const current = sessionRef.current
+        const made = await api.createChild(g.token, {
+          nickname: childNickname(current.friendNickname, friendName(current.friendId)),
+          character: friends.some((f) => f.id === current.friendId) ? current.friendId : friends[0].id,
+        })
+        child = made.data || (made.status === 409 ? (await api.listChildren(g.token)).data?.[0] : null) || null
+      }
+      if (!child || guardianRef.current.token !== g.token) return
+      setGuardian((current) => choseProfile(current, child))
+      linkThisDevice()
+    } finally {
+      settling.current = false
+    }
+  }, [linkThisDevice, patch, setGuardian])
+  useEffect(() => {
+    settleChild()
+  }, [settleChild])
+  // Sign-out and account deletion both forget the account and start a new device id.
+  // After deletion the panel stays open to show that it worked.
+  function forgetAccount() {
+    signOutDevice()
+    guardianRef.current = loadGuardian()
+    setGuardianState(guardianRef.current)
+    setLinkNote('')
+  }
+  function signOut() {
+    forgetAccount()
+    setPanel('guardian')
+  }
+  const onExpired = useCallback(() => {
+    setGuardian(expired)
+    setPanel('login')
+  }, [setGuardian])
+
   function closePanel() {
     if (panel === 'rest') {
       setResuming(true)
@@ -356,6 +552,7 @@ function App() {
           <img
             className={'scene-landscape' + (inTale ? ' tale-landscape' : '')}
             src={asset(landscape)}
+            data-tale={inTale ? topic.id : undefined}
             alt=""
           />
           {page === 'lesson' && <JourneyProgress friend={friend} step={session.step} />}
@@ -375,6 +572,7 @@ function App() {
                       onComplete={() => {
                         setResuming(false)
                         history.current = []
+                        if (session.walkId) api.completeWalk(session.walkId)
                         setSession(finishWalk)
                       }}
                       friend={friend}
@@ -392,10 +590,6 @@ function App() {
                       onNext={() => {
                         history.current = []
                         setSession((current) => startNextStickerLesson(current))
-                      }}
-                      onReview={(record) => {
-                        history.current = []
-                        setSession((current) => reviewSticker(current, record))
                       }}
                       onBook={() => patch({ page: 'stickers' })}
                       onFinish={() => setSession((current) => forToday({ ...current, page: 'welcome' }))}
@@ -433,11 +627,6 @@ function App() {
         }}
         onUnlock={() => setPanel(entry.current === 'onboarding' ? 'portrait' : 'guardian')}
         onStartPlacement={startPlacement}
-        onReview={(record) => {
-          history.current = []
-          setSession((current) => reviewSticker(current, record, true))
-          setPanel(null)
-        }}
         onClose={closePanel}
         friend={friend}
         friends={friends}
@@ -449,6 +638,21 @@ function App() {
         onSignupDraft={(email) => { signupDraft.current = email }}
         onAccountDone={completeAccount}
         onRetest={retest}
+        accountEnabled={api.enabled}
+        speech={speech}
+        speechServer={speechServer}
+        onSpeech={(provider, consent) => setSpeech(saveSpeechSetting(provider, { consent }))}
+        guardian={guardian}
+        linkNote={linkNote}
+        onSignedIn={(account) => {
+          setGuardian((g) => signedIn(g, account))
+          setPanel('guardianAccount')
+          settleChild()
+        }}
+        onEnsureChild={settleChild}
+        onSignOut={signOut}
+        onExpired={onExpired}
+        onDeleted={forgetAccount}
       />
     </NarrationVoice.Provider>
   )

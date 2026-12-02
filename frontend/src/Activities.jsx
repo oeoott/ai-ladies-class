@@ -1,22 +1,24 @@
 import { Camera, CameraOff } from 'lucide-react'
 import { useNarration } from './narration.js'
-import React, { createContext, useContext, useEffect, useRef, useState, useId } from 'react'
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
 import { startFacePreview } from './facePreview.js'
+import mirrorBaseline from './mirrorBaseline.json'
+import { createMirrorSession, mirrorLine } from './mirrorSession.js'
 import { feelingPractice, PracticeObject } from './FeelingPractice.jsx'
 import { GuidePortrait, PaintedFriend } from './PaintedFriend.jsx'
 import './activities.css'
 import { TaleActions, TaleScene } from './ForestTale.jsx'
 import { forestTales } from './forestTales.js'
-import { StoryVoice } from './StoryVoice.jsx'
+import { emotions, tales } from './content.js'
+import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
+import { api } from './api.js'
+import { friendFace, localReply, namedTalk, nextEmote, saidLine, connectServerTalk, takeTurn, talkReply, usableTalk } from './storyTalk.js'
 
-const FEELINGS = {
+// Emotion words and clues, from the shared emotions.json (one entry per emotion).
+// LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
+// a new emotion does not need one (its tale talk is used instead).
+const LEGACY_TALK = {
   joy: {
-    label: '기쁨',
-    word: '기뻐요',
-    kin: '즐거워요',
-    opposite: '슬퍼요',
-    clue: '입꼬리가 위로 올라갔어요.',
-    motion: '입꼬리를 살짝 올려 봐요.',
     ask: '친구에게 어떤 말을 건네 볼까요?',
     choices: ['같이 놀자!', '불러 줘서 고마워.'],
     replies: ['좋아! 종이비행기를 함께 날려 보자.', '나도 고마워. 같이 노니까 즐거워.'],
@@ -25,12 +27,6 @@ const FEELINGS = {
     ends: ['하늘을 향해 비행기를 날렸어요.', '나무 쪽으로 비행기를 날렸어요.'],
   },
   sad: {
-    label: '슬픔',
-    word: '슬퍼요',
-    kin: '속상해요',
-    opposite: '기뻐요',
-    clue: '입꼬리가 아래로 내려갔어요.',
-    motion: '입꼬리를 살짝 내려 봐요.',
     ask: '친구에게 어떤 말을 건네 볼까요?',
     choices: ['옆에 있어 줄게.', '같이 다시 쌓을까?'],
     replies: ['내 옆에 있어 줘서 고마워.', '좋아. 함께 쌓으면 힘이 날 것 같아.'],
@@ -39,12 +35,6 @@ const FEELINGS = {
     ends: ['둘이 나란히 앉아 잠깐 쉬었어요.', '둘이 천천히 블록을 모았어요.'],
   },
   surprise: {
-    label: '놀람',
-    word: '놀랐어요',
-    kin: '깜짝 놀랐어요',
-    opposite: '슬퍼요',
-    clue: '눈과 입이 동그래졌어요.',
-    motion: '입을 동그랗게 벌려 봐요.',
     ask: '친구에게 어떤 말을 건네 볼까요?',
     choices: ['나비가 있었구나!', '괜찮아?'],
     replies: ['응! 잎이 움직여서 깜짝 놀랐어.', '응, 괜찮아. 이제 천천히 보고 싶어.'],
@@ -53,12 +43,6 @@ const FEELINGS = {
     ends: ['둘은 서서 나비를 가만히 바라보았어요.', '둘은 나란히 앉아 나비를 보았어요.'],
   },
   anger: {
-    label: '화남',
-    word: '화나요',
-    kin: '화가 나요',
-    opposite: '기뻐요',
-    clue: '눈썹이 가운데로 모였어요.',
-    motion: '눈썹을 살짝 모아 봐요.',
     ask: '차례를 지키도록 어떤 말을 해 볼까요?',
     choices: ['지금은 내 차례야.', '우리 차례로 타자.'],
     replies: ['맞아. 내가 먼저 기다렸다고 알려 줄래.', '좋아. 차례를 지키자고 말해 볼래.'],
@@ -67,26 +51,20 @@ const FEELINGS = {
     ends: ['선생님께 차례를 지키고 싶다고 말했어요.', '벤치에 앉아 잠깐 쉬었어요.'],
   },
 }
-const TOPIC_NAMES = {
-  happy: 'joy',
-  happiness: 'joy',
-  기쁨: 'joy',
-  즐거움: 'joy',
-  행복: 'joy',
-  sadness: 'sad',
-  슬픔: 'sad',
-  속상함: 'sad',
-  surprised: 'surprise',
-  놀람: 'surprise',
-  angry: 'anger',
-  화남: 'anger',
-}
+const FEELINGS = Object.fromEntries(
+  Object.entries(emotions).map(([id, emotion]) => [id, { ...(LEGACY_TALK[id] || tales[id].talk), ...emotion }]),
+)
+const FIRST_TOPIC = Object.keys(FEELINGS)[0]
+// Other names a topic may arrive with (label, English or similar Korean words) → emotion id.
+const TOPIC_NAMES = Object.fromEntries(
+  Object.entries(emotions).flatMap(([id, emotion]) => [emotion.label, ...(emotion.aliases || [])].map((name) => [name, id])),
+)
 function topicId(topic) {
   for (const key of [topic?.id, topic?.label, topic?.name, topic]) {
     if (typeof key === 'string' && (FEELINGS[key] || TOPIC_NAMES[key]))
       return TOPIC_NAMES[key] || key
   }
-  return 'joy'
+  return FIRST_TOPIC
 }
 function animalKind(friend) {
   if (/rabbit|bunny|토끼/i.test(friend?.id + ' ' + friend?.species)) return 'rabbit'
@@ -122,8 +100,12 @@ export const CardPortrait = createContext('boy')
 function EmotionCard({ feeling, alt = FEELINGS[feeling].clue }) {
   const portrait = useContext(CardPortrait)
   const prefix = portrait === 'girl' ? 'girl-' : ''
+  // Draft emotions (preview builds) have no card picture yet: show the clue in a card frame instead.
+  const [missing, setMissing] = useState(false)
+  if (missing) return <div className="edu-emotion-card edu-card-missing" role="img" aria-label={alt}>{alt}</div>
   return (
     <img
+      onError={() => setMissing(true)}
       className="edu-emotion-card"
       src={import.meta.env.BASE_URL + 'art/cards/' + prefix + feeling + '.webp'}
       width="626"
@@ -133,7 +115,7 @@ function EmotionCard({ feeling, alt = FEELINGS[feeling].clue }) {
     />
   )
 }
-function Portrait({ friend, feeling, gesture, actionKey, active = true }) {
+function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false }) {
   const kind = animalKind(friend)
   const clue = feeling === 'neutral' ? '편안하게 기다리고 있어요.' : FEELINGS[feeling].clue
   return (
@@ -143,7 +125,7 @@ function Portrait({ friend, feeling, gesture, actionKey, active = true }) {
       kind={kind}
       src={friend?.image || import.meta.env.BASE_URL + 'art/' + kind + '.webp'}
       label={`${friend?.name || '숲속 친구'}의 얼굴. ${clue}`}
-      {...{ feeling, gesture, actionKey, active }}
+      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow }}
     />
   )
 }
@@ -267,8 +249,11 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
     onUpdate({ placement: { ...state, index: idx, ...values } })
   }
   function advance() {
-    if (idx === 0) onUpdate({ placement: { index: 1, usedHint: Boolean(state.usedHint) } })
-    else onDone(state.usedHint ? 'basic' : 'expand')
+    // Each question's taps are kept so the result can be recorded (backend: POST /children/{id}/placement).
+    const picks = [...(state.picks || []), item.target]
+    const answers = [...(state.answers || []), { target: item.target, picks, usedHint: picks.length > 1 }]
+    if (idx === 0) onUpdate({ placement: { index: 1, usedHint: Boolean(state.usedHint), answers } })
+    else onDone(state.usedHint ? 'basic' : 'expand', answers)
   }
   if (item.alternatives.includes(state.choice)) {
     const correct = state.choice === item.target
@@ -305,7 +290,12 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
               key={key}
               aria-label={FEELINGS[key].clue}
               className="edu-picture-choice"
-              onClick={() => update({ choice: key, usedHint: Boolean(state.usedHint) || key !== item.target })}
+              onClick={() => update({
+                choice: key,
+                usedHint: Boolean(state.usedHint) || key !== item.target,
+                // wrong taps are kept for the placement record; the right one is added in advance()
+                ...(key !== item.target ? { picks: [...(state.picks || []), key] } : {}),
+              })}
             >
               <EmotionCard feeling={key} alt="" />
             </button>
@@ -317,7 +307,7 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
   )
 }
 
-function EmotionActivity({ fact, feeling, friend, state, update, next, expanded, active }) {
+function EmotionActivity({ fact, feeling, friend, state, update, next, expanded, active, walkId }) {
   const practice = feelingPractice[feeling]
   // Older walks saved word choices before the introductory scenes existed.
   const phase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
@@ -409,13 +399,18 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     )
   }
   const words = expanded ? [fact.word, fact.kin, fact.opposite] : [fact.word, fact.opposite]
-  // Rotate the answer position by topic while keeping it stable on repeat visits.
-  if (feeling === 'joy' || feeling === 'surprise') words.unshift(words.pop())
+  // Answer position per emotion (emotions.json 'oppositeFirst'), stable on repeat visits.
+  if (fact.oppositeFirst) words.unshift(words.pop())
   const selected = Array.isArray(state.selected)
     ? state.selected.filter((x) => words.includes(x))
     : []
+  // The server only keeps a record (with whether a wrong answer was seen first); the screen judges answers.
+  function record(choice) {
+    if (walkId) api.answerEmotion(walkId, { selected: choice, usedHint: Boolean(state.hinted) })
+  }
   function answer(correct, selection = selected) {
-    update({ selected: selection, solved: correct, practicePhase: 'word-result' })
+    record(selection)
+    update({ selected: selection, solved: correct, practicePhase: 'word-result', ...(correct ? {} : { hinted: true }) })
   }
   function pick(word) {
     if (!expanded) return answer(word === fact.word, [word])
@@ -443,14 +438,21 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     </Board>
   )
 }
-function useCamera(active) {
+// onCamera(event, payload): 'on' (camera opened), 'failed' (request refused or failed), 'off' (stopped,
+// rest, hidden tab, leaving), 'frame' ({ faces }, time). Frames stay on the device.
+function useCamera(active, onCamera = () => {}) {
   const [status, setStatus] = useState('off')
   const [facePresent, setFacePresent] = useState(false)
+  const [analysisRetrying, setAnalysisRetrying] = useState(false)
   const stopPreview = useRef(null)
   const stream = useRef(null),
     pending = useRef(0),
     video = useRef(null)
+  const notify = useRef(onCamera)
+  notify.current = onCamera
   function stop() {
+    if (stream.current) notify.current('off')
+    setAnalysisRetrying(false)
     pending.current += 1
     stopPreview.current?.()
     stopPreview.current = null
@@ -502,8 +504,12 @@ function useCamera(active) {
         ),
       )
       setStatus('on')
+      notify.current('on', performance.now()) // the stream is granted: this counts as a camera practice
     } catch {
-      if (request === pending.current) setStatus('unavailable')
+      if (request === pending.current) {
+        setStatus('unavailable')
+        notify.current('failed')
+      }
     }
   }
   useEffect(() => {
@@ -517,7 +523,12 @@ function useCamera(active) {
           if (stream.current !== acquired) return
           try {
             stopPreview.current = startFacePreview(element, (present) => {
-              if (stream.current === acquired) setFacePresent(present === true)
+              if (stream.current !== acquired) return
+              setFacePresent(present === true)
+              setAnalysisRetrying(present === null)
+              if (present === null) notify.current('frame', { faces: [], analysisUnavailable: true }, performance.now())
+            }, (frame, time) => {
+              if (stream.current === acquired) notify.current('frame', frame, time)
             })
           } catch {
             setFacePresent(false)
@@ -527,15 +538,58 @@ function useCamera(active) {
           if (stream.current === acquired) {
             stop()
             setStatus('unavailable')
+            notify.current('failed')
           }
         })
     }
   }, [status])
-  return { status, video, start, off, facePresent }
+  return { status, video, start, off, facePresent, analysisRetrying }
 }
 
-function MirrorActivity({ fact, feeling, friend, active, state, update, next }) {
-  const camera = useCamera(active)
+function MirrorActivity({ fact, feeling, friend, active, state, update, next, walkId }) {
+  // Score on the device (mirrorScore). Only the summary is recorded on the server.
+  const mirror = useRef(null)
+  if (!mirror.current || mirror.current.feeling !== feeling) {
+    // ?mirrorScore=1: the team's webcam test with the provisional baseline (children do not see scores before
+    // the baseline is confirmed: AGENTS.md).
+    const force = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mirrorScore') === '1'
+    mirror.current = { feeling, session: createMirrorSession(mirrorBaseline, feeling, { force }) }
+  }
+  const [view, setView] = useState(null)
+  const camera = useCamera(active, (event, payload, time) => {
+    const session = mirror.current.session
+    if (event === 'on') session.cameraStarted(payload)
+    else if (event === 'failed') session.cameraFailed()
+    else if (event === 'off') {
+      session.cameraStopped()
+      setView(null)
+    } else if (event === 'frame') {
+      const next = session.frame(payload, time)
+      // Re-render only when what the child sees changes (frames arrive about 10 times a second).
+      setView((prev) => (prev && next && prev.phase === next.phase && prev.reason === next.reason
+        && prev.stars === next.stars && prev.hint === next.hint ? prev : next))
+    }
+  })
+  const scoreLine = camera.status === 'on' ? mirrorLine(view) : null
+  const succeeded = view?.phase === 'locked'
+  // The prominent instruction and narration must agree with calibration. Otherwise the child may
+  // already be smiling when that smile is stored as their resting face and subtracted from scores.
+  const calibrating = mirror.current.session.supported && camera.status === 'on'
+    && (!view || view.phase === 'calibrating')
+  // While scoring, the instruction slot (front-end layout: the motion line) follows calibration, tracking
+  // help, the expression hint, the hold and completion. Otherwise it shows the motion as before.
+  const scoring = mirror.current.session.supported && camera.status === 'on'
+  const practiceLine = !scoring ? fact.motion
+    : camera.analysisRetrying ? '표정 분석을 다시 준비하고 있어요.'
+    : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
+    : succeeded ? '표정을 따라 하는 연습을 마쳤어요.'
+    : scoreLine ?? fact.motion
+  const cameraOn = camera.status === 'on' || camera.status === 'waiting'
+  const cameraLabel = {
+    on: '카메라 끄기',
+    waiting: '카메라 요청 취소',
+    unavailable: '카메라 다시 켜기',
+  }[camera.status] || '카메라로 내 모습 보기'
   const [demonstration, setDemonstration] = useState(0)
   const ways = feelingPractice[feeling].expression
   const chosen = ways[state.mirrorChoice]
@@ -577,16 +631,10 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next }) 
       </Board>
     )
   }
-  const cameraOn = camera.status === 'on' || camera.status === 'waiting'
-  const cameraLabel = {
-    on: '카메라 끄기',
-    waiting: '카메라 요청 취소',
-    unavailable: '카메라 다시 켜기',
-  }[camera.status] || '카메라로 내 모습 보기'
   return (
     <Board
-      title="표정을 따라 해 봐요"
-      voiceLine={fact.motion}
+      title={succeeded ? '표정을 잘 따라 했어요!' : '표정을 따라 해 봐요'}
+      voiceLine={succeeded ? '표정을 잘 따라 했어요! 마음을 전해 볼까요?' : practiceLine}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <figure className="edu-figure edu-mirror-figure">
@@ -601,25 +649,27 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next }) 
         </figure>
       }
     >
-      <p className="edu-response-copy">
-        {fact.motion}
+      <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')} role={scoring ? 'status' : undefined}>
+        {practiceLine}
       </p>
       {camera.status === 'on' && (
         <div className="edu-camera">
           <video ref={camera.video} muted autoPlay playsInline aria-label="이 기기의 내 모습" />
         </div>
       )}
-      <p role="status" className="edu-note edu-camera-status">
-        {camera.status === 'on'
-          ? camera.facePresent
-            ? '얼굴이 화면에 보여요.'
-            : '내 모습은 이 화면에만 보여요.'
-          : camera.status === 'waiting'
-            ? '카메라를 열고 있어요.'
-            : camera.status === 'unavailable'
-              ? '카메라가 꺼져 있어요. 그림을 봐요.'
-              : null}
-      </p>
+      {!scoring && (
+        <p role="status" className="edu-note edu-camera-status">
+          {camera.status === 'on'
+            ? camera.facePresent
+              ? '얼굴이 화면에 보여요.'
+              : '내 모습은 이 화면에만 보여요.'
+            : camera.status === 'waiting'
+              ? '카메라를 열고 있어요.'
+              : camera.status === 'unavailable'
+                ? '카메라가 꺼져 있어요. 그림을 봐요.'
+                : null}
+        </p>
+      )}
       <div className="edu-mirror-actions">
         <button
           className="edu-secondary edu-camera-toggle"
@@ -633,33 +683,53 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next }) 
         <Action
           onClick={() => {
             camera.off()
+            if (walkId) api.recordMirror(walkId, mirror.current.session.record())
             update({ mirrorPhase: 'express' })
           }}
         >
-          표정 연습 마쳤어요
+          {succeeded ? '마음 전하기' : '표정 연습 마쳤어요'}
         </Action>
       </div>
+      {scoring && view && (view.phase === 'scoring' || view.phase === 'locked') && (
+        // Stars are shown, not announced on every change; the instruction line above says what to do.
+        <p className="edu-note edu-mirror-stars" aria-hidden="true" data-stars={view.stars}>
+          {'★'.repeat(view.stars) + '☆'.repeat(3 - view.stars)}
+        </p>
+      )}
     </Board>
   )
 }
-function StoryQuestion({ fact, isExtra, onReply, active }) {
+// One note right under the choices holds both the voice guidance and the waiting line, on every device.
+// The choices are disabled while the reply is on its way.
+function StoryQuestion({ fact, isExtra, onReply, onHeard, onListening, waiting, active }) {
   const choices = isExtra ? fact.extra : fact.choices
+  const [voiceLine, setVoiceLine] = useState('')
+  const note = waiting ? '생각하고 있어요.' : voiceLine
   return (
     <>
       <p className="edu-prompt">{isExtra ? fact.again : fact.ask}</p>
       <div className="edu-choices" role="group" aria-label="친구에게 보낼 말">
         {choices.map((text, index) => (
-          <button key={text} type="button" className="edu-reply" onClick={() => onReply(index)}>
+          <button key={text} type="button" className="edu-reply" disabled={waiting} onClick={() => onReply(index)}>
             {text}
           </button>
         ))}
       </div>
-      <StoryVoice choices={choices} onReply={onReply} active={active} />
+      {(voiceSupported() || note) && (
+        <div className="edu-story-voice">
+          <p role="status" className="edu-note">{note}</p>
+          <StoryVoice choices={choices} onReply={onReply} onHeard={onHeard} waiting={waiting} active={active}
+            onStatus={({ listening, message }) => {
+              setVoiceLine(message)
+              onListening(listening)
+            }} />
+        </div>
+      )}
     </>
   )
 }
 
-function StoryActivity({ fact, feeling, friend, state, update, onComplete, active }) {
+function StoryActivity({ fact, feeling, friend, state, update, onComplete, active, walkId }) {
   const tale = forestTales[feeling]
   const pages = tale.pages
   const phase = [
@@ -687,14 +757,89 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const inDialogue = ['question', 'reply', 'extra', 'ending'].includes(phase)
   const isConsequence = phase === 'consequence' || phase === 'consequence-line'
   // A conversation saved before the picture books existed keeps its original replies.
-  const conversation = outcome ? tale.talk : fact
+  // {친구} in the questions becomes the friend's name, as on the tale pages.
+  const conversation = namedTalk(outcome ? tale.talk : fact, friend?.familiar || friendName)
   const isExtra = phase === 'extra'
   const isEnding = phase === 'ending'
   const lines = isEnding ? conversation.ends : conversation.replies
-  const pickedLine = isEnding ? state.extraChoice : state.choice
-  const reply = lines[pickedLine]
+  const reply = talkReply(state, isEnding, lines)
   // Earlier sessions may have finished the exchange without selecting a line.
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
+  // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
+  // line (on its own screen after the result) and the friend's reply. The ending is narration and stays in the card.
+  const friendSays = phase === 'consequence-line' && outcome ? outcome.line
+    : phase === 'reply' && reply ? reply
+    : null
+  const [waiting, setWaiting] = useState(false)
+  const [listening, setListening] = useState(false)
+  // A sentence the child said that got a reply. Memory only: never in session.js, so a reload drops it.
+  const [spoken, setSpoken] = useState(null)
+  const latest = useRef(null)
+  latest.current = { state, update, walkId, active }
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
+  const serverTalk = Boolean(walkId && outcome)
+  const talkId = usableTalk(state, phase, serverTalk)
+  const connection = useRef(null)
+  const stillHere = (expectedPhase = phase) => mounted.current && latest.current.active
+    && latest.current.walkId === walkId && latest.current.state.phase === expectedPhase
+    && latest.current.state.branch === chosen
+  function connectTalk() {
+    if (talkId) return Promise.resolve(talkId)
+    if (!serverTalk) return Promise.resolve(null)
+    const key = `${walkId}|${chosen}|${phase}`
+    if (connection.current?.key === key) return connection.current.promise
+    const promise = connectServerTalk(api, walkId, {
+      phase, choice: state.choice, inputMode: state.firstReplyMode || 'picture',
+      character: friend?.id, actionIndex: chosen,
+    }).then((id) => {
+      if (!stillHere()) return null
+      if (id) latest.current.update({ talkId: id })
+      return id
+    }).finally(() => {
+      if (connection.current?.key === key) connection.current = null
+    })
+    connection.current = { key, promise }
+    return promise
+  }
+  useEffect(() => {
+    if (phase === 'question' && serverTalk && !talkId) connectTalk()
+  }, [phase, serverTalk, talkId, walkId])
+  function sendTurn(turn, id = talkId) {
+    setWaiting(true)
+    const isCurrent = () => stillHere() && (!latest.current.state.talkId || latest.current.state.talkId === id)
+    return takeTurn(api, { talkId: id, phase, ...turn }, { isCurrent }).then((answer) => {
+      setWaiting(false)
+      if (answer?.patch) latest.current.update({ ...answer.patch,
+        ...(!isExtra && Number.isInteger(turn.choice) ? { firstReplyMode: turn.inputMode || 'picture' } : {}) })
+      return answer
+    })
+  }
+  async function chooseReply(choice, inputMode = 'picture') {
+    if (waiting) return
+    setWaiting(true)
+    // Wait for an in-flight first connection rather than silently abandoning server talk on a fast tap.
+    const id = talkId || (phase === 'question' ? await connectTalk() : null)
+    if (!stillHere()) { setWaiting(false); return }
+    if (!id) {
+      setWaiting(false)
+      return update({ ...localReply(choice, isExtra), ...(!isExtra ? { firstReplyMode: inputMode } : {}) })
+    }
+    await sendTurn({ choice, inputMode }, id)
+  }
+  async function sayReply(text) {
+    if (waiting) return false
+    setWaiting(true)
+    // This also restores a missing conversation at the second question using the actual first choice.
+    const id = talkId || await connectTalk()
+    if (!stillHere()) { setWaiting(false); return true }
+    if (!id) { setWaiting(false); return false }
+    const next = isExtra ? 'ending' : 'reply'
+    const answer = await sendTurn({ text, inputMode: 'voice' }, id)
+    if (answer?.answered) setSpoken({ phase: next, text })
+    return !answer || answer.answered
+  }
+  const said = saidLine(state, phase, conversation, spoken)
   let title = tale.title
   if (phase === 'situation') title = tale.situation
   if (phase === 'act') title = '이때 어떻게 할까요?'
@@ -705,6 +850,17 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   let expression = feeling
   if (phase === 'book' && (page < pages.length - 1 || (reaction && !showingReaction))) expression = 'neutral'
   if (afterChoice) expression = outcome.expression
+  let gesture = phase === 'act' ? 'listen' : phase === 'consequence' ? 'nod' : 'speak'
+  // Talk scenes: listen while the child chooses or speaks, then each line's face with speak (reply) or nod (ending).
+  const face = inDialogue && outcome ? friendFace(state, phase, conversation, outcome.expression) : null
+  if (face) ({ expression, gesture } = face)
+  if (listening) gesture = 'listen'
+  // One whole-body movement for the new face at page 3 / the scene, a result, the friend's reply or the
+  // ending (storyTalk.nextEmote).
+  const [emote, setEmote] = useState(null)
+  useLayoutEffect(() => {
+    setEmote((previous) => nextEmote(previous, phase, expression, phase === 'book' ? page : null))
+  }, [phase, expression, page])
   return (
     <Board
       title={title}
@@ -722,13 +878,18 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           page={page}
           branch={isConsequence || inDialogue ? chosen : null}
           active={active}
+          speech={friendSays}
+          speechLive={phase === 'reply'}
         >
           <Portrait
             friend={friend}
             feeling={expression}
             active={active}
-            gesture={phase === 'act' ? 'listen' : phase === 'consequence' ? 'nod' : 'speak'}
-            actionKey={sceneKey}
+            gesture={gesture}
+            actionKey={sceneKey + (listening ? '-listen' : '')}
+            emote={emote?.feeling}
+            emoteKey={emote?.key}
+            emoteNow={emote?.phase === phase}
           />
         </TaleScene>
       }
@@ -758,7 +919,11 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       {showActions && (
         <TaleActions
           actions={tale.actions}
-          onChoose={(branch) => update({ phase: 'consequence', branch })}
+          onChoose={(branch) => {
+            if (walkId) api.pickStoryAction(walkId, branch)
+            // A new action starts a new talk about its result (an earlier talk was about the other action).
+            update({ phase: 'consequence', branch, talkId: null })
+          }}
         />
       )}
       {phase === 'consequence' && outcome && (
@@ -769,7 +934,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       )}
       {phase === 'consequence-line' && outcome && (
         <>
-          <blockquote className="edu-speech">“{outcome.line}”</blockquote>
+          {/* The friend's line is in the speech bubble by the friend. */}
           <div className="edu-tale-actions">
             <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
             <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
@@ -783,18 +948,27 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           fact={conversation}
           isExtra={isExtra}
           active={active}
-          onReply={(choice) =>
-            update(isExtra ? { phase: 'ending', extraChoice: choice } : { phase: 'reply', choice })
-          }
+          waiting={waiting}
+          onReply={chooseReply}
+          onHeard={sayReply}
+          onListening={setListening}
         />
       )}
       {(phase === 'reply' || isEnding) && (
         <>
-          <p className="edu-story" role="status">
-            {replyText}
-          </p>
+          {/* The friend's reply is in the speech bubble; the ending (what happened) stays here, first,
+              with '내가 한 말' under it. */}
+          {!(phase === 'reply' && friendSays) && (
+            <p className="edu-story" role="status">
+              {replyText}
+            </p>
+          )}
+          {said && <p className="edu-note edu-said">내가 한 말: {said}</p>}
           <div className={phase === 'reply' ? 'edu-tale-actions' : undefined}>
-            <Action onClick={onComplete}>산책 마무리하기</Action>
+            <Action onClick={() => {
+              if (phase === 'reply' && talkId) api.endTalk(talkId)
+              onComplete()
+            }}>산책 마무리하기</Action>
             {phase === 'reply' && (
               <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
                 조금 더 이야기하기
@@ -836,6 +1010,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
         expanded={progress.level === 'expand'}
         active={active}
         next={next}
+        walkId={progress.walkId}
       />
     )
   if (step === 1)
@@ -848,6 +1023,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
         state={state}
         update={update}
         next={next}
+        walkId={progress.walkId}
       />
     )
   return (
@@ -859,6 +1035,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
       update={update}
       onComplete={onComplete}
       active={active}
+      walkId={progress.walkId}
     />
   )
 }
