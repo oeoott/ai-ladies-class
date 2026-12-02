@@ -6,7 +6,9 @@
    scene, so on other screens they stay on the same part of the picture. The friend stands with its paws on the
    sand or earth (never on the water or the stepping stones), on the open ground left of the card (landscape) or
    below it (portrait), and the props stand one or two steps from it, so they read as one group. Every prop the
-   story is about is at least as big as the friend's head (only the letter flown far off to the hills is small).
+   story is about is at least as big as the friend's head, except three: the letter flown far off to the hills
+   (small: far away), the acorn lamp (a little narrower than the top block, on the tower or fallen) and the
+   butterfly (small and light).
    Nothing overlaps:
    friend, props, speech bubble and card (e2e tale-look measures the visible part of each picture). Only these
    overlaps are part of a scene: the bubble's tail at the friend, the butterfly hiding under the leaf (2장) and
@@ -205,20 +207,20 @@
 .tale-diorama[data-world='sad'] .block-base { left: 39.83%; bottom: 0.98%; height: 7.07%; }
 .tale-diorama[data-world='sad'] .block-middle { left: 40.85%; bottom: 7.56%; height: 7.56%; }
 .tale-diorama[data-world='sad'] .block-cap { left: 41.53%; bottom: 14.63%; height: 6.83%; }
-.tale-diorama[data-world='sad'] .tale-beacon { left: 39.92%; bottom: 20.98%; height: 18.9%; }
+.tale-diorama[data-world='sad'] .tale-beacon { left: 41.95%; bottom: 20.98%; height: 11.95%; }
 .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 38.98%; bottom: 0.98%; height: 7.07%; }
 .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 39.83%; bottom: 8.29%; height: 6.83%; }
 .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 50.85%; bottom: 0.98%; height: 7.56%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 62.71%; bottom: 1.71%; height: 17.32%; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 62.71%; bottom: 1.71%; height: 11.95%; }
 .tale-diorama[data-world='surprise'] { --cast-x: 16.1%; --cast-y: 10.13%; }
 .tale-diorama[data-world='surprise'] .tale-flower { left: 5.08%; bottom: 26.83%; height: 19.51%; }
 .tale-diorama[data-world='surprise'] .tale-rocks { left: 5.51%; bottom: 15.85%; height: 8.54%; }
 .tale-diorama[data-world='surprise'] .tale-leaf { left: 39.66%; bottom: 14.63%; height: 16.83%; }
 .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 44.49%; bottom: 20.73%; height: 2.2%; }
 .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 44.49%; bottom: 20.73%; height: 2.2%; }
-.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 39.66%; bottom: 39.39%; height: 13.41%; }
-.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 39.66%; bottom: 34.15%; height: 13.41%; }
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 2.71%; bottom: 32.68%; height: 13.66%; }
+.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 40.85%; bottom: 40.73%; height: 10.73%; }
+.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 40.85%; bottom: 35.49%; height: 10.73%; }
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 3.81%; bottom: 34.02%; height: 10.98%; }
 .tale-diorama[data-world='anger'] { --cast-x: 16.95%; --cast-y: 19.88%; }
 .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 40%; bottom: 36.59%; height: 12.93%; }
 .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 3.39%; bottom: 26.83%; height: 13.66%; }
@@ -238,20 +240,20 @@
   .tale-diorama[data-world='sad'] .block-base { left: 79.27%; bottom: 7.2%; height: 4.49%; }
   .tale-diorama[data-world='sad'] .block-middle { left: 80.73%; bottom: 11.36%; height: 4.83%; }
   .tale-diorama[data-world='sad'] .block-cap { left: 81.59%; bottom: 15.85%; height: 4.32%; }
-  .tale-diorama[data-world='sad'] .tale-beacon { left: 79.76%; bottom: 19.83%; height: 11.44%; }
+  .tale-diorama[data-world='sad'] .tale-beacon { left: 82.2%; bottom: 19.83%; height: 7.54%; }
   .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 66.46%; bottom: 5.93%; height: 4.49%; }
   .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 68.29%; bottom: 10.68%; height: 4.32%; }
   .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 82.93%; bottom: 5.93%; height: 4.83%; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 85.37%; bottom: 12.37%; height: 10.68%; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 84.39%; bottom: 11.44%; height: 7.54%; }
   .tale-diorama[data-world='surprise'] { --cast-x: 37.8%; --cast-y: 8.12%; }
   .tale-diorama[data-world='surprise'] .tale-flower { left: 14.63%; bottom: 25.42%; height: 11.86%; }
   .tale-diorama[data-world='surprise'] .tale-rocks { left: 15.24%; bottom: 18.64%; height: 5.08%; }
   .tale-diorama[data-world='surprise'] .tale-leaf { left: 73.17%; bottom: 21.19%; height: 10.59%; }
   .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 79.88%; bottom: 25.42%; height: 1.36%; }
   .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 79.88%; bottom: 25.42%; height: 1.36%; }
-  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 73.17%; bottom: 33.73%; height: 8.64%; }
-  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 78.05%; bottom: 33.73%; height: 8.64%; }
-  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 11.59%; bottom: 29.49%; height: 8.64%; }
+  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 74.76%; bottom: 34.58%; height: 6.95%; }
+  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 79.63%; bottom: 34.58%; height: 6.95%; }
+  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 13.17%; bottom: 30.34%; height: 6.95%; }
   .tale-diorama[data-world='anger'] { --cast-x: 37.8%; --cast-y: 7.28%; }
   .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 8.54%; bottom: 14.41%; height: 9.32%; }
   .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 73.17%; bottom: 13.56%; height: 9.32%; }

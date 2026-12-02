@@ -1,6 +1,7 @@
 // Lesson 3 look, in every scene of every tale, landscape and portrait (server off):
 // - the friend is 80% of its first size and stands with its paws on the picture's ground (sand or earth);
-// - every prop the story is about is at least as big as the friend's head, the turn leaves' numbers are readable;
+// - every prop the story is about is at least as big as the friend's head (but the far-off letter, the acorn lamp,
+//   a little narrower than the top block, and the butterfly), the turn leaves' numbers are readable;
 // - nothing covers anything else: friend, props, speech bubble, card and the top bar (only the overlaps a scene
 //   is about are allowed), and everything stays on the screen;
 // - the friend's one-time feeling movement follows the face (none with reduced motion).
@@ -37,26 +38,27 @@ const FRIEND_HEIGHT = { landscape: 339 / 820, portrait: 283 / 1180 }
 
 // The friend's head (its mane, chin to top) is about 42% of the friend picture's height.
 const HEAD = 0.42
-// A prop is big enough when its longer side (visible part) is at least the head's height. The blocks and the
-// acorn lamp count together as the lighthouse tower or heap. Left out: the stones (scenery, not in the story),
-// the letter flown far off to the hills (small: far away) and the butterfly hiding under the leaf (2장, a dot).
+// A prop is big enough when its longer side (visible part) is at least the head's height. The blocks count
+// together as the lighthouse tower or heap. Left out: the stones (scenery, not in the story), the letter flown
+// far off to the hills (small: far away), the acorn lamp (sized by its tower, below) and the butterfly (small).
 function propSizes(topicId, activity, items) {
   const props = items.filter((item) => item.name !== 'friend' && item.name !== 'speech' && item.width > 0)
-  const skip = (item) => item.name === 'tale-rocks'
+  const skip = (item) => ['tale-rocks', 'tale-beacon', 'tale-butterfly'].includes(item.name)
     || (topicId === 'joy' && afterChoice(activity, 0) && item.name === 'tale-plane')
-    || (topicId === 'surprise' && activity.phase === 'book' && activity.bookPage === 1 && item.name === 'tale-butterfly')
-  const tower = props.filter((item) => item.name.startsWith('tale-block') || item.name === 'tale-beacon')
+  const tower = props.filter((item) => item.name.startsWith('tale-block'))
   const sizes = props.filter((item) => !skip(item) && !tower.includes(item))
     .map((item) => [item.name, Math.max(item.width, item.height)])
   if (tower.length) {
     const x0 = Math.min(...tower.map((t) => t.x)), x1 = Math.max(...tower.map((t) => t.x + t.width))
     const y0 = Math.min(...tower.map((t) => t.y)), y1 = Math.max(...tower.map((t) => t.y + t.height))
     sizes.push(['블록 탑', Math.max(x1 - x0, y1 - y0)])
-    const lamp = tower.find((t) => t.name === 'tale-beacon')
-    sizes.push(['도토리 등불', Math.max(lamp.width, lamp.height)])
   }
   return sizes
 }
+
+// The acorn lamp is a little narrower than the top block (80-99% of its width), on the tower and fallen alike:
+// both boxes as laid out, before any tilt.
+const LAMP_TO_CAP = [0.8, 1]
 
 // Where the picture's ground is, as a share of the screen height from the top, at the friend's place: its paws
 // must be lower than this (on the sand or earth, not on the water, the stepping stones, the wall or the slide).
@@ -108,6 +110,12 @@ for (const topicId of topicIds) {
       const head = HEAD * cast.height
       const small = propSizes(topicId, activity, boxes.items).filter(([, size]) => size < head)
       expect(small.map(([prop, size]) => `${prop} ${Math.round(size)}px < 머리 ${Math.round(head)}px`), name).toEqual([])
+      if (topicId === 'sad') {
+        const [lamp, cap] = await page.evaluate(() => ['.tale-beacon', '.block-cap']
+          .map((s) => document.querySelector(s).offsetWidth))
+        expect(lamp / cap, `${name}: 도토리 등불 너비 / 맨 위 블록 너비`).toBeGreaterThanOrEqual(LAMP_TO_CAP[0])
+        expect(lamp / cap, `${name}: 도토리 등불 너비 / 맨 위 블록 너비`).toBeLessThan(LAMP_TO_CAP[1])
+      }
       if (topicId === 'anger' && afterChoice(activity, 1)) {
         const leaves = page.locator('.tale-turn')
         await expect(leaves).toHaveText(['1', '2'])

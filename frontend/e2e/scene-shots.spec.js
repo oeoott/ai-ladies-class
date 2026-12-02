@@ -3,6 +3,7 @@
 //   landscape and portrait, server off: story/<A-joy…>/<scene>-<orientation>.png
 // - the guardian menu, landscape, server on with a few walks: guardian/<menu>.png
 // Run only these:   npm run e2e:shots -- scene-shots            (story only: add -g 동화)
+// Only some scenes: SHOTS_ONLY='{"sad":"*","joy":["06"]}' — per tale, "*" or the scene numbers to take.
 // Saved outside the repository, in screenshots-final next to the project folder, in a folder named by SHOTS_OUT
 // (default current), so a set before and after a change can be compared: SHOTS_OUT=fixed npm run e2e:shots -- …
 import { fileURLToPath } from 'node:url'
@@ -29,7 +30,12 @@ const SCENES = [
       [at(4, '마무리'), { phase: 'ending', branch, choice: 0, extraChoice: 0 }],
     ]
   }),
+  // The ending after the other '조금 더' choice, for each action.
+  ['16-마무리1-다른말', { phase: 'ending', branch: 0, choice: 0, extraChoice: 1 }],
+  ['17-마무리2-다른말', { phase: 'ending', branch: 1, choice: 0, extraChoice: 1 }],
 ]
+const only = process.env.SHOTS_ONLY ? JSON.parse(process.env.SHOTS_ONLY) : null
+const wanted = (topicId, name) => !only || only[topicId] === '*' || (only[topicId] || []).includes(name.slice(0, 2))
 
 async function settle(page) {
   await page.evaluate(() => document.fonts.ready)
@@ -40,8 +46,9 @@ async function settle(page) {
 for (const [index, topicId] of topicIds.entries()) {
   const letter = String.fromCharCode(65 + index)
   test(`동화 ${letter} ${topicId} 장면 @shots`, async ({ browser }, info) => {
+    test.skip(Boolean(only) && !only[topicId])
     test.setTimeout(300_000)
-    for (const [name, activity] of SCENES) {
+    for (const [name, activity] of SCENES.filter(([name]) => wanted(topicId, name))) {
       const context = await browser.newContext({ ...info.project.use })
       const page = await context.newPage()
       await seedSession(page, { topicId, activity })
