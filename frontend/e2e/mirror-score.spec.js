@@ -27,10 +27,9 @@ async function openMirror(page, query = '', topicId = topicIds[0]) {
   await page.goto(OFFLINE + '/' + query)
   await page.getByRole('button', { name: '산책 이어가기' }).click()
   await expect(page.getByRole('heading', { name: '표정을 따라 해 봐요' })).toBeVisible()
-  await expect(page.locator('.edu-response-copy')).toHaveCount(0)
-  await page.getByRole('button', { name: '표정 연습하기' }).click()
-  await expect(page.getByRole('button', { name: '내 모습 보기' })).toBeVisible({ timeout: 15_000 })
-  await expect(page.getByRole('button', { name: '카메라 끄기', exact: true })).toHaveCount(0)
+  await expect(page.locator('.edu-response-copy')).toHaveText(emotions[topicId].motion)
+  await page.getByRole('button', { name: '카메라로 내 모습 보기', exact: true }).click()
+  await expect(page.getByRole('button', { name: '카메라 끄기', exact: true })).toBeVisible({ timeout: 15_000 })
 }
 
 const status = (page) => page.locator('.edu-camera-status')
@@ -38,9 +37,10 @@ const status = (page) => page.locator('.edu-camera-status')
 test('임시 기준값인 감정에서는 점수·별·힌트를 보이지 않고 얼굴 안내만 한다', async ({ page }) => {
   expect(measured(provisionalTopic)).toBeFalsy()
   await openMirror(page, '', provisionalTopic)
-  await expect(status(page)).toHaveText('카메라가 켜져 있어요.')
+  await expect(status(page)).toHaveText('내 모습은 이 화면에만 보여요.')
   await page.waitForTimeout(1500) // the detector runs; still no score line
-  await expect(status(page)).toHaveText('카메라가 켜져 있어요.')
+  await expect(status(page)).toHaveText('내 모습은 이 화면에만 보여요.')
+  await expect(page.locator('.edu-response-copy')).toHaveText(emotions[provisionalTopic].motion)
   await expect(page.locator('.edu-mirror-stars')).toHaveCount(0)
 })
 
@@ -61,12 +61,12 @@ test('팀 시험(?mirrorScore=1)에서는 채점기가 돌고, 얼굴이 없으�
   await page.getByRole('button', { name: '쉬어 가기', exact: true }).click()
   await expect.poll(() => page.evaluate(() => window.__mirrorTracks.every((track) => track.readyState === 'ended'))).toBe(true)
   await page.getByRole('button', { name: '이어서 하기', exact: true }).click()
-  await expect(status(page)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: '표정 연습하기', exact: true })).toBeVisible()
+  await expect(status(page)).toHaveText('')
+  await expect(page.getByRole('button', { name: '카메라로 내 모습 보기', exact: true })).toBeVisible()
 })
 
 
-test('내 영상은 숨긴 채 분석·성공 판정을 하고, 영상 표시를 바꿔도 카메라를 다시 열지 않는다', async ({ page }) => {
+test('카메라를 켜면 내 모습을 보며 영점·채점·성공 판정을 하고, 카메라 끄기로 멈춘다', async ({ page }) => {
   await page.addInitScript(() => {
     window.__cameraRequests = 0
     const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
@@ -91,20 +91,16 @@ test('내 영상은 숨긴 채 분석·성공 판정을 하고, 영상 표시를
   ` }))
   await openMirror(page, '?mirrorScore=1')
   const video = page.getByLabel('이 기기의 내 모습')
-  await expect(video).toBeHidden()
+  await expect(video).toBeVisible()
   await expect.poll(() => video.evaluate((v) => v.readyState >= 2 && !v.paused
     && v.srcObject?.getVideoTracks().every((track) => track.readyState === 'live'))).toBe(true)
-  await page.getByRole('button', { name: '내 모습 보기', exact: true }).click()
-  await expect(video).toBeVisible()
-  await page.getByRole('button', { name: '내 모습 숨기기', exact: true }).click()
-  await expect(video).toBeHidden()
   expect(await page.evaluate(() => window.__cameraRequests)).toBe(1)
   // The main instruction overrides the target smile during the resting-face calibration.
   await expect(page.locator('.edu-response-copy')).toHaveText('얼굴에 힘을 빼고 잠깐 기다려요.')
   await expect(page.getByRole('button', { name: '표정 연습 마쳤어요' })).toBeEnabled()
   await expect(page.getByRole('heading', { name: '표정을 잘 따라 했어요!' })).toBeVisible()
   await expect(page.locator('.edu-mirror-stars')).toHaveAttribute('data-stars', '1')
-  await expect(video).toBeHidden()
+  await expect(video).toBeVisible()
   expect(await page.evaluate(() => window.__cameraRequests)).toBe(1)
   await expect(page.getByRole('button', { name: '마음 전하기', exact: true })).toBeEnabled()
   await page.waitForTimeout(250) // Success stays visible and never forces the next scene.
@@ -170,5 +166,15 @@ test('다시 준비하는 중 쉬면 예약된 자동 재시도와 카메라가 
   expect(await page.evaluate(() => window.__detectorStarts)).toBe(2)
   expect(await page.evaluate(() => window.__retryTracks.every((track) => track.readyState === 'ended'))).toBe(true)
   await page.getByRole('button', { name: '이어서 하기', exact: true }).click()
-  await expect(page.getByRole('button', { name: '표정 연습하기', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '카메라로 내 모습 보기', exact: true })).toBeVisible()
+})
+
+test('카메라 끄기를 누르면 카메라와 채점이 멈추고 다시 켤 수 있다', async ({ page }) => {
+  await openMirror(page, '?mirrorScore=1')
+  await page.getByLabel('이 기기의 내 모습').evaluate((v) => { window.__offTracks = v.srcObject.getTracks() })
+  await page.getByRole('button', { name: '카메라 끄기', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.__offTracks.every((track) => track.readyState === 'ended'))).toBe(true)
+  await expect(page.getByLabel('이 기기의 내 모습')).toHaveCount(0)
+  await expect(page.locator('.edu-mirror-stars')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '카메라로 내 모습 보기', exact: true })).toBeVisible()
 })

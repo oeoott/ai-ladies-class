@@ -570,27 +570,26 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
         && prev.stars === next.stars && prev.hint === next.hint ? prev : next))
     }
   })
-  const [showPreview, setShowPreview] = useState(false)
-  const previewId = useId()
-  function startPractice() {
-    setShowPreview(false)
-    camera.start()
-  }
   const scoreLine = camera.status === 'on' ? mirrorLine(view) : null
   const succeeded = view?.phase === 'locked'
   // The prominent instruction and narration must agree with calibration. Otherwise the child may
   // already be smiling when that smile is stored as their resting face and subtracted from scores.
   const calibrating = mirror.current.session.supported && camera.status === 'on'
     && (!view || view.phase === 'calibrating')
-  // One instruction slot: calibration, tracking help, expression hint, hold, then completion.
-  // Never repeat the task instruction with a second feature hint below the camera.
-  const practiceLine = camera.status === 'off' ? null
-    : camera.status === 'waiting' ? '카메라를 열고 있어요.'
-    : camera.status === 'unavailable' ? '카메라가 꺼져 있어요. 그림을 봐요.'
+  // While scoring, the instruction slot (front-end layout: the motion line) follows calibration, tracking
+  // help, the expression hint, the hold and completion. Otherwise it shows the motion as before.
+  const scoring = mirror.current.session.supported && camera.status === 'on'
+  const practiceLine = !scoring ? fact.motion
     : camera.analysisRetrying ? '표정 분석을 다시 준비하고 있어요.'
     : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
     : succeeded ? '표정을 따라 하는 연습을 마쳤어요.'
     : scoreLine ?? fact.motion
+  const cameraOn = camera.status === 'on' || camera.status === 'waiting'
+  const cameraLabel = {
+    on: '카메라 끄기',
+    waiting: '카메라 요청 취소',
+    unavailable: '카메라 다시 켜기',
+  }[camera.status] || '카메라로 내 모습 보기'
   const [demonstration, setDemonstration] = useState(0)
   const ways = feelingPractice[feeling].expression
   const chosen = ways[state.mirrorChoice]
@@ -635,7 +634,7 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   return (
     <Board
       title={succeeded ? '표정을 잘 따라 했어요!' : '표정을 따라 해 봐요'}
-      voiceLine={succeeded ? '표정을 잘 따라 했어요! 마음을 전해 볼까요?' : practiceLine ?? '표정을 따라 해 봐요.'}
+      voiceLine={succeeded ? '표정을 잘 따라 했어요! 마음을 전해 볼까요?' : practiceLine}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <figure className="edu-figure edu-mirror-figure">
@@ -650,38 +649,37 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
         </figure>
       }
     >
-      {practiceLine && (
-        <p className={`edu-response-copy${mirror.current.session.supported ? ' edu-camera-status' : ''}`}
-          role={mirror.current.session.supported ? 'status' : undefined}>
-          {practiceLine}
-        </p>
-      )}
+      <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')} role={scoring ? 'status' : undefined}>
+        {practiceLine}
+      </p>
       {camera.status === 'on' && (
-        // Keep the same live video element mounted for MediaPipe even when the child hides their image.
-        // Preview visibility never opens/stops the camera or changes the scoring session.
-        <div className="edu-camera" id={previewId} hidden={!showPreview}>
+        <div className="edu-camera">
           <video ref={camera.video} muted autoPlay playsInline aria-label="이 기기의 내 모습" />
         </div>
       )}
+      {!scoring && (
+        <p role="status" className="edu-note edu-camera-status">
+          {camera.status === 'on'
+            ? camera.facePresent
+              ? '얼굴이 화면에 보여요.'
+              : '내 모습은 이 화면에만 보여요.'
+            : camera.status === 'waiting'
+              ? '카메라를 열고 있어요.'
+              : camera.status === 'unavailable'
+                ? '카메라가 꺼져 있어요. 그림을 봐요.'
+                : null}
+        </p>
+      )}
       <div className="edu-mirror-actions">
-        {camera.status === 'on' && (
-          // Camera icon (design system): shows or hides only the child's own image; the camera and scoring go on.
-          <button className="edu-secondary edu-camera-toggle" type="button" aria-expanded={showPreview}
-            aria-controls={previewId} aria-label={showPreview ? '내 모습 숨기기' : '내 모습 보기'}
-            title={showPreview ? '내 모습 숨기기' : '내 모습 보기'}
-            onClick={() => setShowPreview((shown) => !shown)}>
-            {showPreview ? <CameraOff aria-hidden="true" /> : <Camera aria-hidden="true" />}
-          </button>
-        )}
-        {camera.status === 'waiting' ? (
-          <button className="edu-secondary" type="button" onClick={camera.off}>
-            카메라 요청 취소
-          </button>
-        ) : camera.status !== 'on' ? (
-          <button className="edu-secondary" type="button" onClick={startPractice}>
-            {camera.status === 'unavailable' ? '카메라 다시 켜기' : '표정 연습하기'}
-          </button>
-        ) : null}
+        <button
+          className="edu-secondary edu-camera-toggle"
+          type="button"
+          onClick={cameraOn ? camera.off : camera.start}
+          aria-label={cameraLabel}
+          title={cameraLabel}
+        >
+          {cameraOn ? <CameraOff aria-hidden="true" /> : <Camera aria-hidden="true" />}
+        </button>
         <Action
           onClick={() => {
             camera.off()
@@ -692,17 +690,10 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
           {succeeded ? '마음 전하기' : '표정 연습 마쳤어요'}
         </Action>
       </div>
-      {camera.status === 'on' && view && (view.phase === 'scoring' || view.phase === 'locked') && (
-        // Stars are shown, not announced on every change; the single instruction above says what to do.
+      {scoring && view && (view.phase === 'scoring' || view.phase === 'locked') && (
+        // Stars are shown, not announced on every change; the instruction line above says what to do.
         <p className="edu-note edu-mirror-stars" aria-hidden="true" data-stars={view.stars}>
           {'★'.repeat(view.stars) + '☆'.repeat(3 - view.stars)}
-        </p>
-      )}
-      {!mirror.current.session.supported && (
-        <p role="status" className="edu-note edu-camera-status">
-          {camera.status === 'on' && !camera.analysisRetrying
-            ? (camera.facePresent ? '얼굴을 찾았어요.' : '카메라가 켜져 있어요.')
-            : null}
         </p>
       )}
     </Board>
