@@ -1,6 +1,8 @@
-// Lesson 3 look: the friend and props are 15% larger, and nothing covers anything else in any tale scene
-// (friend, props, card; only the overlaps a scene is about are allowed), and the friend's one-time feeling
-// movement follows the face (none with reduced motion). Server off.
+// Lesson 3 look, in every scene of every tale, landscape and portrait (server off):
+// - the friend is 70% of its earlier size and stands with its paws on the picture's ground (sand or earth);
+// - nothing covers anything else: friend, props, speech bubble, card and the top bar (only the overlaps a scene
+//   is about are allowed), and everything stays on the screen;
+// - the friend's one-time feeling movement follows the face (none with reduced motion).
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
 import { boxOverlap, prepare, propOverlaps, seedSession, taleBoxes, tales, topicIds } from './helpers.js'
@@ -22,13 +24,29 @@ const SCENES = [
 const afterChoice = (a, branch) => a.branch === branch && a.phase !== 'book' && a.phase !== 'situation' && a.phase !== 'act'
 function allowedOverlap(topicId, activity) {
   const is = (a, b, x, y) => (a === x && b === y) || (a === y && b === x)
-  return (a, b) => is(a, b, 'speech', 'friend') // the bubble's tail points at the friend
-    || (topicId === 'joy' && is(a, b, 'tale-windmill', 'tale-pinwheel')) // the pinwheel on its pole
-    || (topicId === 'joy' && afterChoice(activity, 1) && is(a, b, 'tale-postbox', 'tale-plane')) // the letter goes in
-    || (topicId === 'sad' && afterChoice(activity, 0) && is(a, b, 'friend', 'tale-mat')) // sitting on the mat
+  return (a, b) => is(a, b, 'speech', 'friend') // the bubble's tail points at the friend's head
     || (topicId === 'surprise' && activity.phase === 'book' && activity.bookPage === 1
       && is(a, b, 'tale-leaf', 'tale-butterfly')) // hiding under the leaf
     || (topicId === 'surprise' && afterChoice(activity, 1) && is(a, b, 'tale-flower', 'tale-butterfly')) // on the flower
+}
+
+// The friend's height as a share of the screen height: 70% of the earlier size on the iPad
+// (landscape 424px → 297px of 820, portrait 354px → 248px of 1180).
+const FRIEND_HEIGHT = { landscape: 297 / 820, portrait: 248 / 1180 }
+
+// Where the picture's ground is, as a share of the screen height from the top, at the friend's place: its paws
+// must be lower than this (on the sand or earth, not on the water, the stepping stones, the wall or the slide).
+// Read from each tale picture on the iPad screens.
+const GROUND = {
+  landscape: { joy: 0.6, sad: 0.86, surprise: 0.73, anger: 0.52 },
+  portrait: { joy: 0.77, sad: 0.79, surprise: 0.73, anger: 0.77 },
+}
+
+// The scene the seeded state should show (so every row below really checks its own scene).
+function expectedState(activity) {
+  if (activity.phase === 'book') return { page: String(activity.bookPage + 1), outcome: null }
+  const chosen = afterChoice(activity, activity.branch)
+  return { page: '3', outcome: chosen ? String(activity.branch) : null }
 }
 
 async function open(page, topicId, activity) {
@@ -37,20 +55,40 @@ async function open(page, topicId, activity) {
   await page.goto(OFFLINE)
   await page.getByRole('button', { name: '산책 이어가기' }).click()
   await expect(page.locator('.tale-diorama')).toBeVisible()
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0))
 }
 
 for (const topicId of topicIds) {
-  test(`${topicId}: 친구·소품·말풍선·카드가 어느 장면에서도 서로 겹치지 않는다 (친구·소품 15% 크게)`, async ({ browser }, info) => {
-    test.setTimeout(180_000)
+  test(`${topicId}: 친구는 70% 크기로 땅 위에 서고, 친구·소품·말풍선·카드·위 막대가 어느 장면에서도 겹치지 않는다`, async ({ browser }, info) => {
+    test.setTimeout(240_000)
+    const orientation = info.project.name
     for (const [name, activity] of SCENES) {
       // A fresh context per scene: the seeded session is written only into empty storage.
       const context = await browser.newContext({ ...info.project.use })
       const page = await context.newPage()
       await open(page, topicId, activity)
-      expect(await page.locator('.tale-cast').evaluate((el) => getComputedStyle(el).scale)).toBe('1.15')
+      const diorama = page.locator('.tale-diorama')
+      const state = expectedState(activity)
+      await expect(diorama, name).toHaveAttribute('data-world', topicId)
+      await expect(diorama, name).toHaveAttribute('data-page', state.page)
+      if (state.outcome === null) await expect(diorama, name).not.toHaveAttribute('data-outcome', /.*/)
+      else await expect(diorama, name).toHaveAttribute('data-outcome', state.outcome)
+
+      const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+      const cast = await page.locator('.tale-cast').boundingBox()
+      expect(cast.height / screen.height, name).toBeCloseTo(FRIEND_HEIGHT[orientation], 2)
+
       const boxes = await taleBoxes(page)
+      const friend = boxes.items.find((item) => item.name === 'friend')
+      expect(friend.y + friend.height, `${name}: 발이 땅 위에`).toBeGreaterThan(GROUND[orientation][topicId] * screen.height)
       expect(propOverlaps(boxes, allowedOverlap(topicId, activity)), name).toEqual([])
       expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1).map((item) => item.name), name).toEqual([])
+      const bar = await page.evaluate(() => [...document.querySelectorAll('.journey-progress, .scene-tools')]
+        .map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height } }))
+      expect(boxes.items.filter((item) => bar.some((b) => boxOverlap(item, b) > 1)).map((item) => item.name), name).toEqual([])
+      const offScreen = boxes.items.filter((item) => item.x < 0 || item.y < 0
+        || item.x + item.width > screen.width || item.y + item.height > screen.height)
+      expect(offScreen.map((item) => item.name), name).toEqual([])
       const speaks = ['consequence', 'reply'].includes(activity.phase)
       expect(boxes.items.some((item) => item.name === 'speech'), name).toBe(speaks)
       await context.close()

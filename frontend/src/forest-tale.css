@@ -1,33 +1,33 @@
-/* The picture-book objects share the clearing with the selected companion. */
+/* Lesson 3 scene. The tale picture fills the whole scene (App.jsx .tale-landscape), so the friend, the props and
+   the friend's speech bubble are placed on the scene itself (.immersive-scene, the picture's box), not inside the
+   diorama: the diorama only keeps their room in the layout. The card can grow or move without lifting the
+   friend off the ground or moving a prop off its place in the picture.
+   Positions are read from each picture on an iPad (landscape 1180x820, portrait 820x1180) and given in % of the
+   scene, so on other screens they stay on the same part of the picture. The friend stands with its paws on the
+   sand or earth (never on the water or the stepping stones); each prop sits where it belongs in the picture
+   (the post office's front, the creek bank, the foot of the stone wall, in front of the slide). Nothing overlaps:
+   friend, props, speech bubble and card (e2e tale-look measures the visible part of each picture). Only these
+   overlaps are part of a scene: the bubble's tail at the friend, the butterfly hiding under the leaf (2장) and
+   sitting on the flower (꽃을 내밀어요). */
 .tale-figure {
   width: 100%;
 }
 .tale-diorama {
-  position: relative;
   width: min(100%, 620px);
   height: clamp(260px, 50vh, 540px);
-  container-type: inline-size;
   isolation: isolate;
 }
+/* The friend: 70% of its earlier size (--cast-h, a share of the scene's height), its paws where --cast-x and
+   --cast-y put them for each tale and orientation. */
 .tale-cast {
   position: absolute;
   z-index: 1;
-  left: 0;
-  bottom: 2%;
-  width: 62%;
-  height: 90%;
+  left: var(--cast-x, 8%);
+  bottom: var(--cast-y, 5%);
+  height: var(--cast-h);
+  aspect-ratio: 252 / 317; /* the friend picture's view box, so the picture fills the box */
   display: grid;
   align-items: end;
-}
-/* The friend and the props 15% larger than the diorama box: the most that still keeps clear of the card
-   in landscape and portrait (e2e tale-size checks overlap 0). `scale` leaves each prop's own transform alone. */
-.tale-cast {
-  scale: 1.15;
-  transform-origin: left bottom;
-}
-.tale-props {
-  scale: 1.15;
-  transform-origin: center bottom;
 }
 .tale-cast > .edu-portrait {
   height: 100%;
@@ -35,141 +35,89 @@
 }
 .tale-props {
   position: absolute;
-  inset: 3% 0 5% 44%;
+  inset: 0;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #563d323b);
 }
+/* Every prop box has its picture's shape (aspect-ratio), so the picture fills it; the height comes from the
+   layout below. */
 .tale-props > span {
   position: absolute;
   display: block;
-}
-.tale-props > span,
-.tale-pinwheel {
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
 }
+
+/* 기쁨: a small postbox in front of the post office, as the building's own. The letter flies by the friend
+   (1-3장), then far off toward the hills (언덕으로 날려요) or lies in front of the postbox (우체통에 넣어요). */
 .tale-plane {
   z-index: 2;
-  width: 33%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 1.48;
   background-image: url('./assets/tale-objects/plane.webp');
 }
 [data-page='1'] .tale-plane {
-  left: 12%;
-  bottom: 27%;
-  width: 29%;
+  aspect-ratio: 1.39;
   background-image: url('./assets/tale-objects/letter.webp');
 }
 [data-page='2'] .tale-plane {
-  bottom: 43%;
-  left: 15%;
+  transform: rotate(-6deg);
 }
 [data-page='3'] .tale-plane {
-  bottom: 50%;
-  left: 20%;
-  transform: rotate(-10deg);
+  transform: rotate(-12deg);
 }
-
+[data-world='joy'][data-outcome='0'] .tale-plane {
+  transform: rotate(-22deg);
+}
+[data-world='joy'][data-outcome='1'] .tale-plane {
+  transform: none;
+}
 .tale-postbox {
-  width: 39%;
-  height: 38%;
-  left: 60%;
-  bottom: 1%;
+  aspect-ratio: 0.9;
   background-image: url('./assets/tale-objects/postbox.webp');
   background-position: bottom;
 }
-.tale-windmill {
-  left: 27%;
-  bottom: 7%;
-  width: 2.3%;
-  height: 25%;
-  background-color: #987348;
-  border-radius: 4px;
-}
-.tale-pinwheel {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 16cqi;
-  height: 16cqi;
-  background-image: url('./assets/tale-objects/pinwheel.webp');
-  transform: translate(-50%, -50%) rotate(16deg);
-}
-[data-world='joy'][data-outcome='0'] .tale-plane {
-  left: 30%;
-  bottom: 36%;
-  transform: rotate(-27deg);
-}
-[data-world='joy'][data-outcome='1'] .tale-plane {
-  left: 67%;
-  bottom: 18%;
-  transform: rotate(58deg) scale(0.7);
-}
 
+/* 슬픔: the blocks and the acorn lamp in one place on the creek's sand bank: a tower (1-2장, 다시 쌓기),
+   or the same blocks fallen in a heap there (3장 to 쉬기). The mat lies beside the friend (곁에서 쉬기). */
 .tale-props > .tale-block {
-  height: 12%;
   background-size: 100% 100%;
 }
 .block-base {
-  width: 50%;
-  left: 25%;
-  bottom: 5%;
+  aspect-ratio: 2.26;
   background-image: url('./assets/tale-objects/oak-block.webp');
 }
 .block-middle {
-  width: 40%;
-  left: 30%;
-  bottom: 15.5%;
+  aspect-ratio: 1.68;
   background-image: url('./assets/tale-objects/sage-block.webp');
 }
 .block-cap {
-  width: 33%;
-  left: 33.5%;
-  bottom: 26%;
+  aspect-ratio: 1.61;
   background-image: url('./assets/tale-objects/coral-block.webp');
 }
 .tale-beacon {
-  width: 22%;
-  height: 15%;
-  bottom: 36.5%;
-  left: 39%;
+  aspect-ratio: 0.82;
   background-image: url('./assets/tale-objects/acorn-light.webp');
   background-position: bottom;
-  transform-origin: bottom center;
   filter: saturate(0.55) brightness(0.7);
 }
 [data-page='2'] .tale-beacon,
 [data-world='sad'][data-outcome='1'] .tale-beacon {
   filter: drop-shadow(0 0 7px #ffdc75);
 }
-[data-page='1'] .tale-beacon {
-  left: 12%;
-  bottom: 2%;
-  transform: rotate(-9deg);
-}
 [data-page='3']:not([data-outcome='1']) .block-middle {
-  left: 62%;
-  bottom: 2%;
-  transform: rotate(12deg);
+  transform: rotate(10deg);
 }
 [data-page='3']:not([data-outcome='1']) .block-cap {
-  left: 9%;
-  bottom: 1%;
-  transform: rotate(-15deg);
+  transform: rotate(-6deg);
 }
 [data-page='3']:not([data-outcome='1']) .tale-beacon {
-  bottom: 3%;
-  left: 49%;
   transform: rotate(-70deg);
 }
 .tale-mat {
-  bottom: 0;
-  left: -19%;
-  width: 83%;
-  height: 20%;
+  aspect-ratio: 1.59;
   background-image: url('./assets/tale-objects/mat.webp');
-  background-size: 100% 100%;
+  background-size: 100% 100% !important;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -177,172 +125,137 @@
   transform: scaleX(1);
 }
 
+/* 놀람: the flower, the big leaf and the stones at the foot of the stone wall, well apart from the friend.
+   The butterfly hides under the leaf (2장), flutters up (3장), rests on the wall (돌담에서 바라봐요) or on the
+   flower (꽃을 내밀어요). */
 .tale-leaf {
   z-index: 1;
-  left: 55%;
-  bottom: 25%;
-  width: 43%;
-  height: 29%;
+  aspect-ratio: 1.05;
   background-image: url('./assets/tale-objects/leaf.webp');
-  transform: rotate(-15deg);
+  transform: rotate(-12deg);
 }
 .tale-butterfly {
   z-index: 2;
-  width: 32%;
-  height: 18%;
-  bottom: 31%;
-  left: 61%;
+  aspect-ratio: 1.28;
   background-image: url('./assets/tale-objects/butterfly.webp');
-  transform: rotate(-13deg) scale(0.14);
+  transform: rotate(-13deg);
 }
 [data-page='1'] .tale-butterfly {
   opacity: 0;
 }
 [data-page='2'] .tale-butterfly {
-  bottom: 39%;
-  left: 61%;
-  transform: rotate(-13deg) scale(0.55);
   z-index: 0;
 }
-[data-page='3'] .tale-butterfly {
-  bottom: 59%;
-  left: 47%;
-  transform: rotate(-13deg);
+[data-world='surprise'][data-outcome='0'] .tale-butterfly {
+  transform: rotate(10deg);
 }
 .tale-flower {
-  left: 10%;
-  bottom: 0;
-  height: 29%;
-  width: 35%;
+  aspect-ratio: 0.71;
   background-image: url('./assets/tale-objects/cosmos.webp');
   background-position: bottom;
 }
 .tale-rocks {
-  width: 37%;
-  height: 16%;
-  left: 54%;
-  bottom: 0;
+  aspect-ratio: 1.48;
   background-image: url('./assets/tale-objects/rocks.webp');
   background-position: bottom;
 }
-[data-world='surprise'][data-outcome='0'] .tale-butterfly {
-  bottom: 47%;
-  left: 66%;
-  transform: rotate(12deg) scale(0.84);
-}
-[data-world='surprise'][data-outcome='1'] .tale-butterfly {
-  bottom: 27%;
-  left: 12%;
-  transform: rotate(-21deg) scale(0.86);
-}
-[data-world='surprise'][data-outcome='1'] .tale-flower {
-  height: 34%;
-}
 
-.tale-cloud-stairs {
-  bottom: 7%;
-  left: 24%;
-  width: 66%;
-  height: 33%;
-  background-image: url('./assets/tale-objects/stairs.webp');
-  background-position: bottom;
-}
+/* 화남: 구름이, as tall as the friend's middle, stands in front of the slide (it flies in on 2장) and steps
+   aside when the friend says it is their turn. 나뭇잎 차례표: both ginkgo leaves, 1 and 2, on the ground. */
 .tale-cloud-friend {
-  width: 29%;
-  height: 18%;
-  left: 73%;
-  bottom: 42%;
+  aspect-ratio: 1.37;
   background-image: url('./assets/tale-objects/cloud.webp');
 }
 [data-page='1'] .tale-cloud-friend {
   opacity: 0;
-  transform: translate(12%, -19%);
-}
-[data-page='2'] .tale-cloud-friend {
-  left: 53%;
-}
-[data-page='3'] .tale-cloud-friend {
-  left: 30%;
-  bottom: 18%;
-}
-[data-world='anger'][data-outcome] .tale-cloud-friend {
-  left: 67%;
-  bottom: 31%;
+  transform: translate(40%, -40%);
 }
 .tale-turn {
   display: grid !important;
   place-content: center;
-  width: 25%;
+  box-sizing: border-box;
   aspect-ratio: 1;
-  bottom: 1%;
-  left: 3%;
-  padding-bottom: 10%;
+  padding-bottom: 0.6em;
   color: #49381f;
   background-image: url('./assets/tale-objects/ginkgo.webp');
-  font: 400 clamp(16px, 4cqi, 30px)/1 var(--display);
+  font: 400 clamp(14px, 2.4vh, 22px) / 1 var(--display);
   transform: rotate(-8deg);
   opacity: 0;
 }
 .tale-turn.next-leaf {
-  left: 31%;
-  bottom: -3%;
   transform: rotate(7deg);
 }
-[data-world='anger'][data-outcome] .first-leaf,
-[data-world='anger'][data-outcome='1'] .next-leaf {
+[data-world='anger'][data-outcome='1'] .tale-turn {
   opacity: 1;
 }
-[data-world='anger'][data-outcome='0'] .tale-cast {
-  transform: translateX(11%);
-}
 
-/* ---- Layout with the 15% larger friend and props ----
-   The friend now reaches about 66% of the diorama's width, so every prop sits to its right (67-105%),
-   stacked up and down where they would touch, and nothing overlaps: friend, props and card
-   (e2e tale-look measures the visible part of each picture). Only these overlaps are part of a scene:
-   the pinwheel on its pole, the letter going into the postbox, the butterfly hiding under the leaf (2장)
-   and sitting on the flower, the friend sitting on the mat. Where moving was not enough, that scene's
-   props are smaller (`scale`): the pinwheel, the fallen lighthouse blocks, the turn leaves. */
-.tale-diorama[data-world] .tale-cast {
-  transform: none; /* 화남 결과 1: the friend no longer steps right, it would cover the slide steps */
+/* ---- Where everything stands, per tale (generated from px measured on the iPad pictures) ---- */
+.tale-diorama { --cast-h: 36.22%; }
+.tale-diorama[data-world='joy'] { --cast-x: 18.81%; --cast-y: 12.82%; }
+.tale-diorama[data-world='joy'] .tale-postbox { left: 46.78%; bottom: 42.68%; height: 7.8%; }
+.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 5.93%; bottom: 39.02%; height: 6.1%; }
+.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 6.78%; bottom: 45.12%; height: 5.61%; }
+.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 8.47%; bottom: 50%; height: 5.61%; }
+.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 5.08%; bottom: 64.63%; height: 3.41%; }
+.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 46.19%; bottom: 39.02%; height: 3.17%; }
+.tale-diorama[data-world='sad'] { --cast-x: 8.47%; --cast-y: 2.46%; }
+.tale-diorama[data-world='sad'] .tale-mat { left: 29.66%; bottom: 3.66%; height: 7.32%; }
+.tale-diorama[data-world='sad'] .block-base { left: 42.03%; bottom: 4.88%; height: 3.66%; }
+.tale-diorama[data-world='sad'] .block-middle { left: 42.88%; bottom: 8.17%; height: 3.41%; }
+.tale-diorama[data-world='sad'] .block-cap { left: 43.14%; bottom: 11.1%; height: 3.17%; }
+.tale-diorama[data-world='sad'] .tale-beacon { left: 43.31%; bottom: 13.9%; height: 5.61%; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 39.83%; bottom: 3.41%; height: 3.66%; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 40.51%; bottom: 7.07%; height: 3.17%; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 46.44%; bottom: 3.17%; height: 3.41%; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 51.27%; bottom: 3.66%; height: 5.61%; }
+.tale-diorama[data-world='surprise'] { --cast-x: 7.63%; --cast-y: 4.9%; }
+.tale-diorama[data-world='surprise'] .tale-flower { left: 34.32%; bottom: 26.83%; height: 12.2%; }
+.tale-diorama[data-world='surprise'] .tale-leaf { left: 41.36%; bottom: 27.07%; height: 7.56%; }
+.tale-diorama[data-world='surprise'] .tale-rocks { left: 47.46%; bottom: 26.59%; height: 4.39%; }
+.tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 42.88%; bottom: 29.51%; height: 1.95%; }
+.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 42.88%; bottom: 29.51%; height: 1.95%; }
+.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 39.83%; bottom: 42.68%; height: 5.37%; }
+.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 46.19%; bottom: 42.68%; height: 4.88%; }
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 35.08%; bottom: 34.15%; height: 4.88%; }
+.tale-diorama[data-world='anger'] { --cast-x: 7.63%; --cast-y: 4.9%; }
+.tale-diorama[data-world='anger'] .tale-cloud-friend { left: 38.14%; bottom: 34.76%; height: 13.41%; }
+.tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 35.17%; bottom: 20.73%; height: 13.41%; }
+.tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 35.59%; bottom: 25.61%; height: 6.1%; }
+.tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 41.53%; bottom: 25.61%; height: 6.1%; }
+@media (orientation: portrait) {
+  .tale-diorama { --cast-h: 21.02%; }
+  .tale-diorama[data-world='joy'] { --cast-x: 28.05%; --cast-y: 7%; }
+  .tale-diorama[data-world='joy'] .tale-postbox { left: 85.37%; bottom: 22.88%; height: 5.93%; }
+  .tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 8.54%; bottom: 16.1%; height: 3.9%; }
+  .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 9.76%; bottom: 20.34%; height: 3.56%; }
+  .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 12.2%; bottom: 24.15%; height: 3.56%; }
+  .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 3.05%; bottom: 47.03%; height: 2.2%; }
+  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 84.39%; bottom: 20.17%; height: 2.03%; }
+  .tale-diorama[data-world='sad'] { --cast-x: 15.85%; --cast-y: 6.15%; }
+  .tale-diorama[data-world='sad'] .tale-mat { left: 41.46%; bottom: 7.2%; height: 5.08%; }
+  .tale-diorama[data-world='sad'] .block-base { left: 64.15%; bottom: 7.63%; height: 2.54%; }
+  .tale-diorama[data-world='sad'] .block-middle { left: 65.37%; bottom: 9.92%; height: 2.37%; }
+  .tale-diorama[data-world='sad'] .block-cap { left: 65.73%; bottom: 11.95%; height: 2.2%; }
+  .tale-diorama[data-world='sad'] .tale-beacon { left: 65.98%; bottom: 14.07%; height: 3.9%; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 60.98%; bottom: 6.78%; height: 2.54%; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 61.95%; bottom: 9.32%; height: 2.2%; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 70.49%; bottom: 6.61%; height: 2.37%; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 77.44%; bottom: 6.78%; height: 3.9%; }
+  .tale-diorama[data-world='surprise'] { --cast-x: 14.63%; --cast-y: 7.42%; }
+  .tale-diorama[data-world='surprise'] .tale-flower { left: 57.32%; bottom: 27.12%; height: 8.47%; }
+  .tale-diorama[data-world='surprise'] .tale-leaf { left: 68.29%; bottom: 27.29%; height: 5.25%; }
+  .tale-diorama[data-world='surprise'] .tale-rocks { left: 78.05%; bottom: 26.95%; height: 3.05%; }
+  .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 70.49%; bottom: 28.98%; height: 1.36%; }
+  .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 70.49%; bottom: 28.98%; height: 1.36%; }
+  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 67.68%; bottom: 37.29%; height: 3.73%; }
+  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 87.8%; bottom: 35.59%; height: 3.39%; }
+  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 58.41%; bottom: 32.2%; height: 3.39%; }
+  .tale-diorama[data-world='anger'] { --cast-x: 60.98%; --cast-y: 7%; }
+  .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 26.22%; bottom: 16.95%; height: 8.47%; }
+  .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 7.32%; bottom: 9.75%; height: 8.47%; }
+  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 31.1%; bottom: 9.75%; height: 4.24%; }
+  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 39.63%; bottom: 9.75%; height: 4.24%; }
 }
-/* 기쁨: pinwheel and postbox on the ground, the letter flies above them. */
-.tale-diorama[data-world='joy'] .tale-postbox { left: 63%; }
-.tale-diorama[data-world='joy'] .tale-windmill { left: 52%; }
-.tale-diorama[data-world='joy'] .tale-pinwheel { width: 10cqi; height: 10cqi; }
-.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 45%; bottom: 54%; }
-.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 46%; bottom: 60%; }
-.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 51%; bottom: 63%; }
-.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 61%; bottom: 64%; }
-.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 70%; bottom: 18%; } /* into the postbox */
-/* 슬픔: the lighthouse right of the friend. 1장: the lamp is already on top, still unlit (2장 lights it).
-   Fallen (3장, 상황, 행동, 쉬기 결과): the pieces lie in two rows, a little smaller. */
-.tale-diorama[data-world='sad'] .block-base { left: 45%; }
-.tale-diorama[data-world='sad'] .block-middle { left: 50%; }
-.tale-diorama[data-world='sad'] .block-cap { left: 54%; }
-.tale-diorama[data-world='sad'] .tale-beacon { left: 59%; bottom: 36.5%; transform: none; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) :is(.tale-block, .tale-beacon) { scale: 0.75; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 36%; bottom: 6.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 38%; bottom: -4.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 70%; bottom: -4.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 88.5%; bottom: 14.5%; transform: rotate(-70deg); }
-/* 놀람: flower and stones on the ground, the leaf above them, the butterfly higher still. */
-.tale-diorama[data-world='surprise'] .tale-flower { left: 40%; }
-.tale-diorama[data-world='surprise'] .tale-rocks { left: 70%; }
-.tale-diorama[data-world='surprise'] .tale-leaf { left: 60%; bottom: 34%; }
-.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 66%; bottom: 48%; }
-.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { bottom: 69%; }
-.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 66%; bottom: 68%; }
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 42%; bottom: 27%; } /* on the flower */
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-leaf { left: 63%; bottom: 51%; }
-/* 화남: the cloud steps a little higher on the right, 구름이 above them, the turn leaves smaller below. */
-.tale-diorama[data-world='anger'] .tale-cloud-stairs { left: 41%; bottom: 15%; }
-.tale-diorama[data-world='anger'][data-page='2'] .tale-cloud-friend { left: 56%; bottom: 54%; }
-.tale-diorama[data-world='anger'][data-page='3'] .tale-cloud-friend { left: 60%; bottom: 47%; }
-.tale-diorama[data-world='anger'][data-outcome] .tale-cloud-friend { left: 72%; bottom: 53%; }
-.tale-diorama[data-world='anger'] .tale-turn { scale: 0.64; }
-.tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 40%; bottom: -6%; }
-.tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 60%; bottom: -7%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .tale-plane,
@@ -352,25 +265,13 @@
   .tale-beacon,
   .tale-mat,
   .tale-flower,
-  .tale-cloud-friend,
-  .tale-cast {
+  .tale-cloud-friend {
     transition:
       left 0.72s ease-in-out,
       bottom 0.72s ease-in-out,
+      height 0.65s,
       transform 0.72s ease-in-out,
-      opacity 0.45s,
-      height 0.65s;
-  }
-  [data-world='joy'][data-outcome='0'] .tale-pinwheel {
-    animation: tale-breeze 1.2s ease-out both;
-  }
-  [data-paused='true'] * {
-    animation-play-state: paused !important;
-  }
-  @keyframes tale-breeze {
-    to {
-      transform: translate(-50%, -50%) rotate(156deg);
-    }
+      opacity 0.45s;
   }
 }
 @media (max-aspect-ratio: 1/1), (max-width: 650px) {
@@ -453,22 +354,22 @@
   gap: 20px;
 }
 
-/* What the friend says: a speech bubble right above the friend's head. Its centre lines up with the centre of
-   the friend's head (35.6% of the diorama width for every friend, both orientations), and its tail points
-   straight down from the middle of its lower edge. Prompt size, roomy padding; at most 71% of the row wide so
-   it stays inside the column and a tale line fits in two lines. It is in normal flow above the diorama, so it
-   never covers the card or the props (e2e tale-look measures it). */
-.tale-speech-row {
-  width: min(100%, 620px);
-  display: block;
-}
+
+/* What the friend says: a speech bubble right above the friend's head, inside the friend's box, so it goes
+   where the friend goes. Its centre is the centre of the head (the middle of the friend picture), its tail
+   points straight down from the middle of its lower edge to the top of the head (6.6% below the box's top).
+   Prompt size, roomy padding, at most 380px wide so a tale line fits in two lines. Each tale's layout keeps it
+   clear of the card and the props (e2e tale-look measures it). */
 .tale-speech {
-  position: relative;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(93.4% + 22px);
+  translate: -50% 0;
   box-sizing: border-box;
   width: max-content;
-  max-width: 71%;
-  margin: 0 0 20px 35.6%;
-  translate: -50% 0;
+  max-width: min(380px, 92vw);
+  margin: 0;
   padding: 16px 24px;
   border: 2px solid var(--forest-card-edge);
   border-radius: var(--forest-card-radius);
@@ -500,12 +401,4 @@
   bottom: -14px;
   border-width: 15px 11px 0;
   border-top-color: var(--forest-card);
-}
-@media (max-aspect-ratio: 1/1), (max-width: 650px) {
-  .tale-speech-row {
-    width: min(100%, 480px);
-  }
-  .tale-speech {
-    margin-bottom: 18px;
-  }
 }
