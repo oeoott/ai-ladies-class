@@ -753,3 +753,7 @@
   flex: none;
   accent-color: var(--forest-action);
 }
+.forest-practice-level button[aria-pressed="true"] {
+  background: #e1eddf;
+  border-color: #355f4b;
+}

@@ -18,7 +18,7 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, speech }) {
         detail: guardian.token && guardian.profileName ? guardian.profileName : undefined },
       { icon: 'letter', name: '학습 리포트', open: 'report' },
       { icon: 'sticker', name: '스티커판', open: 'records' },
-      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest' },
+      { icon: 'book', name: '준비 놀이와 난이도', open: 'retest' },
     ]],
     ['꾸미기', [
       { icon: 'paw', name: '숲 친구', open: 'friends' },
@@ -227,7 +227,7 @@ const titles = {
   report: '학습 리포트',
   records: '스티커판',
   rest: '잠깐 쉬어 가요',
-  retest: '학습 진단을 다시 할까요?',
+  retest: '준비 놀이와 난이도',
   login: '보호자 로그인',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
@@ -250,6 +250,9 @@ function PanelDialog({
   onFriend,
   onStartPlacement,
   onRetest,
+  practiceLevel,
+  canAdjustPractice,
+  onPracticeLevel,
   onUnlock,
   records = [],
   onOpen,
@@ -410,11 +413,17 @@ function PanelDialog({
       {mode === 'retest' && (
         <>
           <p className="forest-panel-note">
-            그림을 보고 감정 단어를 골라요. 놀이가 끝나면 다음 학습의 단어 난이도가 달라질 수
-            있어요.
+            짧은 안내를 듣거나 보고 그림 두 장 중 하나를 고르는 놀이예요. 처음에는 아이와 함께 해 보세요.
           </p>
-          <button className="forest-panel-primary" type="button" onClick={onRetest}>
-            학습 진단 시작 <Icon name="next" size={18} />
+          <p className="forest-panel-note">기본은 마음 낱말 두 개를, 확장은 비슷한 낱말도 함께 살펴봐요.</p>
+          {canAdjustPractice ? (
+            <div className="forest-portrait-choices forest-practice-level" role="group" aria-label="학습 난이도">
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'basic'} onClick={() => onPracticeLevel('basic')}>기본</button>
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'expand'} onClick={() => onPracticeLevel('expand')}>확장</button>
+            </div>
+          ) : <p className="forest-panel-note">산책을 마친 뒤 난이도를 바꿀 수 있어요.</p>}
+          <button className="forest-panel-primary" type="button" onClick={onRetest} disabled={!canAdjustPractice}>
+            준비 놀이 다시 하기 <Icon name="next" size={18} />
           </button>
           <button className="forest-panel-link" type="button" onClick={() => onOpen('guardian')}>
             설정으로 돌아가기
