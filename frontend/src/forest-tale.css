@@ -22,8 +22,9 @@
   display: grid;
   align-items: end;
 }
-/* The friend and the props 15% larger than the diorama box: the most that still keeps clear of the card
-   in landscape and portrait (e2e tale-size checks overlap 0). `scale` leaves each prop's own transform alone. */
+/* The friend and the props 15% larger than the diorama box (the friend ends up about 71% × 103%, the size the
+   front-end layout also aims for with a 70% × 100% box): the most that still keeps clear of the card in landscape
+   and portrait (e2e tale-look checks overlap 0). `scale` leaves each prop's own transform alone. */
 .tale-cast {
   scale: 1.15;
   transform-origin: left bottom;
@@ -336,7 +337,9 @@
 .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 66%; bottom: 48%; }
 .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { bottom: 69%; }
 .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 66%; bottom: 68%; }
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 42%; bottom: 27%; } /* on the flower */
+/* The flower the friend holds out sits 3% further right so it clears the friend in the equal-column layout. */
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-flower { left: 43%; }
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 45%; bottom: 27%; } /* on the flower */
 .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-leaf { left: 63%; bottom: 51%; }
 /* 화남: the cloud steps a little higher on the right, 구름이 above them, the turn leaves smaller below. */
 .tale-diorama[data-world='anger'] .tale-cloud-stairs { left: 41%; bottom: 15%; }

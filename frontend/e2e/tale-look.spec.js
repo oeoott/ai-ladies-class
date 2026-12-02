@@ -11,6 +11,7 @@ const SCENES = [
   ['상황', { phase: 'situation' }], ['행동 고르기', { phase: 'act' }],
   ...[0, 1].flatMap((branch) => [
     [`결과 ${branch + 1}`, { phase: 'consequence', branch }],
+    [`친구의 말 ${branch + 1}`, { phase: 'consequence-line', branch }],
     [`질문 ${branch + 1}`, { phase: 'question', branch }],
     [`친구 답 ${branch + 1}`, { phase: 'reply', branch, choice: 0 }],
     [`조금 더 ${branch + 1}`, { phase: 'extra', branch, choice: 0 }],
@@ -48,10 +49,11 @@ for (const topicId of topicIds) {
       const page = await context.newPage()
       await open(page, topicId, activity)
       expect(await page.locator('.tale-cast').evaluate((el) => getComputedStyle(el).scale)).toBe('1.15')
+      expect(await page.locator('.tale-props').evaluate((el) => getComputedStyle(el).scale)).toBe('1.15')
       const boxes = await taleBoxes(page)
       expect(propOverlaps(boxes, allowedOverlap(topicId, activity)), name).toEqual([])
       expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1).map((item) => item.name), name).toEqual([])
-      const speaks = ['consequence', 'reply'].includes(activity.phase)
+      const speaks = ['consequence-line', 'reply'].includes(activity.phase)
       expect(boxes.items.some((item) => item.name === 'speech'), name).toBe(speaks)
       await context.close()
     }
@@ -110,6 +112,8 @@ test.describe('감정 몸 움직임', () => {
     expect(await body.evaluate((el) => getComputedStyle(el).animationName)).toBe('edu-emote-joy')
     // The nod gesture of this scene waits until the movement is done.
     expect(await page.locator('.tale-cast .edu-character-head').evaluate((el) => getComputedStyle(el).animationDelay)).toBe('0.8s')
+
+    await page.getByRole('button', { name: '친구의 말 듣기' }).click()
 
     await page.getByRole('button', { name: '친구와 대화하기' }).click()
     await expect(body).toHaveAttribute('data-emote', 'joy')
