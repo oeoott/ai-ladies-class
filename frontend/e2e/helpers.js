@@ -303,7 +303,7 @@ export async function taleBoxes(page) {
     const f = head.getBoundingClientRect()
     items.push({ name: 'friend', x: f.left + box[0] * f.width, y: f.top + box[1] * f.height,
       width: (box[2] - box[0]) * f.width, height: (box[3] - box[1]) * f.height })
-    for (const el of document.querySelectorAll('.tale-props > span, .tale-props .tale-pinwheel')) {
+    for (const el of document.querySelectorAll('.tale-props > span')) {
       const cs = getComputedStyle(el)
       if (cs.display === 'none' || Number(cs.opacity) === 0 || el.offsetWidth === 0) continue
       items.push({ name: [...el.classList].filter((c) => c !== 'tale-turn').join(' '), ...(await drawn(el)) })

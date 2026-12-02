@@ -1,5 +1,6 @@
 // Lesson 3 look, in every scene of every tale, landscape and portrait (server off):
-// - the friend is 70% of its earlier size and stands with its paws on the picture's ground (sand or earth);
+// - the friend is 80% of its first size and stands with its paws on the picture's ground (sand or earth);
+// - every prop the story is about is at least as big as the friend's head, the turn leaves' numbers are readable;
 // - nothing covers anything else: friend, props, speech bubble, card and the top bar (only the overlaps a scene
 //   is about are allowed), and everything stays on the screen;
 // - the friend's one-time feeling movement follows the face (none with reduced motion).
@@ -30,9 +31,32 @@ function allowedOverlap(topicId, activity) {
     || (topicId === 'surprise' && afterChoice(activity, 1) && is(a, b, 'tale-flower', 'tale-butterfly')) // on the flower
 }
 
-// The friend's height as a share of the screen height: 70% of the earlier size on the iPad
-// (landscape 424px → 297px of 820, portrait 354px → 248px of 1180).
-const FRIEND_HEIGHT = { landscape: 297 / 820, portrait: 248 / 1180 }
+// The friend's height as a share of the screen height: 80% of the first size on the iPad
+// (landscape 424px → 339px of 820, portrait 354px → 283px of 1180).
+const FRIEND_HEIGHT = { landscape: 339 / 820, portrait: 283 / 1180 }
+
+// The friend's head (its mane, chin to top) is about 42% of the friend picture's height.
+const HEAD = 0.42
+// A prop is big enough when its longer side (visible part) is at least the head's height. The blocks and the
+// acorn lamp count together as the lighthouse tower or heap. Left out: the stones (scenery, not in the story),
+// the letter flown far off to the hills (small: far away) and the butterfly hiding under the leaf (2장, a dot).
+function propSizes(topicId, activity, items) {
+  const props = items.filter((item) => item.name !== 'friend' && item.name !== 'speech' && item.width > 0)
+  const skip = (item) => item.name === 'tale-rocks'
+    || (topicId === 'joy' && afterChoice(activity, 0) && item.name === 'tale-plane')
+    || (topicId === 'surprise' && activity.phase === 'book' && activity.bookPage === 1 && item.name === 'tale-butterfly')
+  const tower = props.filter((item) => item.name.startsWith('tale-block') || item.name === 'tale-beacon')
+  const sizes = props.filter((item) => !skip(item) && !tower.includes(item))
+    .map((item) => [item.name, Math.max(item.width, item.height)])
+  if (tower.length) {
+    const x0 = Math.min(...tower.map((t) => t.x)), x1 = Math.max(...tower.map((t) => t.x + t.width))
+    const y0 = Math.min(...tower.map((t) => t.y)), y1 = Math.max(...tower.map((t) => t.y + t.height))
+    sizes.push(['블록 탑', Math.max(x1 - x0, y1 - y0)])
+    const lamp = tower.find((t) => t.name === 'tale-beacon')
+    sizes.push(['도토리 등불', Math.max(lamp.width, lamp.height)])
+  }
+  return sizes
+}
 
 // Where the picture's ground is, as a share of the screen height from the top, at the friend's place: its paws
 // must be lower than this (on the sand or earth, not on the water, the stepping stones, the wall or the slide).
@@ -59,7 +83,7 @@ async function open(page, topicId, activity) {
 }
 
 for (const topicId of topicIds) {
-  test(`${topicId}: 친구는 70% 크기로 땅 위에 서고, 친구·소품·말풍선·카드·위 막대가 어느 장면에서도 겹치지 않는다`, async ({ browser }, info) => {
+  test(`${topicId}: 친구는 80% 크기로 땅 위에 서고, 소품은 머리보다 크며, 친구·소품·말풍선·카드·위 막대가 어느 장면에서도 겹치지 않는다`, async ({ browser }, info) => {
     test.setTimeout(240_000)
     const orientation = info.project.name
     for (const [name, activity] of SCENES) {
@@ -81,6 +105,15 @@ for (const topicId of topicIds) {
       const boxes = await taleBoxes(page)
       const friend = boxes.items.find((item) => item.name === 'friend')
       expect(friend.y + friend.height, `${name}: 발이 땅 위에`).toBeGreaterThan(GROUND[orientation][topicId] * screen.height)
+      const head = HEAD * cast.height
+      const small = propSizes(topicId, activity, boxes.items).filter(([, size]) => size < head)
+      expect(small.map(([prop, size]) => `${prop} ${Math.round(size)}px < 머리 ${Math.round(head)}px`), name).toEqual([])
+      if (topicId === 'anger' && afterChoice(activity, 1)) {
+        const leaves = page.locator('.tale-turn')
+        await expect(leaves).toHaveText(['1', '2'])
+        for (const size of await leaves.evaluateAll((all) => all.map((el) => parseFloat(getComputedStyle(el).fontSize))))
+          expect(size, `${name}: 은행잎 숫자 크기`).toBeGreaterThanOrEqual(24)
+      }
       expect(propOverlaps(boxes, allowedOverlap(topicId, activity)), name).toEqual([])
       expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1).map((item) => item.name), name).toEqual([])
       const bar = await page.evaluate(() => [...document.querySelectorAll('.journey-progress, .scene-tools')]
