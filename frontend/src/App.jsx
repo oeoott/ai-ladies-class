@@ -17,6 +17,8 @@ import {
   learnerFor,
   linkedDevice,
   loadGuardian,
+  needsConsent,
+  readConsent,
   needsLink,
   saveGuardian,
   signOutDevice,
@@ -485,6 +487,34 @@ function App() {
     setGuardian((g) => signedIn(g, account))
     setPanel(next)
     settleChild()
+    askConsentIfNeeded(next)
+  }
+  // Consent (PRIVACY_CONSENT_REQUIRED): read from GET /auth/consent after sign-in and whenever the guardian
+  // menu opens, so a new document version asks again. Only the guardian sees the screen, never the child.
+  const checkConsent = useCallback(async () => {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token) return null
+    const result = await api.consent(g.token)
+    if (guardianRef.current.token !== g.token) return null
+    if (result.status === 401) {
+      setGuardian(expired)
+      return null
+    }
+    const consent = readConsent(result.data)
+    if (consent) setGuardian((current) => ({ ...current, consent }))
+    return consent
+  }, [setGuardian])
+  function askConsentIfNeeded(shown) {
+    checkConsent().then(() => {
+      if (needsConsent(guardianRef.current) && panelRef.current === shown) setPanel('consent')
+    })
+  }
+  function consented(status) {
+    setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
+    setPanel('guardian')
+    // Now the child profile can be made (or this device linked to it).
+    settleChild()
+    linkThisDevice()
   }
 
   return (
@@ -585,7 +615,11 @@ function App() {
           patch({ cardPortrait })
           setPanel(entry.current === 'onboarding' ? 'chooseFriend' : 'guardian')
         }}
-        onUnlock={() => setPanel(entry.current === 'onboarding' ? 'portrait' : 'guardian')}
+        onUnlock={() => {
+          if (entry.current === 'onboarding') return setPanel('portrait')
+          setPanel('guardian')
+          askConsentIfNeeded('guardian')
+        }}
         onChooseFirstFriend={chooseFirstFriend}
         onStartPlacement={startPlacement}
         onClose={closePanel}
@@ -609,6 +643,7 @@ function App() {
         }}
         pendingAccount={pendingAccount.current}
         onVerified={(account) => signInWith(account, 'guardian')}
+        onConsented={consented}
         onEnsureChild={settleChild}
         onSignOut={signOut}
         onExpired={onExpired}

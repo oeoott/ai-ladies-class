@@ -4,6 +4,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
+import { needsConsent } from './guardian.js'
 import {
   PERIODS, barWidth, emotionRows, hasRecords, monthCalendar, monthChart, monthKey, monthTotals, periodFor, practiceEmotion,
   stickerDots, storyLine, walkLine,
@@ -321,6 +322,65 @@ export function GuardianVerifyEmail({ account, onSignedIn, onOpen }) {
   )
 }
 
+// --- 보호자 개인정보 동의 (PRIVACY_CONSENT_REQUIRED) ---
+// The items come from GET /auth/consent: the server has one consent (one document version), so one required
+// item. The server sends no document text yet, so 자세히 보기 shows the version only.
+export function GuardianConsent({ guardian, onAccepted, onExpired }) {
+  const [agreed, setAgreed] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [version, setVersion] = useState(guardian.consent?.version || '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const id = useId()
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+
+  async function accept() {
+    if (busy || !agreed) return
+    setBusy(true)
+    const result = await api.acceptConsent(guardian.token, version)
+    if (!alive.current) return
+    setBusy(false)
+    if (result.data?.accepted) return onAccepted(result.data)
+    if (result.status === 401) return onExpired()
+    if (result.status === 409) {
+      // The document changed while this screen was open: show the new one and ask again.
+      const latest = await api.consent(guardian.token)
+      if (!alive.current) return
+      if (latest.data?.version) setVersion(latest.data.version)
+      setAgreed(false)
+      return setError('동의 문서가 바뀌었어요. 바뀐 내용을 확인하고 다시 동의해 주세요.')
+    }
+    setError(problem(result))
+  }
+
+  return (
+    <>
+      <p className="forest-panel-note">아이의 학습 기록을 저장하려면 보호자 동의가 필요해요.</p>
+      <div className="forest-consent-item">
+        <label className="forest-consent-check" htmlFor={id + '-general'}>
+          <input id={id + '-general'} type="checkbox" checked={agreed} required
+            onChange={(event) => { setAgreed(event.target.checked); setError('') }} />
+          <span><strong>[필수]</strong> 개인정보 수집·이용 동의</span>
+        </label>
+        <button type="button" className="forest-panel-link forest-consent-more" aria-expanded={open}
+          aria-controls={id + '-detail'} onClick={() => setOpen(!open)}>
+          자세히 보기
+        </button>
+        {open && (
+          <div className="forest-consent-detail" id={id + '-detail'}>
+            <p>동의 문서 버전 {version}</p>
+          </div>
+        )}
+      </div>
+      {error && <p className="forest-field-error" role="alert">{error}</p>}
+      <button type="button" className="forest-panel-primary forest-consent-start" disabled={!agreed || busy} onClick={accept}>
+        {busy ? '저장하고 있어요' : '동의하고 시작'} <Icon name="next" size={18} />
+      </button>
+    </>
+  )
+}
+
 // --- 보호자 계정 (로그인 후): 이메일, 아이 별명, 로그아웃, 계정과 기록 삭제 ---
 export function GuardianAccountInfo({ guardian, linkNote, onSignOut, onOpen }) {
   return (
@@ -448,6 +508,16 @@ export function GuardianDashboard({ guardian, onOpen, onExpired, onEnsureChild, 
         <p className="forest-panel-note">로그인하면 볼 수 있어요.</p>
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>
           로그인하기 <Icon name="next" size={18} />
+        </button>
+      </>
+    )
+  }
+  if (!guardian.profileId && needsConsent(guardian)) {
+    return (
+      <>
+        <p className="forest-panel-note">개인정보 동의를 마치면 볼 수 있어요.</p>
+        <button type="button" className="forest-panel-primary" onClick={() => onOpen('consent')}>
+          동의하러 가기 <Icon name="next" size={18} />
         </button>
       </>
     )

@@ -471,6 +471,51 @@
   margin: 4px 0 0;
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+/* 보호자 개인정보 동의: one item card (checkbox, 자세히 보기), then 동의하고 시작. */
+.forest-panel .forest-consent-item {
+  margin: 0 0 16px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #fff;
+}
+.forest-panel .forest-consent-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.forest-panel .forest-consent-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--panel-green);
+}
+.forest-panel .forest-consent-more {
+  width: auto;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.forest-panel .forest-consent-detail {
+  margin: 0 8px 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f0f6eb;
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+.forest-panel .forest-consent-detail p {
+  margin: 0;
+}
+.forest-panel .forest-consent-start:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
 .forest-panel .forest-code-note {
   margin: 0;
 }

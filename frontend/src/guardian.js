@@ -4,8 +4,18 @@ export const GUARDIAN_KEY = 'maeum-forest.guardian.v1'
 export const DEVICE_KEY = 'maeum-forest.child-id.v1'
 
 export function emptyGuardian() {
-  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null }
+  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null, consent: null }
 }
+
+// GET /auth/consent as kept here: { required, accepted, version }. required is the server's
+// PRIVACY_CONSENT_REQUIRED; only then the consent screens are shown.
+export function readConsent(value) {
+  if (!value || typeof value !== 'object' || typeof value.version !== 'string') return null
+  return { required: value.required === true, accepted: value.accepted === true, version: value.version }
+}
+
+// Signed in on a server that requires consent, and not agreed (or the document changed since).
+export const needsConsent = (guardian) => Boolean(guardian.token && guardian.consent?.required && !guardian.consent.accepted)
 
 const text = (value) => (typeof value === 'string' && value ? value : null)
 
@@ -19,6 +29,7 @@ export function readGuardian(raw) {
       profileId: text(saved.profileId),
       profileName: text(saved.profileName) || '',
       linkedDevice: text(saved.linkedDevice),
+      consent: readConsent(saved.consent),
     }
   } catch {
     return emptyGuardian()

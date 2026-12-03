@@ -112,6 +112,7 @@ def test_initial_consent_status(env):
         "version": consent.CURRENT_VERSION,
         "accepted": False,
         "accepted_at": None,
+        "required": False,
     }
 
 
@@ -366,3 +367,22 @@ def test_account_deletion_removes_consent(env):
     )
 
     assert response.json()["accepted"] is False
+
+
+def test_consent_status_says_whether_this_server_requires_it(env, monkeypatch):
+    client, db = env
+    headers = signup(client)
+
+    # PRIVACY_CONSENT_REQUIRED 기본값(꺼짐)
+    status = client.get("/auth/consent", headers=headers).json()
+    assert status == {"version": consent.CURRENT_VERSION, "accepted": False, "accepted_at": None, "required": False}
+
+    monkeypatch.setattr(
+        config,
+        "settings",
+        config.Settings(jwt_secret=SECRET, privacy_consent_required=True),
+    )
+    assert client.get("/auth/consent", headers=headers).json()["required"] is True
+    accepted = agree(client, headers).json()
+    assert accepted["accepted"] is True
+    assert accepted["required"] is True

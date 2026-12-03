@@ -126,6 +126,9 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 인증 전 로그인은 403. 인증은 이메일·비밀번호·6자리 코드로 하고, 토큰은 그다음 로그인에서 받는다.
     verifyEmail: (email, password, token) => call('POST', '/auth/verify-email', { body: { email, password, token } }),
     resendVerification: (email, password) => call('POST', '/auth/resend-verification', { body: { email, password } }),
+    // 보호자 개인정보 동의: { version, accepted, acceptedAt, required }
+    consent: (token) => call('GET', '/auth/consent', { token }),
+    acceptConsent: (token, version) => call('POST', '/auth/consent', { body: { version, accepted: true }, token }),
     // 비밀번호 재설정: 메일로 코드를 받고(서버에 메일 설정이 없으면 503), 코드와 새 비밀번호를 보낸다(틀리면 400).
     forgotPassword: (email) => call('POST', '/auth/forgot-password', { body: { email } }),
     resetPassword: (email, token, newPassword) => (

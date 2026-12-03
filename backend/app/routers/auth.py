@@ -569,6 +569,14 @@ def reset_password(
 
 # ---------- 보호자 동의 관리 ----------
 
+def _consent_out(status: dict) -> GuardianConsentOut:
+    """동의 상태와 함께, 이 서버가 동의를 요구하는지(PRIVACY_CONSENT_REQUIRED)."""
+
+    return GuardianConsentOut(
+        **status,
+        required=config.settings.privacy_consent_required,
+    )
+
 @router.get(
     "/consent",
     response_model=GuardianConsentOut,
@@ -578,8 +586,8 @@ def get_consent(
 ):
     """현재 보호자의 개인정보 수집 및 이용 동의 상태."""
 
-    return GuardianConsentOut(
-        **consent.get_status(guardian)
+    return _consent_out(
+        consent.get_status(guardian)
     )
 
 
@@ -623,8 +631,8 @@ def create_consent(
             "다시 시도해 주세요.",
         )
 
-    return GuardianConsentOut(
-        **result
+    return _consent_out(
+        result
     )
 
 
@@ -661,8 +669,8 @@ def withdraw_guardian_consent(
             "다시 시도해 주세요.",
         )
 
-    return GuardianConsentOut(
-        **status
+    return _consent_out(
+        status
     )
 
 

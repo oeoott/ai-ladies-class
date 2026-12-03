@@ -5,7 +5,8 @@ import {
   emotionRows, hasRecords, monthCalendar, periodFor, practiceEmotion, stickerDots, storyLine, walkLine, weekWalks,
 } from '../src/dashboard.js'
 import {
-  childNickname, choseProfile, createLinkGate, emptyGuardian, expired, learnerFor, linkedDevice, needsLink, newDeviceId, readGuardian, signedIn,
+  childNickname, choseProfile, createLinkGate, emptyGuardian, expired, learnerFor, linkedDevice, needsConsent, needsLink, newDeviceId,
+  readGuardian, signedIn,
 } from '../src/guardian.js'
 
 const DEVICE = 'device-3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b'
@@ -36,7 +37,10 @@ test('after linking, learning requests always use the profile id and token', () 
 test('guardian storage keeps only expected fields', () => {
   assert.deepEqual(readGuardian('not json'), emptyGuardian())
   assert.deepEqual(readGuardian(JSON.stringify({ token: 't', email: 'p@example.com', profileId: 5, extra: 'x' })),
-    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null })
+    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null, consent: null })
+  assert.deepEqual(readGuardian(JSON.stringify({ consent: { required: true, accepted: 'yes', version: 'draft-v1', extra: 1 } })).consent,
+    { required: true, accepted: false, version: 'draft-v1' })
+  assert.equal(readGuardian(JSON.stringify({ consent: { required: true } })).consent, null) // no version
   assert.match(newDeviceId(), /^device-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 })
 
@@ -296,4 +300,13 @@ test('month chart: viewed month on the right, highest value at the top', async (
   assert.equal(chart.points[0].y, 80) // 0번은 맨 아래
   assert.deepEqual(chart.points.map((p) => p.current), [false, false, false, false, false, true])
   assert.ok(monthChart(months.map((m) => ({ ...m, walks: 0 }))).points.every((p) => Number.isFinite(p.y))) // 모두 0이어도 그림
+})
+
+test('consent screens only on a server that requires consent, until the current document is agreed', () => {
+  const g = signedIn(emptyGuardian(), { token: 't1', email: 'p@example.com' })
+  assert.equal(needsConsent(g), false) // not checked yet
+  assert.equal(needsConsent({ ...g, consent: { required: false, accepted: false, version: 'draft-v1' } }), false) // setting off
+  assert.equal(needsConsent({ ...g, consent: { required: true, accepted: false, version: 'draft-v2' } }), true)
+  assert.equal(needsConsent({ ...g, consent: { required: true, accepted: true, version: 'draft-v2' } }), false)
+  assert.equal(needsConsent({ ...emptyGuardian(), consent: { required: true, accepted: false, version: 'v' } }), false) // signed out
 })

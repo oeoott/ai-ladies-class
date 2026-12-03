@@ -274,6 +274,9 @@ class GuardianConsentOut(BaseModel):
 
     accepted_at: str | None = None
 
+    # PRIVACY_CONSENT_REQUIRED 값. true면 동의 전에는 아이 프로필·학습 기록을 저장하지 않는다.
+    required: bool = False
+
 
 
 class GuardianConsentWithdrawIn(BaseModel):

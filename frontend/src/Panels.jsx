@@ -7,7 +7,7 @@ import { PawPrint, Sprout } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
-  GuardianAccountInfo, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
+  GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
   PeriodToggle,
 } from './GuardianAccount.jsx'
 import { weekWalks } from './dashboard.js'
@@ -246,6 +246,7 @@ const titles = {
   login: '보호자 로그인',
   forgotPassword: '비밀번호 재설정',
   verifyEmail: '이메일 인증',
+  consent: '개인정보 수집·이용 동의',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
@@ -283,6 +284,7 @@ function PanelDialog({
   onVerify,
   pendingAccount,
   onVerified,
+  onConsented,
   onEnsureChild,
   onSignOut,
   onExpired,
@@ -428,6 +430,7 @@ function PanelDialog({
         <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
+      {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}
       {mode === 'verifyEmail' && <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />}
       {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
