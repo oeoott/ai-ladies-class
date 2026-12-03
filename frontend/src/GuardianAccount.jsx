@@ -478,7 +478,7 @@ export function PeriodToggle({ kind, onChange }) {
 }
 
 // Panels.jsx renders this with key={kind}, so switching 주간/월간 starts again from this week/month.
-export function GuardianDashboard({ guardian, onOpen, onExpired, onEnsureChild, kind = 'week' }) {
+export function GuardianDashboard({ guardian, onOpen, onExpired, onEnsureChild, media = null, kind = 'week' }) {
   const [offset, setOffset] = useState(0)
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState({ loading: true, report: null })
@@ -553,6 +553,10 @@ export function GuardianDashboard({ guardian, onOpen, onExpired, onEnsureChild, 
       )}
       {r && !hasRecords(r) && <p className="forest-panel-note">이 기간에는 기록이 없어요.</p>}
       {r && hasRecords(r) && <DashboardParts period={period} report={r} months={state.months} />}
+      {/* Consent required and the camera or microphone off for this child: their records are not saved. */}
+      {guardian.consent?.required && media && !(media.cameraEligible && media.microphoneEligible) && (
+        <p className="dashboard-detail dashboard-media">카메라·마이크 동의가 꺼져 있어 일부 기록이 저장되지 않아요.</p>
+      )}
     </div>
   )
 }

@@ -11,6 +11,8 @@ import {
   PeriodToggle,
 } from './GuardianAccount.jsx'
 import { weekWalks } from './dashboard.js'
+import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
+import { mediaSummary } from './mediaAccess.js'
 import { topics } from './session.js'
 import './panels.css'
 
@@ -23,7 +25,7 @@ const counted = (n, text) => (n ? text : NOTHING_YET)
 // Guardian settings: groups with a heading and a two-column tile grid; every tile has one small line under its
 // name ('아직 없어요' when there is nothing yet). Without a server address the dashboard and account tiles are
 // left out (and the account group with them).
-function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend }) {
+function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }) {
   const week = weekWalks(records)
   const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
@@ -40,6 +42,9 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
     ['계정', [
       accountEnabled && { icon: 'guardian', name: '보호자 계정', open: guardian.token ? 'guardianAccount' : 'login',
         detail: guardian.token ? guardian.email : '로그인 안 함' },
+      // Only on a server that requires consent (GET /auth/consent required).
+      accountEnabled && guardian.token && guardian.consent?.required && { icon: 'lock', name: '개인정보·권한', open: 'privacy',
+        detail: mediaSummary(media) || NOTHING_YET },
     ]],
   ]
   return (
@@ -247,6 +252,9 @@ const titles = {
   forgotPassword: '비밀번호 재설정',
   verifyEmail: '이메일 인증',
   consent: '개인정보 수집·이용 동의',
+  privacy: '개인정보·권한',
+  consentHistory: '동의 기록',
+  withdraw: '개인정보 동의 철회',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
@@ -285,6 +293,9 @@ function PanelDialog({
   pendingAccount,
   onVerified,
   onConsented,
+  media,
+  onReloadMedia,
+  onWithdrawn,
   onEnsureChild,
   onSignOut,
   onExpired,
@@ -425,7 +436,13 @@ function PanelDialog({
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
-      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend }} />}
+      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }} />}
+      {mode === 'privacy' && (
+        <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia}
+          onOpen={onOpen} onExpired={onExpired} />
+      )}
+      {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
+      {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
         <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
@@ -435,7 +452,7 @@ function PanelDialog({
       {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
       {mode === 'deleteAccount' && <GuardianDeleteAccount {...{ guardian, onOpen, onDeleted, onExpired }} />}
-      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild }} kind={dashboardKind} />}
+      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild, media }} kind={dashboardKind} />}
       {(mode === 'account' || mode === 'signup') && (
         <Account
           key={mode}

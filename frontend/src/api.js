@@ -129,6 +129,17 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 보호자 개인정보 동의: { version, accepted, acceptedAt, required }
     consent: (token) => call('GET', '/auth/consent', { token }),
     acceptConsent: (token, version) => call('POST', '/auth/consent', { body: { version, accepted: true }, token }),
+    withdrawConsent: (token) => call('POST', '/auth/consent/withdraw', { body: { confirm: true }, token }),
+    consentHistory: (token) => call('GET', '/auth/consent/history?limit=50', { token }),
+    // 아이별 카메라·마이크·음성 인식 동의. *Eligible = 동의 + 학습 설정(cameraEnabled 등)까지 켜진 상태.
+    mediaConsent: (token, childId) => call('GET', `/children/${id(childId)}/consent/media`, { token }),
+    setMediaConsent: (token, childId, scope, { version, accepted }) => (
+      call('PUT', `/children/${id(childId)}/consent/media/${id(scope)}`, { body: { version, accepted }, token })
+    ),
+    mediaHistory: (token, childId) => call('GET', `/children/${id(childId)}/consent/media/history?limit=50`, { token }),
+    // 학습 설정: { childId, settings: { voiceProvider, cameraEnabled, microphoneEnabled, ... } }. 보내는 값만 바뀐다.
+    childSettings: (token, childId) => call('GET', `/children/${id(childId)}/settings`, { token }),
+    patchChildSettings: (token, childId, patch) => call('PATCH', `/children/${id(childId)}/settings`, { body: patch, token }),
     // 비밀번호 재설정: 메일로 코드를 받고(서버에 메일 설정이 없으면 503), 코드와 새 비밀번호를 보낸다(틀리면 400).
     forgotPassword: (email) => call('POST', '/auth/forgot-password', { body: { email } }),
     resetPassword: (email, token, newPassword) => (

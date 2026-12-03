@@ -471,6 +471,100 @@
   margin: 4px 0 0;
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+/* 개인정보·권한: one row per permission (name, one line about it, a switch), like the settings tiles. */
+.forest-panel .forest-permissions {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .forest-permissions li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #fff;
+}
+.forest-panel .forest-permissions label {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.forest-panel .forest-permissions strong {
+  font-size: 16px;
+}
+.forest-panel .forest-permissions label span {
+  color: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* On/off switch: 52x30 track inside a 48px tall touch area; green when on. */
+.forest-panel .forest-switch {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.forest-panel .forest-switch > span {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--forest-pill-radius);
+  background: var(--panel-border);
+  transition: background 0.15s;
+}
+.forest-panel .forest-switch > span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #173e3a38;
+  transition: transform 0.15s;
+}
+.forest-panel .forest-switch[aria-checked='true'] > span {
+  background: var(--panel-green);
+}
+.forest-panel .forest-switch[aria-checked='true'] > span::after {
+  transform: translateX(22px);
+}
+.forest-panel .forest-switch:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forest-panel .forest-switch > span,
+  .forest-panel .forest-switch > span::after {
+    transition: none;
+  }
+}
+.forest-panel .forest-withdraw-list {
+  margin: 0 0 20px;
+  padding-left: 1.2em;
+  color: var(--forest-ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.forest-panel .forest-withdraw-list li + li {
+  margin-top: 6px;
+}
+.report-walks.is-history li {
+  grid-template-columns: 9.5em auto minmax(0, 1fr);
+}
+.forest-panel .dashboard-media {
+  margin-top: 14px;
+}
 /* 보호자 개인정보 동의: one item card (checkbox, 자세히 보기), then 동의하고 시작. */
 .forest-panel .forest-consent-item {
   margin: 0 0 16px;

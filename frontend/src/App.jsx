@@ -7,6 +7,7 @@ import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
 import { api, setLearner } from './api.js'
+import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
 import {
   childNickname,
@@ -183,6 +184,7 @@ const BACK = {
   dashboard: 'guardian', report: 'guardian', records: 'guardian', retest: 'guardian', friends: 'guardian',
   portrait: 'guardian', guardianAccount: 'guardian', login: 'guardian', signupAccount: 'guardian',
   forgotPassword: 'login', verifyEmail: 'login', account: 'report',
+  privacy: 'guardian', consentHistory: 'privacy', withdraw: 'privacy',
 }
 function App() {
   const [session, setSession] = useState(startSession)
@@ -509,6 +511,25 @@ function App() {
       if (needsConsent(guardianRef.current) && panelRef.current === shown) setPanel('consent')
     })
   }
+  // This child's camera/microphone/speech consent (GET /children/{id}/consent/media) and voice provider,
+  // only on a server that requires consent. null until loaded: the child screens then go without them.
+  const [media, setMedia] = useState(null)
+  const loadMedia = useCallback(async () => {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token || !g.profileId || !g.consent?.required) return
+    const [consent, settings] = await Promise.all([api.mediaConsent(g.token, g.profileId), api.childSettings(g.token, g.profileId)])
+    if (guardianRef.current.token !== g.token) return
+    if (consent.status === 401) return setGuardian(expired)
+    if (consent.data) setMedia({ ...consent.data, voiceProvider: settings.data?.settings?.voiceProvider ?? 'device' })
+  }, [setGuardian])
+  useEffect(() => {
+    if (!guardian.token) setMedia(null)
+    else loadMedia()
+  }, [guardian.token, guardian.profileId, guardian.consent?.required, guardian.consent?.accepted, loadMedia])
+  function withdrawn(status) {
+    setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
+    loadMedia()
+  }
   function consented(status) {
     setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
     setPanel('guardian')
@@ -519,6 +540,7 @@ function App() {
 
   return (
     <NarrationVoice.Provider value={friend.id}>
+      <MediaAccess.Provider value={mediaAccess(guardian.consent, media)}>
       {!showEntrance && (
         <a href="#main-content" className="skip-link">
           본문으로 가기
@@ -644,6 +666,9 @@ function App() {
         pendingAccount={pendingAccount.current}
         onVerified={(account) => signInWith(account, 'guardian')}
         onConsented={consented}
+        media={media}
+        onReloadMedia={loadMedia}
+        onWithdrawn={withdrawn}
         onEnsureChild={settleChild}
         onSignOut={signOut}
         onExpired={onExpired}
@@ -651,6 +676,7 @@ function App() {
         onBack={backTo ? () => setPanel(backTo) : undefined}
         level={session.onboarded ? session.level : null}
       />
+      </MediaAccess.Provider>
     </NarrationVoice.Provider>
   )
 }
