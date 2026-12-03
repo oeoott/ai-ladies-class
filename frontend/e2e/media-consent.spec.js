@@ -120,6 +120,25 @@ for (const [allowed, title] of [[false, '꺼져 있으면 카메라·말하기 �
   })
 }
 
+test('설정의 "이번 주 N번": 로그인하면 대시보드와 같은 서버 값(기기 기록이 없어도)', async ({ page }) => {
+  await signedIn(page, { required: false })
+  await page.route('**/auth/consent', (route) => json(route, 200, { version: 'draft-v1', accepted: false, accepted_at: null, required: false }))
+  await page.route(`**/children/${CHILD}/report**`, (route) => json(route, 200, {
+    from_day: today(), to_day: today(), walks: { completed: 3, reviews: 0 }, sticker_days: [today()], emotion: [],
+    story: { conversations: 0, turns: 0, voice_turns: 0, voice_ratio: null },
+  }))
+  await seedMirror(page) // no stickers on this device
+  await prepare(page)
+  await page.goto(ONLINE)
+  await page.getByRole('button', { name: '산책 이어가기' }).click()
+  await openMenu(page)
+  const settings = page.getByRole('dialog', { name: '보호자 설정' })
+  await expect(settings.getByRole('button', { name: /학습 대시보드/ })).toContainText('이번 주 3번')
+  await expect(settings.getByRole('button', { name: /스티커판/ })).toContainText('아직 없어요')
+  await settings.getByRole('button', { name: /학습 대시보드/ }).click()
+  await expect(page.getByRole('dialog', { name: '학습 대시보드' }).locator('.dashboard-line').first()).toHaveText('이번 주 3번 산책했어요')
+})
+
 test('설정값이 꺼진 서버(required false)에서는 아이 화면도 보호자 설정도 지금과 같다', async ({ page }) => {
   await signedIn(page, { required: false })
   await page.route('**/auth/consent', (route) => json(route, 200, { version: 'draft-v1', accepted: false, accepted_at: null, required: false }))

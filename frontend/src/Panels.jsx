@@ -2,7 +2,7 @@ import { useNarration } from './narration.js'
 import { GuidePortrait } from './PaintedFriend.jsx'
 import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
-import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { PawPrint, Sprout } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
@@ -10,7 +10,8 @@ import {
   GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
   PeriodToggle,
 } from './GuardianAccount.jsx'
-import { weekWalks } from './dashboard.js'
+import { periodFor, weekWalks } from './dashboard.js'
+import { api } from './api.js'
 import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
 import { mediaSummary } from './mediaAccess.js'
 import { topics } from './session.js'
@@ -25,12 +26,28 @@ const counted = (n, text) => (n ? text : NOTHING_YET)
 // Guardian settings: groups with a heading and a two-column tile grid; every tile has one small line under its
 // name ('아직 없어요' when there is nothing yet). Without a server address the dashboard and account tiles are
 // left out (and the account group with them).
+// This week's walks for the 학습 대시보드 tile: signed in, the server's count (the dashboard's own number);
+// signed out, the days with a sticker on this device. null while the server's count is coming (or failed).
+function useWeekWalks(guardian, records) {
+  const signedIn = Boolean(guardian.token && guardian.profileId)
+  const [server, setServer] = useState(null)
+  useEffect(() => {
+    if (!signedIn) return undefined
+    let alive = true
+    api.report(guardian.token, guardian.profileId, periodFor('week')).then((result) => {
+      if (alive) setServer(result.data?.walks?.completed ?? null)
+    })
+    return () => { alive = false }
+  }, [signedIn, guardian.token, guardian.profileId])
+  return signedIn ? server : weekWalks(records)
+}
+
 function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }) {
-  const week = weekWalks(records)
+  const week = useWeekWalks(accountEnabled ? guardian : {}, records)
   const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
     ['아이 학습', [
-      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard', detail: counted(week, `이번 주 ${week}번`) },
+      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard', detail: week === null ? null : counted(week, `이번 주 ${week}번`) },
       { icon: 'letter', name: '학습 리포트', open: 'report', detail: counted(recent, `최근 ${recent}회`) },
       { icon: 'sticker', name: '스티커판', open: 'records', detail: counted(records.length, `${records.length}장 모음`) },
       { icon: 'book', name: '학습 진단 다시 하기', open: 'retest', detail: LEVELS[level] || NOTHING_YET },
