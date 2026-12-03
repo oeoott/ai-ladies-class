@@ -89,11 +89,11 @@ export async function planVoice(page, ...plans) {
 
 // --- Seeded state: start a test at a later scene without walking there again ---
 // Written only when nothing is stored, so a reload keeps what the app saved.
-export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic' }) {
+export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic', step = 2 }) {
   const session = {
     version: 1, day: today(), topicId, reviewTopicId: null, reviewReturn: null, page: 'lesson',
     friendId: 'lion', cardPortrait: 'boy', friendCharm: null, friendHeadwear: null, friendNickname: '',
-    onboarded: true, level, step: 2, placement: null, activity: { step: 2, topic: topicId, ...activity },
+    onboarded: true, level, step, placement: null, activity: { step, topic: topicId, ...activity },
     retestReturn: null, walkId, records: [],
   }
   await page.addInitScript(({ key, value, deviceKey, device }) => {

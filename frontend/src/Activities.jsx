@@ -125,6 +125,55 @@ function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = 
     />
   )
 }
+// '표정 크게 보기': the face up close in a card over a dark backdrop, 80% of the screen's short side. It closes
+// with the big 닫기 button, a tap on the backdrop or Escape; the page behind cannot scroll or be touched.
+function FaceZoom({ feeling, onClose }) {
+  const dialog = useRef(null)
+  const [closing, setClosing] = useState(false)
+  useLayoutEffect(() => {
+    const element = dialog.current
+    const trigger = document.activeElement
+    const page = document.documentElement
+    const old = [page.style.overflow, document.body.style.overflow]
+    if (!element.open) element.showModal()
+    page.style.overflow = document.body.style.overflow = 'hidden'
+    return () => {
+      if (element.open) element.close()
+      ;[page.style.overflow, document.body.style.overflow] = old
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  function close() {
+    if (closing) return
+    // The card and backdrop fade out first (not with reduced motion).
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return onClose()
+    setClosing(true)
+    setTimeout(onClose, 160)
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className={'edu-face-zoom' + (closing ? ' is-closing' : '')}
+      aria-label="표정 크게 보기"
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      onClick={(event) => {
+        // A tap on the backdrop lands on the dialog itself, outside its box.
+        if (event.target !== event.currentTarget) return
+        const box = event.currentTarget.getBoundingClientRect()
+        const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom
+        if (!inside) close()
+      }}
+    >
+      <FaceDetail feeling={feeling} />
+      <button type="button" className="edu-primary edu-face-zoom-close" onClick={close} autoFocus>
+        닫기
+      </button>
+    </dialog>
+  )
+}
 function FaceDetail({ feeling }) {
   return (
     <div className={'face-detail face-detail-' + feeling}>
@@ -527,7 +576,7 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   useEffect(() => {
     if (camera.status === 'on') cameraUsed.current = true
   }, [camera.status])
-  const [demonstration, setDemonstration] = useState(0)
+  const [zoomed, setZoomed] = useState(false)
   const ways = feelingPractice[feeling].expression
   if (state.mirrorPhase === 'express' || state.mirrorPhase === 'response') {
     const chosen = state.mirrorPhase === 'response' ? ways[state.mirrorChoice] : null
@@ -573,14 +622,11 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <figure className="edu-figure edu-mirror-figure">
-          {demonstration % 2 ? <FaceDetail feeling={feeling} /> : <EmotionCard feeling={feeling} />}
-          <button
-            type="button"
-            className="edu-secondary"
-            onClick={() => setDemonstration((n) => n + 1)}
-          >
-            {demonstration % 2 ? '얼굴 전체 보기' : '표정 크게 보기'}
+          <EmotionCard feeling={feeling} />
+          <button type="button" className="edu-secondary" onClick={() => setZoomed(true)}>
+            표정 크게 보기
           </button>
+          {zoomed && <FaceZoom feeling={feeling} onClose={() => setZoomed(false)} />}
         </figure>
       }
     >
