@@ -208,9 +208,9 @@ class SignupPendingOut(BaseModel):
 class EmailVerificationIn(Credentials):
     """이메일 인증 요청."""
 
+    # 메일로 받은 6자리 숫자 코드
     token: str = Field(
-        min_length=20,
-        max_length=128,
+        pattern=r"^[0-9]{6}$",
     )
 
 
@@ -234,9 +234,9 @@ class ForgotPasswordIn(BaseModel):
 class ResetPasswordIn(ForgotPasswordIn):
     """비밀번호 재설정 요청."""
 
+    # 메일로 받은 6자리 숫자 코드
     token: str = Field(
-        min_length=20,
-        max_length=128,
+        pattern=r"^[0-9]{6}$",
     )
 
     new_password: str = Field(

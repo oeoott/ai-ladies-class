@@ -178,7 +178,7 @@ def test_invalid_token_and_password(env):
     token = extract_token(mail)
 
     assert verify(
-        client, "x" * 43
+        client, f"{(int(token) + 1) % 1_000_000:06d}"
     ).status_code == 400
 
     assert verify(

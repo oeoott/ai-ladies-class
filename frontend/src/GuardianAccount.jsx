@@ -22,6 +22,20 @@ const NO_MAIL = '지금은 메일을 보낼 수 없어요. 잠시 후 다시 시
 const TOO_MANY = '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
+// Codes sent by mail: six digits. Spaces from a pasted mail line are dropped as they come in.
+const CODE = /^[0-9]{6}$/
+export const cleanCode = (value) => value.replace(/\s+/g, '')
+const EXPIRED = '코드를 다시 받아 주세요.'
+// What a 400 on a code means: CODE_EXPIRED (15 minutes passed, 5 wrong tries, or used) needs a new code.
+const codeProblem = (result) => (result.error?.code === 'CODE_EXPIRED' ? 'expired' : 'wrong')
+
+function CodeField({ id, label, error, value, onChange }) {
+  return (
+    <Field id={id} label={label} error={error} inputMode="numeric" autoComplete="one-time-code" autoCapitalize="none"
+      spellCheck="false" maxLength={16} value={value} onChange={(event) => onChange(cleanCode(event.target.value))} />
+  )
+}
+
 function Field({ id, label, error, ...props }) {
   return (
     <>
@@ -96,13 +110,14 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [expired, setExpired] = useState(false)
   const [busy, setBusy] = useState(false)
   const id = useId()
   const alive = useRef(true)
   useEffect(() => () => { alive.current = false }, [])
 
   async function send(event) {
-    event.preventDefault()
+    event?.preventDefault()
     if (busy) return
     const address = email.trim()
     if (!EMAIL.test(address)) return setError('이메일 주소를 확인해 주세요.')
@@ -110,7 +125,12 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
     const result = await api.forgotPassword(address)
     if (!alive.current) return
     setBusy(false)
-    if (result.data) return setStep('code')
+    if (result.data) {
+      setCode('')
+      setError('')
+      setExpired(false)
+      return setStep('code')
+    }
     if (result.status === 503) return setError(NO_MAIL)
     if (result.status === 429) return setError(TOO_MANY)
     if (result.status === 422) return setError('이메일 주소를 확인해 주세요.')
@@ -120,15 +140,21 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
   async function reset(event) {
     event.preventDefault()
     if (busy) return
-    const token = code.trim()
-    if (token.length < 20) return setError('메일로 받은 재설정 코드를 확인해 주세요.')
+    if (!CODE.test(code)) return setError('메일로 받은 6자리 숫자를 입력해 주세요.')
     if (password.length < 8) return setError('새 비밀번호를 8자 이상 입력해 주세요.')
     setBusy(true)
-    const result = await api.resetPassword(email.trim(), token, password)
+    const result = await api.resetPassword(email.trim(), code, password)
     if (!alive.current) return
     setBusy(false)
-    if (result.data) return setStep('done')
-    if (result.status === 400) return setError('코드가 맞지 않거나 시간이 지났어요. 코드를 다시 받아 주세요.')
+    if (result.data) {
+      setPassword('')
+      return setStep('done')
+    }
+    if (result.status === 400) {
+      const why = codeProblem(result)
+      setExpired(why === 'expired')
+      return setError(why === 'expired' ? EXPIRED : '코드가 맞지 않아요. 메일의 6자리 숫자를 확인해 주세요.')
+    }
     if (result.status === 429) return setError(TOO_MANY)
     if (result.status === 422) return setError('재설정 코드와 새 비밀번호를 확인해 주세요.')
     setError(problem(result))
@@ -148,12 +174,11 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
     return (
       <>
         <p className="forest-panel-note" role="status">
-          {email.trim()}(으)로 재설정 코드를 보냈어요. 코드는 15분 동안 쓸 수 있어요.
+          {email.trim()}(으)로 6자리 재설정 코드를 보냈어요. 코드는 15분 동안 쓸 수 있어요.
         </p>
         <form className="forest-account-form" noValidate onSubmit={reset}>
-          <Field id={id + '-code'} label="재설정 코드" error={error} autoComplete="one-time-code" autoCapitalize="none"
-            spellCheck="false" maxLength={128} value={code}
-            onChange={(event) => { setCode(event.target.value); setError('') }} />
+          <CodeField id={id + '-code'} label="재설정 코드 (6자리 숫자)" error={error} value={code}
+            onChange={(value) => { setCode(value); setError('') }} />
           <Field id={id + '-password'} label="새 비밀번호 (8자 이상)" error={error} type="password"
             autoComplete="new-password" maxLength={128} value={password}
             onChange={(event) => { setPassword(event.target.value); setError('') }} />
@@ -162,7 +187,9 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
             {busy ? '확인하고 있어요' : '비밀번호 바꾸기'} <Icon name="next" size={18} />
           </button>
         </form>
-        <button type="button" className="forest-panel-link" onClick={() => { setStep('email'); setCode(''); setError('') }}>
+        {/* Expired or used up (5 wrong tries): a new code is the way on, so it is a button, not a link. */}
+        <button type="button" className={expired ? 'forest-panel-secondary forest-code-again' : 'forest-panel-link'}
+          disabled={busy} onClick={() => send()}>
           코드 다시 받기
         </button>
       </>

@@ -2,11 +2,10 @@
 """보호자 비밀번호 재설정 토큰 관리."""
 
 import hmac
-import secrets
 import time
 
 from . import auth
-from .email_verification import hash_token
+from .email_verification import count_wrong_attempt, hash_token, new_code
 from ..store import Store
 
 
@@ -44,7 +43,7 @@ def issue_token(
     ):
         return None
 
-    token = secrets.token_urlsafe(32)
+    token = new_code()
 
     expected = {
         "password_hash": guardian["password_hash"],
@@ -61,6 +60,7 @@ def issue_token(
         "reset_token_expires_at": (
             now + TOKEN_EXPIRES_SECONDS
         ),
+        "reset_token_attempts": 0,
     }
 
     updated = store.update_guardian_if(
@@ -109,6 +109,7 @@ def reset_password(
         hash_token(token),
         saved_hash,
     ):
+        count_wrong_attempt(store, guardian, "reset_token")
         return False
 
     expected = {
@@ -133,6 +134,7 @@ def reset_password(
         "reset_token_hash": None,
         "reset_token_expires_at": None,
         "reset_token_issued_at": None,
+        "reset_token_attempts": None,
 
         # 기존 이메일 인증 대기 토큰도 무효화
         "email_token_hash": None,

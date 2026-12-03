@@ -112,7 +112,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   await expect(page.getByRole('dialog', { name: '보호자 로그인' })).toBeVisible()
 })
 
-test('비밀번호 재설정: 코드를 보내면 코드와 새 비밀번호를 받고, 429와 틀린 코드를 안내한다', async ({ page }) => {
+test('비밀번호 재설정: 6자리 코드와 새 비밀번호를 받고, 429·틀린 코드·다시 받을 코드를 안내한다', async ({ page }) => {
   await prepare(page)
   let forgot = 0
   await page.route('**/auth/forgot-password', (route) => {
@@ -121,11 +121,12 @@ test('비밀번호 재설정: 코드를 보내면 코드와 새 비밀번호를 
       ? route.fulfill({ status: 429, contentType: 'application/json', body: '{"detail":"too many"}' })
       : route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
   })
+  const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/auth/reset-password', (route) => {
-    const body = route.request().postDataJSON()
-    return body.token === 'a'.repeat(43)
-      ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
-      : route.fulfill({ status: 400, contentType: 'application/json', body: '{"detail":"bad"}' })
+    const { token } = route.request().postDataJSON()
+    if (token === '123456') return json(route, 200, { message: 'ok' })
+    if (token === '000000') return json(route, 400, { detail: { code: 'CODE_EXPIRED', message: '코드를 다시 받아 주세요.' } })
+    return json(route, 400, { detail: { code: 'INVALID_CODE', message: '재설정 코드가 맞지 않아요.' } })
   })
   await page.goto(ONLINE)
   await onboard(page, { email: `reset-${Date.now()}@example.com` })
@@ -136,12 +137,27 @@ test('비밀번호 재설정: 코드를 보내면 코드와 새 비밀번호를 
   await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
   await expect(reset.getByRole('alert')).toHaveText('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.')
   await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
-  await expect(reset.getByRole('status')).toContainText('재설정 코드를 보냈어요')
-  await reset.getByLabel('재설정 코드').fill('b'.repeat(43))
+  await expect(reset.getByRole('status')).toContainText('6자리 재설정 코드를 보냈어요')
+  const code = reset.getByLabel('재설정 코드 (6자리 숫자)')
+  await expect(code).toHaveAttribute('inputmode', 'numeric')
+  await expect(code).toHaveAttribute('autocomplete', 'one-time-code')
   await reset.getByLabel('새 비밀번호 (8자 이상)').fill('new-forest-pass')
+  await code.fill('12345')
   await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
-  await expect(reset.getByRole('alert')).toHaveText('코드가 맞지 않거나 시간이 지났어요. 코드를 다시 받아 주세요.')
-  await reset.getByLabel('재설정 코드').fill('a'.repeat(43))
+  await expect(reset.getByRole('alert')).toHaveText('메일로 받은 6자리 숫자를 입력해 주세요.')
+  await code.fill('654321')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('코드가 맞지 않아요. 메일의 6자리 숫자를 확인해 주세요.')
+  // 15 minutes passed or 5 wrong tries: ask for a new code, with a button for it.
+  await code.fill('000000')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('코드를 다시 받아 주세요.')
+  await expect(reset.getByRole('button', { name: '코드 다시 받기' })).toHaveClass(/forest-panel-secondary/)
+  await reset.getByRole('button', { name: '코드 다시 받기' }).click()
+  await expect(code).toHaveValue('')
+  await expect(reset.getByRole('alert')).toHaveCount(0)
+  await code.fill(' 123 456 ') // pasted with spaces
+  await expect(code).toHaveValue('123456')
   await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
   await expect(reset.getByRole('status')).toHaveText('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.')
   await reset.getByRole('button', { name: '로그인하기' }).click()
