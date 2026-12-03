@@ -186,3 +186,44 @@ test('비밀번호 재설정: 6자리 코드와 새 비밀번호를 받고, 429�
   await reset.getByRole('button', { name: '로그인하기' }).click()
   await expect(page.getByRole('dialog', { name: '보호자 로그인' })).toBeVisible()
 })
+
+test('보호자 설정 첫 화면 맨 아래 로그아웃: 로그인했을 때만, 보조 버튼으로 따로, 한 번 묻고 로그아웃', async ({ page }, info) => {
+  await prepare(page)
+  await page.goto(ONLINE)
+  await onboard(page, { email: `signout-${info.project.name}-${Date.now()}@example.com` })
+  await openGuardian(page)
+  const settings = page.getByRole('dialog', { name: '보호자 설정' })
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).toContainText('로그인 안 함')
+  await expect(settings.getByRole('button', { name: '로그아웃' })).toHaveCount(0) // not signed in: none
+
+  await settings.getByRole('button', { name: /보호자 계정/ }).click()
+  await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
+  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
+  await signup.getByRole('button', { name: '가입하기' }).click()
+  const account = page.getByRole('dialog', { name: '보호자 계정' })
+  await expect(account).toContainText('숲 친구 이름 라온')
+  await account.getByRole('button', { name: '뒤로 가기' }).click()
+
+  // Below every tile, under a thin line, in the secondary style.
+  const logout = settings.getByRole('button', { name: '로그아웃' })
+  await expect(logout).toHaveClass('forest-panel-secondary')
+  const [out, line, tiles] = await Promise.all([logout.boundingBox(), settings.locator('.forest-signout').boundingBox(),
+    settings.locator('.forest-panel-group').last().boundingBox()])
+  expect(line.y - (tiles.y + tiles.height)).toBeGreaterThanOrEqual(24)
+  expect(out.y).toBeGreaterThan(line.y)
+  expect(await settings.locator('.forest-signout').evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid')
+
+  // One question first; 취소 keeps the account.
+  await logout.click()
+  await expect(settings.getByRole('status')).toHaveText('로그아웃할까요?')
+  await settings.getByRole('button', { name: '취소' }).click()
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).not.toContainText('로그인 안 함')
+  expect((await readStored(page, GUARDIAN_KEY)).token).toBeTruthy()
+
+  await settings.getByRole('button', { name: '로그아웃' }).click()
+  await settings.getByRole('button', { name: '로그아웃' }).click()
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).toContainText('로그인 안 함')
+  await expect(settings.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+  expect((await readStored(page, GUARDIAN_KEY)).token).toBeNull()
+})

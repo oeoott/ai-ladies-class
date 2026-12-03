@@ -42,7 +42,9 @@ function useWeekWalks(guardian, records) {
   return signedIn ? server : weekWalks(records)
 }
 
-function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }) {
+function Guardian({ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media }) {
+  // 로그아웃 at the bottom, apart from the tiles, once signed in; asks once before it signs out.
+  const [leaving, setLeaving] = useState(false)
   const week = useWeekWalks(accountEnabled ? guardian : {}, records)
   const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
@@ -89,6 +91,21 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
           </section>
         )
       })}
+      {accountEnabled && guardian.token && (
+        <div className="forest-signout">
+          {leaving ? (
+            <>
+              <p className="forest-panel-note" role="status">로그아웃할까요?</p>
+              <div className="forest-panel-actions">
+                <button type="button" className="forest-panel-secondary" onClick={onSignOut}>로그아웃</button>
+                <button type="button" className="forest-panel-link" onClick={() => setLeaving(false)} autoFocus>취소</button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="forest-panel-secondary" onClick={() => setLeaving(true)}>로그아웃</button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -464,7 +481,7 @@ function PanelDialog({
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
-      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }} />}
+      {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia}
           onOpen={onOpen} onExpired={onExpired} />

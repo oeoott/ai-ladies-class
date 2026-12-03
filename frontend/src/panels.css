@@ -662,7 +662,9 @@
 .forest-panel .forest-code-again {
   margin-top: 10px;
 }
-.forest-panel .forest-account-delete {
+/* Apart from what is above it, by a thin line: 계정과 기록 삭제, and 로그아웃 at the bottom of the settings. */
+.forest-panel .forest-account-delete,
+.forest-panel .forest-signout {
   margin-top: 24px;
   padding-top: 8px;
   border-top: 1px solid var(--panel-border);
