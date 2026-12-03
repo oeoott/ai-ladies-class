@@ -268,3 +268,11 @@ def learning_open_walk(
     )
 
     return walk
+def open_conversation(conv: dict = Depends(conversation_or_404), store: Store = Depends(get_store)) -> dict:
+    """턴을 받을 대화: 그 산책이 아직 진행 중이어야 한다. 완료·중단된 산책이면 409 (프론트는 로컬 대본으로 이어 감)."""
+    walk = store.get_walk(conv["walk_id"])
+    if walk is None:
+        raise HTTPException(404, "산책 기록을 찾을 수 없어요.")
+    if walk.status != "inProgress":
+        raise HTTPException(409, "이미 끝난 산책이에요.")
+    return conv

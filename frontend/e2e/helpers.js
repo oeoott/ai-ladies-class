@@ -1,6 +1,5 @@
 // Shared steps for the browser tests.
-// Every line the child sees in a lesson comes from backend/app/content (emotions.json, tales.json):
-// the tests read the same files instead of copying sentences, so editing the script does not break them.
+// Read the shared emotions and tales so edits to their script do not break these helpers.
 import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
 import { BACKEND } from './ports.js'
@@ -89,12 +88,12 @@ export async function planVoice(page, ...plans) {
 
 // --- Seeded state: start a test at a later scene without walking there again ---
 // Written only when nothing is stored, so a reload keeps what the app saved.
-export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic', step = 2 }) {
+export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic', step = 2, review = false }) {
   const session = {
-    version: 1, day: today(), topicId, reviewTopicId: null, reviewReturn: null, page: 'lesson',
+    version: 1, day: today(), topicId, reviewTopicId: review ? topicId : null, reviewReturn: null, page: 'lesson',
     friendId: 'lion', cardPortrait: 'boy', friendCharm: null, friendHeadwear: null, friendNickname: '',
     onboarded: true, level, step, placement: null, activity: { step, topic: topicId, ...activity },
-    retestReturn: null, walkId, records: [],
+    retestReturn: null, walkId, records: review ? [{ date: today(), topic: emotions[topicId].label }] : [],
   }
   await page.addInitScript(({ key, value, deviceKey, device }) => {
     if (localStorage.getItem(key)) return
@@ -135,21 +134,38 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
   await gate.getByRole('button', { name: '비밀번호 저장' }).click()
   await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
-  await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
+  // The friend studio: the lion is selected first; keep it and confirm.
+  const friends = dialog(page, '어떤 친구와 함께할까요?')
+  await friends.getByRole('button', { name: '사자', exact: true }).click()
+  await friends.getByRole('button', { name: '이 친구와 함께하기' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
 }
 
 // Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
+// Introduction screens (meaning, then example) each wait for '다음'.
+async function introduce(page, label) {
+  await expect(heading(page, label)).toBeVisible({ timeout: 20_000 })
+  await button(page, '다음').click()
+  await button(page, '다음').click()
+}
 export async function placement(page, { hint = false } = {}) {
+  await introduce(page, emotions.joy.label)
   await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   if (hint) {
     await button(page, emotions.sad.clue).click()
-    await expect(page.getByRole('status').filter({ hasText: '입꼬리' })).toBeVisible()
+    await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible()
+    await button(page, '단서 하나 더 보기').click()
+    await expect(page.getByText('입꼬리', { exact: false }).first()).toBeVisible()
   }
   await button(page, emotions.joy.clue).click()
+  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
+  await button(page, '다음 얼굴 보기').click()
+  await introduce(page, emotions.surprise.label)
   await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   await button(page, emotions.surprise.clue).click()
-  await expect(heading(page, '학습 진단을 마쳤어요')).toBeVisible()
+  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
+  await button(page, '준비 놀이 마치기').click()
+  await expect(heading(page, '준비 놀이를 마쳤어요')).toBeVisible()
   await button(page, '학습 시작하기').click()
 }
 
@@ -157,10 +173,21 @@ export async function placement(page, { hint = false } = {}) {
 export async function emotionLesson(page, topicId, level) {
   const e = emotions[topicId]
   const p = e.practice
+  await introduce(page, e.label)
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
   await button(page, p.action).click()
   await expect(heading(page, p.afterTitle)).toBeVisible()
+  await button(page, '표정 살펴보기').click()
+  await expect(heading(page, p.cueQuestion)).toBeVisible()
   await button(page, p.target).click()
+  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
+  await button(page, '마음 낱말 고르기').click()
+  if (topicId === 'surprise') {
+    await expect(heading(page, '나비가 갑자기 날아왔어요')).toBeVisible()
+    await button(page, '또 다른 마음 살펴보기').click()
+    await expect(page.getByText(/두려움일 수 있어요/)).toBeVisible()
+    await button(page, '마음 낱말 고르기').click()
+  }
   await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
   if (level === 'expand') {
     await button(page, e.word).click()
@@ -168,10 +195,16 @@ export async function emotionLesson(page, topicId, level) {
     await button(page, '선택 확인하기').click()
   } else {
     await button(page, e.opposite).click()
-    await expect(page.locator('.edu-feedback')).toHaveText(e.clue)
+    await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
+    await expect(page.locator('.edu-quiz-hint')).toContainText(p.example)
+    await button(page, '단서 하나 더 보기').click()
+    await expect(page.locator('.edu-quiz-hint')).toContainText(e.clue)
     await button(page, e.word).click()
   }
+  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
+  await button(page, '감정 탐색 마치기').click()
   await expect(heading(page, '감정 탐색을 마쳤어요')).toBeVisible()
+  await expect(page.getByText('표정을 살펴보고 마음을 설명하는 말을 찾았어요!')).toBeVisible()
   await button(page, '다음 학습 시작').click()
 }
 
@@ -186,7 +219,9 @@ export async function mirrorLesson(page, topicId, { camera = false } = {}) {
   await button(page, '표정 연습 마쳤어요').click()
   await expect(heading(page, '내 마음을 전해 봐요')).toBeVisible()
   await button(page, way.action).click()
-  await expect(page.locator('.edu-response-copy')).toHaveText(way.answer)
+  await button(page, '친구의 답 보기').click()
+  await expect(heading(page, '친구가 이렇게 답했어요')).toBeVisible()
+  await expect(page.getByText(way.answer)).toBeVisible()
   await button(page, '연습 마치기').click()
   await expect(heading(page, '표정 거울을 마쳤어요')).toBeVisible()
   await button(page, '다음 학습 시작').click()
@@ -198,12 +233,17 @@ export async function storyToTalk(page, topicId, branch = 0) {
   await expect(heading(page, tale.title)).toBeVisible()
   await button(page, '다음 장').click()
   await button(page, '다음 장').click()
+  if (tale.finalPageReaction) await button(page, '다음 문장').click()
   await button(page, '장면 살펴보기').click()
   await expect(heading(page, tale.situation)).toBeVisible()
+  const bodySignal = button(page, '몸짓')
+  await bodySignal.click()
+  await expect(bodySignal).toHaveAttribute('aria-pressed', 'true')
   await button(page, '내가 해 보기').click()
   await expect(heading(page, '이때 어떻게 할까요?')).toBeVisible()
   await button(page, tale.actions[branch].label).click()
   await expect(heading(page, tale.actions[branch].title)).toBeVisible()
+  await button(page, '친구의 말 듣기').click()
   await button(page, '친구와 대화하기').click()
   await expect(heading(page, talkTitle())).toBeVisible()
 }
@@ -230,8 +270,9 @@ export async function finishTalk(page, topicId, extraChoice = 0) {
   await expect(storyLine(page)).toHaveText(talk.ends[extraChoice])
   await button(page, '산책 마무리하기').click()
   await expect(heading(page, '동화 놀이를 마쳤어요')).toBeVisible()
+  await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()
   await button(page, '스티커판 보기').click()
-  await expect(heading(page, '마음숲 스티커판')).toBeVisible()
+  await expect(heading(page, '두들 스티커판')).toBeVisible()
 }
 
 // Guardian menu behind the PIN.

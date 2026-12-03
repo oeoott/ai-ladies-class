@@ -1,6 +1,9 @@
-import { NarrationActive, NarrationVoice, useNarration } from './narration.js'
+import { narrate, NarrationActive, NarrationVoice, setSpeechProvider, useNarration } from './narration.js'
+import { createAzureSpeech } from './azureSpeech.js'
+import { setAzureSpeech } from './speechEngine.js'
+import { readSpeechSetting, saveSpeechSetting } from './speechSettings.js'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Pause, PawPrint, ShieldCheck, Sprout } from 'lucide-react'
+import { ArrowLeft, Pause, PawPrint, Play, ShieldCheck, Sprout } from 'lucide-react'
 import { ForestEntrance } from './ForestEntrance.jsx'
 import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
@@ -40,6 +43,7 @@ import {
 
 const asset = (file) => import.meta.env.BASE_URL + file
 const recipientKey = 'maeum-forest.report-recipient.v1'
+const resumePrompt = '이제 다시 이어가 볼까요?'
 const friends = [
   { id: 'lion', name: '라온', familiar: '라온이', species: '사자' },
   { id: 'rabbit', name: '보리', familiar: '보리', species: '토끼' },
@@ -64,13 +68,13 @@ function startSession() {
   }
 }
 
-function SceneTools({ onGuard, onRest, learning }) {
+function SceneTools({ onGuard, onRest, learning, resting }) {
   return (
     <div className="scene-tools">
       {learning && (
         <button type="button" className="scene-tool" onClick={onRest} aria-haspopup="dialog">
-          <Pause aria-hidden="true" />
-          쉬어 가기
+          {resting ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+          {resting ? '쉬는 중' : '쉬어 가기'}
         </button>
       )}
       <button
@@ -108,21 +112,25 @@ function Stamp({ record, nextTopic, onNext }) {
   )
 }
 
-function LessonReady({ friend, onStart }) {
+function LessonReady({ friend, level, onStart }) {
   useNarration('준비가 끝났어요. 이제 첫 번째 놀이를 시작해요.')
   return (
     <section className="praise-clearing">
-      <div className="praise-note"><h1>학습 진단을 마쳤어요</h1></div>
+      <div className="praise-note">
+        <h1>준비 놀이를 마쳤어요</h1>
+        <p>{level === 'expand' ? '비슷한 마음 낱말도 함께 찾아봐요.' : '두 가지 마음 낱말 중 하나를 골라 봐요.'}</p>
+      </div>
       <GuidePortrait className="reward-friend" friend={friend} />
       <button type="button" className="primary" onClick={onStart}>학습 시작하기</button>
     </section>
   )
 }
 
-function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onNext }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) {
   const completionTitle = '동화 놀이를 마쳤어요'
+  const praise = '친구의 반응을 살펴보고 이야기를 나눴어요!'
   const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
-  useNarration(page === 'stickers' ? bookLine : completionTitle + '. 스티커를 보러 갈까요?')
+  useNarration(page === 'stickers' ? bookLine : praise)
   const title = useRef(null)
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
@@ -137,7 +145,7 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
       {isBook ? (
         <>
           <h1 ref={title} tabIndex="-1">
-            마음숲 스티커판
+            두들 스티커판
           </h1>
           <p>{bookLine}</p>
           <div className="stamp-board">
@@ -164,14 +172,13 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
             <h1 ref={title} tabIndex="-1">
               {completionTitle}
             </h1>
-            <p>
-              {friend.familiar}와 {topic.phrase}을 알아보고 이야기를 나눴어요.
-            </p>
+            <p>{praise}</p>
           </div>
           <GuidePortrait className="reward-friend" friend={friend} />
-          <button type="button" className="primary" onClick={onBook}>
-            스티커판 보기
-          </button>
+          <div className="praise-actions">
+            <button type="button" className="primary" onClick={onFinish}>산책 마치기</button>
+            <button type="button" className="edu-secondary" onClick={onBook}>스티커판 보기</button>
+          </div>
         </>
       )}
     </section>
@@ -185,6 +192,7 @@ const BACK = {
   portrait: 'guardian', guardianAccount: 'guardian', login: 'guardian', signupAccount: 'guardian',
   forgotPassword: 'login', verifyEmail: 'login', account: 'report',
   privacy: 'guardian', consentHistory: 'privacy', withdraw: 'privacy',
+  speech: 'guardian',
 }
 // Where ← goes in the first visit: one step back. The first question ('together') has no step before it.
 // 'signup' goes back to the screen it came from ('together' or 'bringParent'), set in App.
@@ -196,6 +204,14 @@ function App() {
   const [session, setSession] = useState(startSession)
   const [hasEntered, setHasEntered] = useState(false)
   const [panel, setPanel] = useState(null)
+  const [resuming, setResuming] = useState(false)
+  useEffect(() => {
+    if (!resuming) return
+    // Play the return cue after the scene's narration effect has resumed.
+    narrate(resumePrompt)
+    const timer = setTimeout(() => setResuming(false), 4200)
+    return () => clearTimeout(timer)
+  }, [resuming])
   const [storageUnavailable, setStorageUnavailable] = useState(false)
   const [recipient, setRecipient] = useState(() => {
     try {
@@ -208,6 +224,21 @@ function App() {
   const [guardian, setGuardianState] = useState(loadGuardian)
   const guardianRef = useRef(guardian)
   const [linkNote, setLinkNote] = useState('')
+  // 음성 기능: the guardian's choice on this device and whether the server has Azure Speech.
+  // Azure is used only when both are true; otherwise the on-device recognition and browser voice, as before.
+  const [speech, setSpeech] = useState(() => readSpeechSetting())
+  const [speechServer, setSpeechServer] = useState(false)
+  useEffect(() => {
+    let live = true
+    api.speechStatus?.().then((status) => { if (live) setSpeechServer(Boolean(status?.available)) })
+    return () => { live = false }
+  }, [])
+  useEffect(() => {
+    const engine = speech.provider === 'azure' && speechServer ? createAzureSpeech({ getToken: () => api.speechToken() }) : null
+    setAzureSpeech(engine)
+    setSpeechProvider(engine && { speak: engine.speak, stopSpeaking: engine.stopSpeaking })
+    return () => engine?.cancelListening()
+  }, [speech, speechServer])
   const setGuardian = useCallback((update) => {
     const next = typeof update === 'function' ? update(guardianRef.current) : update
     guardianRef.current = next
@@ -280,6 +311,28 @@ function App() {
     window.scrollTo(0, 0)
   }, [page, session.step, showEntrance])
 
+  // A memory-backed development server can restart while this tab retains its walk/talk ids.
+  // Check once per saved walk; only 404 clears server ids. Keep local learning progress and stickers.
+  useEffect(() => {
+    if (page !== 'lesson' || !session.walkId || !api.enabled) return
+    const savedId = session.walkId
+    let live = true
+    api.getWalk(savedId).then((result) => {
+      if (!live || result.status !== 404) return
+      setSession((current) => {
+        if (current.page !== 'lesson' || current.walkId !== savedId) return current
+        const activity = current.activity ? { ...current.activity, talkId: null } : null
+        if (current.step === 2 && activity && ['question', 'reply', 'extra', 'ending'].includes(activity.phase)) {
+          // A new server conversation must start at turn 0, even if the screen was on the second turn.
+          Object.assign(activity, { phase: 'question', choice: null, extraChoice: null,
+            serverReply: null, serverEnd: null, replyFace: null, endFace: null })
+        }
+        return { ...current, walkId: null, activity }
+      })
+    })
+    return () => { live = false }
+  }, [page, session.walkId])
+
   // The walk is recorded on the server when available; the lesson never waits for it.
   const pendingWalk = useRef(null)
   const walkKey = page === 'lesson' && !session.walkId
@@ -300,21 +353,24 @@ function App() {
   }, [walkKey])
 
   function move(values) {
+    setResuming(false)
     const { page, placement, step, activity, retestReturn, onboarded, level } = session
-    const phaseChanged = ['practicePhase', 'mirrorPhase', 'phase', 'bookPage', 'completed']
+    const phaseChanged = ['practicePhase', 'mirrorPhase', 'phase', 'bookPage', 'showBookReaction', 'completed', 'transfer', 'transferChoice']
       .some((field) => activity?.[field] !== values.activity?.[field])
     if ((values.page && values.page !== page) || ('step' in values && step !== values.step)
       || ('activity' in values && (phaseChanged || values.activity === null))
-      || ('placement' in values && (placement?.index !== values.placement?.index
-        || placement?.introduced !== values.placement?.introduced))) {
+      || ('placement' in values && ['index', 'introduced', 'showExample', 'choice']
+        .some((field) => placement?.[field] !== values.placement?.[field]))) {
       history.current.push({ page, placement, step, activity, retestReturn, onboarded, level })
     }
     patch(values)
   }
   function previousScene() {
+    setResuming(false)
     const previous = history.current.pop()
     if (previous) {
-      patch(previous)
+      const keepHint = page === 'placement' && previous.page === 'placement' && session.placement?.usedHint
+      patch(keepHint ? { ...previous, placement: { ...previous.placement, usedHint: true } } : previous)
       return
     }
     if (page === 'placement' && session.retestReturn) {
@@ -335,6 +391,7 @@ function App() {
     setPanel(null)
   }
   function open(mode, origin) {
+    setResuming(false)
     entry.current = origin
     setPanel(mode)
   }
@@ -376,7 +433,7 @@ function App() {
       friendNickname: nickname,
     }
     patch(appearance)
-    setPanel('guardian')
+    setPanel(entry.current === 'onboarding' ? 'friendHello' : 'guardian')
     followFriend(id, nickname)
   }
   function chooseFirstFriend(id) {
@@ -494,6 +551,9 @@ function App() {
 
   // X closes the whole menu; ← (guardian menu only) goes back one screen, to the settings or the screen before.
   function closePanel() {
+    if (panel === 'rest') {
+      setResuming(true)
+    }
     setPanel(null)
   }
   // The first visit has ← too, one step back (ONBOARDING_BACK); 'signup' returns to where it was opened from.
@@ -613,13 +673,14 @@ function App() {
                     <LevelTest progress={session} onUpdate={move} onDone={afterTest} friend={friend} active={!panel} />
                   )}
                   {page === 'ready' && (
-                    <LessonReady friend={friend} onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
+                    <LessonReady friend={friend} level={session.level} onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
                   )}
                   {page === 'lesson' && (
                     <Lesson
                       progress={session}
                       onUpdate={move}
                       onComplete={() => {
+                        setResuming(false)
                         history.current = []
                         if (session.walkId) api.completeWalk(session.walkId)
                         setSession(finishWalk)
@@ -633,7 +694,6 @@ function App() {
                     <Reward
                       page={page}
                       friend={friend}
-                      topic={topic}
                       records={session.records}
                       nextTopic={session.onboarded ? nextStickerTopic(session) : null}
                       onNext={() => {
@@ -647,6 +707,9 @@ function App() {
               </CardPortrait.Provider>
             </div>
           </NarrationActive.Provider>
+          <div className="scene-resume" role="status">
+            {resuming && <span>{resumePrompt}</span>}
+          </div>
           {(learning || page === 'ready') && (
             <div className="scene-back">
               <button className="scene-tool" type="button" onClick={previousScene} aria-label="이전">
@@ -657,6 +720,7 @@ function App() {
           <div className="scene-footer">
             <SceneTools
               learning={learning}
+              resting={panel === 'rest'}
               onGuard={() => open('gate', 'guardian')}
               onRest={() => open('rest', 'rest')}
             />
@@ -688,7 +752,13 @@ function App() {
         onSignupDraft={(email) => { signupDraft.current = email }}
         onAccountDone={completeAccount}
         onRetest={retest}
+        practiceLevel={session.level}
+        canAdjustPractice={session.onboarded && page !== 'lesson' && page !== 'placement'}
+        onPracticeLevel={(level) => patch({ level })}
         accountEnabled={api.enabled}
+        speech={speech}
+        speechServer={speechServer}
+        onSpeech={(provider, consent) => setSpeech(saveSpeechSetting(provider, { consent }))}
         guardian={guardian}
         linkNote={linkNote}
         onSignedIn={(account) => entry.current === 'onboarding' ? signInFirstVisit(account) : signInWith(account, 'guardianAccount')}

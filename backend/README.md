@@ -100,8 +100,8 @@ tests/
 | 학습 2 | POST | /lessons/mirror/walks/{id}/record | {mode: camera·touch, score: null, skipped} 기록. 선택: `score_version`, `stars`(0~3), `tracked_sec`, `attempts`, `end_reason`(locked·skipped·cameraDenied·exit). 영상·얼굴 특징·blendshape 값 등 다른 칸은 422 |
 | 학습 3 | GET | /lessons/story/{topic} | 동화 3장, 상황, 행동 보기 |
 | 학습 3 | POST | /lessons/story/walks/{id}/action | 행동 선택 → 결과 장면 |
-| 학습 3 | POST | /lessons/story/walks/{id}/talk | 대화 시작 → 질문, 보기. 본문(선택) `{character: lion·rabbit·bear}`로 질문의 `{친구}`를 정함 (없으면 라온). 아이가 붙인 별명은 받지 않음 |
-| 학습 3 | POST | /conversations/{id}/turn | {choice_index 또는 text, input_mode} → 친구 답과 표정 `expression`(joy·surprise·sad·anger·neutral, 그림 선택으로 돌아갈 때는 null) (2턴 후 종료). 기록에는 턴마다 `resolved_by`(button·exact·llm·fallback) |
+| 학습 3 | POST | /lessons/story/walks/{id}/talk | 대화 시작 → 질문, 보기. 본문(선택) `{character: lion·rabbit·bear}`로 질문의 `{친구}`를 정함 (없으면 라온), `action_index`는 화면에서 지금 고른 행동(대화 문맥의 지금 결과. 없으면 행동 기록의 마지막). 아이가 붙인 별명은 받지 않음 |
+| 학습 3 | POST | /conversations/{id}/turn | {choice_index 또는 text, input_mode} → 친구 답과 표정 `expression`(joy·surprise·sad·anger·neutral·fear·disgust, 그림 선택으로 돌아갈 때는 null) (2턴 후 종료). 기록에는 턴마다 `resolved_by`(button·exact·llm·fallback). 산책이 완료·중단됐거나, 같은 대화의 다른 턴이 먼저 저장됐으면 409 (프론트는 대본으로 이어 감) |
 | 학습 3 | POST | /conversations/{id}/end | 대화 종료 버튼 |
 
 ## 프론트 연결 메모
@@ -298,6 +298,10 @@ Cosmos의 id와 고유 키는 **논리 파티션 안에서만** 중복을 막습
 
 ## 감정 추가 체크리스트
 
+공통 7감정 코드: anger 화남 · disgust 혐오 · fear 두려움 · joy 기쁨 · neutral 무표정 · sad 슬픔 · surprise 놀람 (`app/content/__init__.py`의 `EMOTION_CODES`). 이전 표기 평온·싫음은 `aliases`에 남겨 이전 기록도 읽힌다.
+
+**검수 전 초안:** 두려움·혐오·무표정은 `app/content/drafts/emotions.json`·`tales.json`(`status: draft`, `needs`에 필요한 그림·검수)에 있다. `CONTENT_DRAFTS=true`(백엔드)와 `VITE_CONTENT_DRAFTS=1`(프론트 빌드)일 때만 기존 4개 뒤에 합쳐진다. 검수가 끝나면 항목을 아래 두 파일로 옮기고 초안에서 지운다. 친구 표정(`PaintedFriend.DRAWN_FEELINGS`), 대화 표정(`prompts.EXPRESSIONS`, `storyTalk.FACES`), 표정 거울 기준값은 이미 7개를 지원한다. 그림이 없는 감정 카드는 단서 문구 카드로, 동화 배경은 숲 입구 그림으로 대신 보인다.
+
 감정 데이터는 `app/content/emotions.json`과 `tales.json`에만 있습니다. 같은 id(영문 소문자, 예: `calm`)로 두 파일에 한 항목씩 넣으면 프론트·백엔드가 함께 늘어납니다. 코드의 감정 목록은 고치지 않습니다. `emotions.json`에서 넣은 위치가 날짜별 순환 순서입니다(맨 끝에 넣으면 기존 순서는 그대로).
 
 **`emotions.json` (감정 한 항목)**
@@ -312,7 +316,7 @@ Cosmos의 id와 고유 키는 **논리 파티션 안에서만** 중복을 막습
 - [ ] 행동 2개 `actions`: `label`, `expression`(그 뒤 친구 표정 id 또는 `neutral`), `title`, `event`, `line`
 - [ ] 대화 대본 `talk`: `ask`, `choices` 2개와 `replies` 2개(같은 순서), `again`, `extra` 2개와 `ends` 2개. 답하는 사람은 대화 제목의 숲 친구('라온과 나누는 이야기')이고, `choices`·`extra`는 아이가 친구에게 하는 말(반말)입니다.
 - [ ] 친구 이름이 필요하면 질문(`ask`·`again`)에만 `{친구}`를 씁니다(라온이·보리·두리로 바뀜). 대사(`choices`·`replies`·`extra`·`ends`)에는 쓰지 않습니다 (테스트가 확인함)
-- [ ] 대사별 친구 표정: `replyExpressions`(replies와 같은 수), `endExpressions`(ends와 같은 수). 값은 joy·surprise·sad·anger·neutral 중 하나 (테스트가 확인함)
+- [ ] 대사별 친구 표정: `replyExpressions`(replies와 같은 수), `endExpressions`(ends와 같은 수). 값은 joy·surprise·sad·anger·neutral·fear·disgust 중 하나 (테스트가 확인함)
 
 **그림 파일 (`frontend/public/art/`, WebP)**
 - [ ] 감정 카드 `cards/{id}.webp`, `cards/girl-{id}.webp` (테스트가 확인함)
@@ -355,7 +359,7 @@ API 모양(`POST /conversations/{id}/turn`)과 프론트 연결은 그대로입�
 ```
 
 - 모델 응답 모양(`prompts.RESPONSE_SCHEMA`, Azure OpenAI structured outputs strict): `{"match": 0|1|null, "offTopic": bool, "reply": str|null, "expression": str}`
-- 요청 값(`prompts.GENERATION`): `temperature` 0.3, `max_tokens` 150, `response_format` json_schema.
+- 요청: Azure OpenAI v1 Chat Completions `POST {AZURE_OPENAI_ENDPOINT}/openai/v1/chat/completions`, 본문 `model`=배포 이름(날짜형 api-version 없음, `conversation.chat_url`). 요청 값(`prompts.GENERATION`): `max_completion_tokens` 512, `reasoning_effort` low, `response_format` json_schema strict. gpt-6.1-terra는 `max_tokens`와 `temperature` 0.3을 받지 않는다(400, 2026-11-28 확인).
 - 그림으로 돌아간 턴은 문장 없이 `{"said": null, "reply": null, "input_mode", "resolved_by": "fallback"}`만 남깁니다. 친구가 답한 턴 수(`turn`, 2턴이면 종료)는 늘지 않습니다.
 - 친구 표정: 대본 답(button·exact, llm의 match)은 `tales.json`의 `replyExpressions`·`endExpressions`, 모델 말은 JSON의 `expression`(목록에 없으면 `neutral`). 화면은 값이 없으면 고른 행동의 표정을 그대로 씁니다.
 - Content Safety에 막히면 대화 기록의 `safety`에 `{"blocked": true, "categories": [...]}`만 남깁니다. 문장은 남기지 않고 보호자 알림도 없습니다. 대본 답은 출력 검사를 하지 않습니다.
@@ -366,15 +370,19 @@ API 모양(`POST /conversations/{id}/turn`)과 프론트 연결은 그대로입�
 - 아이 한 명이 하루(한국 날짜)에 모델을 부를 수 있는 횟수는 `prompts.DAILY_GENERATION_LIMIT`(30)입니다. 넘으면 부르지 않고 `fallback_to_picture: true`로 돌아갑니다. 아이 화면은 지금처럼 보기 버튼으로 돌아갑니다.
 - 셉니다: 키가 있어 실제로 부른 호출. 형식 오류로 다시 부른 호출, 실패·시간 초과도 비용이 들 수 있어 셉니다.
 - 세지 않습니다: 보기 선택, 보기와 같은 말(대본으로 답함), 키가 없을 때, 모델 전에 입력 안전 검사에서 막힌 경우.
-- 횟수는 대화 문서의 `generated`(날짜별)에 두고, 턴마다 그 아이 대화들의 오늘 값을 더해 봅니다. 제한에 걸리면 그 대화의 `limited`를 늘리고 리포트 `story.generation_limited`에 나옵니다.
+- 제한 판단은 아이·날짜별 카운터(`Store.reserve_generation`)로 합니다. 확인과 늘리기를 한 번에 해서(메모리: 잠금, Cosmos: `conversations` 파티션의 `usage_날짜` 문서를 etag 조건부 교체) 동시에 와도 넘지 않습니다. 대화 문서의 `generated`(날짜별)는 기록용으로 함께 셉니다. 제한에 걸리면 그 대화의 `limited`를 늘리고 리포트 `story.generation_limited`에 나옵니다.
 - 기기 기록을 프로필로 옮기면 대화 문서가 함께 옮겨지므로 그날 센 횟수도 이어집니다.
-- 알려진 한계: 같은 아이의 말 턴이 정확히 동시에 오면 둘 다 같은 횟수를 읽어 한두 번 넘을 수 있습니다. 로그아웃으로 기기 id를 새로 만들면 새 아이로 셉니다.
+- 기기 기록을 옮길 때 카운터는 프로필의 같은 날짜 수에 더합니다. 더한 원본 id를 프로필 문서의 `merged_from`에 남겨, 더한 뒤 원본 삭제가 실패해 다시 옮겨도 두 번 더하지 않습니다. 더하기가 실패하면 원본을 지우지 않고 실패로 끝나며, 다시 하면 이어서 합니다.
+- 대화 턴 저장은 `Store.update_conversation`(읽은 `rev`가 그대로일 때만 저장)으로 합니다. 모델을 기다리는 사이 같은 대화에 다른 턴이 저장되면 늦은 턴은 409로 버립니다(그 턴의 호출은 하루 수에 남음).
+- 알려진 한계: 로그아웃으로 기기 id를 새로 만들면 새 아이로 셉니다.
 
-| 서비스 | 키가 없을 때 | 키가 있는데 실패·시간 초과일 때 |
+안전 서비스가 없거나 실패할 때 (`AI_SAFETY_REQUIRED`, 기본 false. 배포에서는 true 권장):
+
+| 서비스 | 키가 없을 때 | 키가 있는데 실패·시간 초과일 때 | `AI_SAFETY_REQUIRED=true`일 때 |
 | --- | --- | --- |
-| Azure OpenAI (`conversation._ask_model`) | 부르지 않음 → 그림 선택 | 그림 선택 (형식 오류만 한 번 다시) |
-| Azure AI Language PII (`mask_pii`) | 로컬 규칙(전화번호·이메일) | 로컬 규칙 |
-| Azure AI Content Safety (`check`) | 통과 | 막음 |
+| Azure OpenAI (`conversation._ask_model`) | 부르지 않음 → 그림 선택 | 그림 선택 (형식 오류만 한 번 다시) | 같음 |
+| Azure AI Language PII (`mask_pii_checked`) | 로컬 규칙(전화번호·이메일)으로 가리고 계속 | 로컬 규칙으로 가리고 계속 | 키가 없거나 실패하면 모델을 부르지 않음 → 그림 선택 (보기와 같은 말은 대본 답) |
+| Azure AI Content Safety (`check`) | 통과 | 막음 | 키가 없어도 막음 |
 
 Azure로 마스킹한 뒤에도 로컬 규칙을 한 번 더 적용합니다.
 
@@ -382,12 +390,12 @@ Azure로 마스킹한 뒤에도 로컬 규칙을 한 번 더 적용합니다.
 
 | 하고 싶은 일 | 고칠 부분 |
 | --- | --- |
-| 친구 역할·말투 규칙·장면 제한 | `SYSTEM_PROMPT` (1~2문장, 질문 최대 1개, 반말, 비유·반어·농담·관용구 금지, 이야기 밖 주제·개인정보 질문 금지) |
-| 모델에 넘기는 정보 | `build_messages(tale, turn, friend_name, transcript)`. `turn` 0은 첫 질문과 choices, 1은 again과 extra. `friend_name`은 받침에 따라 라온이·보리·두리(`content.friend_name`). `transcript`는 마스킹된 아이 말 |
+| 친구 역할·말투 규칙·장면 제한 | `SYSTEM_PROMPT`·`REPLY_RULES` (첫 턴 친구 반말 1~2문장·마지막 턴 존댓말 서술, 질문 0개, 비유·반어·농담·관용구 금지, 이야기 밖 주제·개인정보 질문 금지) |
+| 모델에 넘기는 정보 | `build_messages(tale, turn, friend_name, transcript, context)`. `turn` 0은 첫 질문과 choices, 1은 again과 extra. `context`는 고른 행동 번호(`conv["actions"]`, `/talk` 때 그 산책의 story_action 기록에서 읽음)와 이전 턴의 마스킹된 말·답(그림으로 돌아간 턴 제외). 마지막 턴(1)은 `REPLY_RULES[1]`: 대본 ends처럼 일어난 일을 짧은 존댓말로 서술하고 질문하지 않음(`MAX_QUESTIONS_BY_TURN`). `friend_name`은 받침에 따라 라온이·보리·두리(`content.friend_name`). `transcript`는 마스킹된 아이 말 |
 | 응답 모양 | `RESPONSE_SCHEMA` (바꾸면 `parse()`도 함께) |
 | 응답으로 친구 답 정하기 | `resolve(tale, turn, output)`: match면 대본 답·표정, match null·offTopic false면 reply, 그 밖은 None |
 | 형식 확인 | `parse(content)`: 모양이 틀리면 None (conversation.py가 한 번 다시 부름) |
-| 생성 값 | `GENERATION` (`temperature`, `max_tokens`, `response_format`) |
+| 생성 값 | `GENERATION` (`max_completion_tokens`, `reasoning_effort`, `response_format`). `MAX_COMPLETION_TOKENS`·`REASONING_EFFORT` |
 | 코드 검사 기준 | `MAX_SENTENCES`(2), `MAX_QUESTIONS`(1), `MAX_REPLY_CHARS`(60), `BANNED_WORDS`, `check_reply()` |
 | 하루 모델 호출 수 | `DAILY_GENERATION_LIMIT` (아이 한 명, 한국 날짜 기준, 지금 30) |
 | 안전 검사 기준 | `INPUT_MAX_SEVERITY`(아이 입력, 지금 2: 4 이상 막음), `OUTPUT_MAX_SEVERITY`(모델 말, 지금 0) |
@@ -402,7 +410,7 @@ Azure로 마스킹한 뒤에도 로컬 규칙을 한 번 더 적용합니다.
 
 - `POST /lessons/mirror/walks/{id}/record`에 기기에서 계산한 결과만 선택 항목으로 보냅니다: `score`(0~100), `score_version`(기준 버전, 예 `face-v1.0`), `stars`(0~3), `tracked_sec`, `attempts`, `end_reason`(locked·skipped·cameraDenied·exit).
 - 영상, 얼굴 특징점, blendshape 값은 받지 않습니다. 정해지지 않은 칸을 보내면 422입니다 (`schemas.MirrorRecord`).
-- 프론트는 지금 `score: null`만 보냅니다. 기준이 정해지면 `frontend/src/Activities.jsx`의 `api.recordMirror` 호출에 값을 더합니다.
+- 프론트(`frontend/src/mirrorSession.js`의 `record()`)는 요약 칸을 모두 보냅니다. 기준값이 임시(`frontend/src/mirrorBaseline.json`의 `status: provisional`)인 동안은 `score`·`stars`·`score_version`이 null이고 `mode`·`tracked_sec`·`attempts`·`end_reason`만 채웁니다. 자세한 내용은 `docs/ai/HANDOFF-AI.md` 학습 2.
 
 ### 키 설정
 
@@ -420,7 +428,7 @@ Azure로 마스킹한 뒤에도 로컬 규칙을 한 번 더 적용합니다.
 3. `POST /conversations/{conversation_id}/turn`에 `{"text": "비행기가 멀리 날아갔으면 좋겠어", "input_mode": "voice"}`
    - 짧은 반말이 `reply`로 오고 `fallback_to_picture: false`이면 모델 답 성공입니다. 보기와 같은 뜻의 말(예: "같이 놀고 싶어")은 대본 답이 옵니다.
    - `fallback_to_picture: true`이면 서버 로그에서 어느 단계가 실패했는지 봅니다. 예: `Azure OpenAI 실패: HTTPStatusError`, `모델 응답 형식이 맞지 않음`, `모델 응답으로 답을 정하지 못함`
-   - 처음 연결할 때 structured outputs(`response_format` json_schema, strict)를 그 배포(모델·API 버전 `2024-10-21`)가 받는지 봅니다. 400이 오면 배포 모델을 확인합니다.
+   - v1 API(`/openai/v1/chat/completions`)에서 structured outputs(json_schema strict)·`max_completion_tokens`·`reasoning_effort`를 그 배포가 받는지 봅니다. 400이면 응답의 `param`(예: max_tokens, temperature)을 확인합니다. gpt-6.1-terra는 2026-11-28에 받는 것을 확인했습니다.
 4. 개인정보: `backend` 폴더에서 아래 명령으로 `.env`의 Language 키를 써서 가린 결과를 봅니다. 이름과 번호가 `*` 또는 `[전화번호]`로 바뀌면 정상입니다.
    ```sh
    python -c "from app.services import safety; print(safety.mask_pii('내 이름은 김하늘이고 010-1234-5678이야'))"

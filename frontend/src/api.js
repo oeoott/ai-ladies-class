@@ -99,6 +99,13 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
   return {
     enabled: Boolean(root),
     // 공통 산책
+    // Preserve status: only a confirmed missing walk (404), never offline/401/500, may be recreated.
+    getWalk: async (walkId) => {
+      const who = await whoFor(timeout)
+      if (!who || who === LATE) return { status: 0, data: null }
+      const { status, data } = await call('GET', `/walks/${id(walkId)}`, { token: who.token })
+      return { status, data }
+    },
     startWalk: ({ childId, topicId, level, day, review = false }) => learn((who) => (
       { path: '/walks', body: { childId: childId ?? who.childId, topicId, level, day, review } }
     )),
@@ -111,16 +118,29 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 학습 1 감정 탐색
     answerEmotion: (walkId, { selected, usedHint = false }) => post(`/lessons/emotion/walks/${id(walkId)}/answer`, { selected, usedHint }),
     // 학습 2 표정 거울
-    recordMirror: (walkId, { mode, score = null, skipped = false }) => post(`/lessons/mirror/walks/${id(walkId)}/record`, { mode, score, skipped }),
+    // 요약 값만 보낸다 (영상·얼굴 특징·blendshape 값은 보내지 않음, 서버도 받지 않음)
+    recordMirror: (walkId, {
+      mode, score = null, skipped = false, scoreVersion = null, stars = null, trackedSec = null, attempts = null,
+      endReason = null,
+    }) => post(`/lessons/mirror/walks/${id(walkId)}/record`, {
+      mode, score, skipped, scoreVersion, stars, trackedSec, attempts, endReason,
+    }),
     // 학습 3 동화·대화 (대화 시작·턴은 화면이 답을 기다린다)
     pickStoryAction: (walkId, actionIndex) => post(`/lessons/story/walks/${id(walkId)}/action`, { actionIndex }),
-    startTalk: (walkId, { character } = {}) => (
-      learn({ path: `/lessons/story/walks/${id(walkId)}/talk`, body: character ? { character } : {} }, { reply: true })
+    // actionIndex: 화면에서 지금 고른 행동. 행동 저장(pickStoryAction)이 늦거나 실패해도 대화가 이 행동으로 시작한다
+    startTalk: (walkId, { character, actionIndex } = {}) => (
+      learn({
+        path: `/lessons/story/walks/${id(walkId)}/talk`,
+        body: { ...(character ? { character } : {}), ...(Number.isInteger(actionIndex) ? { actionIndex } : {}) },
+      }, { reply: true })
     ),
     sendTalkTurn: (conversationId, { choiceIndex = null, text = null, inputMode = 'picture' }) => (
       learn({ path: `/conversations/${id(conversationId)}/turn`, body: { choiceIndex, text, inputMode } }, { reply: true })
     ),
     endTalk: (conversationId) => post(`/conversations/${id(conversationId)}/end`),
+    // Azure Speech: 서버에 설정이 있는지, 그리고 10분짜리 토큰 (키는 서버에만). 실패하면 null → 기존 방식으로
+    speechStatus: async () => (root ? (await call('GET', '/speech/status', {})).data : null),
+    speechToken: () => learn((who) => ({ path: '/speech/token', body: { childId: who.childId } }), { reply: true }),
 
     // 보호자 화면: 항상 보호자 토큰을 붙인다
     signup: (email, password) => call('POST', '/auth/signup', { body: { email, password } }),

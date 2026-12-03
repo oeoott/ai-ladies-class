@@ -163,7 +163,7 @@ class TalkTurnOut(BaseModel):
     ask: str | None = None  # 다음 질문 (추가 대화)
     choices: list[str] | None = None
     fallback_to_picture: bool = False  # 인식 실패·차단 시 그림 선택으로 돌아감
-    expression: str | None = None  # 친구 표정 (joy·surprise·sad·anger·neutral). 없으면 화면이 정함
+    expression: str | None = None  # 친구 표정 (joy·surprise·sad·anger·neutral·fear·disgust). 없으면 화면이 정함
 
 
 
@@ -1076,9 +1076,10 @@ class TodayWalk(BaseModel):
 
 
 class TalkStartIn(BaseModel):
-    """대화 시작 (선택). 숲 친구 id만 받는다. 아이가 붙인 별명은 받지 않는다."""
+    """대화 시작 (선택). 숲 친구 id와 화면에서 지금 고른 행동 번호만 받는다. 아이가 붙인 별명은 받지 않는다."""
     model_config = ConfigDict(extra="forbid")
     character: Character = "lion"
+    action_index: int | None = Field(default=None, ge=0)  # 없으면 story_action 기록의 마지막 행동
 
 
 class DeleteAccountIn(BaseModel):

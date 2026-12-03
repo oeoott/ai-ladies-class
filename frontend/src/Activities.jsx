@@ -1,16 +1,19 @@
 import { useNarration } from './narration.js'
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
 import { startFacePreview } from './facePreview.js'
+import mirrorBaseline from './mirrorBaseline.json'
+import { createMirrorSession, mirrorLine } from './mirrorSession.js'
 import { feelingPractice, PracticeObject } from './FeelingPractice.jsx'
 import { GuidePortrait, PaintedFriend } from './PaintedFriend.jsx'
 import './activities.css'
 import { TaleActions, TaleScene } from './ForestTale.jsx'
 import { forestTales } from './forestTales.js'
+import { surpriseContexts, taleClues } from './learningFeedback.js'
 import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { api } from './api.js'
-import { friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
+import { connectServerTalk, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
 // LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
@@ -80,17 +83,15 @@ function Action({ children, ...props }) {
     </button>
   )
 }
-function Choice({ selected, children, ...props }) {
+function Choice({ selected, bubble = false, children, ...props }) {
   return (
     <button
       type="button"
-      className={'edu-choice' + (selected ? ' is-selected' : '')}
+      className={'edu-choice' + (bubble ? ' edu-word-bubble' : '') + (selected ? ' is-selected' : '')}
       aria-pressed={Boolean(selected)}
       {...props}
     >
-      <span className="edu-choice-mark" aria-hidden="true">
-        {selected ? '✓' : ''}
-      </span>
+      {!bubble && <span className="edu-choice-mark" aria-hidden="true" />}
       {children}
     </button>
   )
@@ -100,8 +101,12 @@ export const CardPortrait = createContext('boy')
 function EmotionCard({ feeling, alt = FEELINGS[feeling].clue }) {
   const portrait = useContext(CardPortrait)
   const prefix = portrait === 'girl' ? 'girl-' : ''
+  // Draft emotions (preview builds) have no card picture yet: show the clue in a card frame instead.
+  const [missing, setMissing] = useState(false)
+  if (missing) return <div className="edu-emotion-card edu-card-missing" role="img" aria-label={alt}>{alt}</div>
   return (
     <img
+      onError={() => setMissing(true)}
       className="edu-emotion-card"
       src={import.meta.env.BASE_URL + 'art/cards/' + prefix + feeling + '.webp'}
       width="626"
@@ -177,13 +182,15 @@ function FaceZoom({ feeling, onClose }) {
 function FaceDetail({ feeling }) {
   return (
     <div className={'face-detail face-detail-' + feeling}>
-      <EmotionCard feeling={feeling} />
-      <span aria-hidden="true" />
+      <div className="face-detail-image">
+        <EmotionCard feeling={feeling} />
+        <span aria-hidden="true" />
+      </div>
     </div>
   )
 }
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title }) {
-  useNarration(voiceLine)
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false }) {
+  useNarration(voiceLine, undefined, narrator)
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -208,6 +215,7 @@ function Board({ title, description, illustration, guide, className = '', childr
     <section
       className={`edu-board ${illustration ? 'edu-spread' : 'edu-preparation'} ${className}`.trim()}
       aria-labelledby={id}
+      data-narrator={narrator || undefined}
     >
       {illustration ? (
         <>
@@ -223,14 +231,14 @@ function Board({ title, description, illustration, guide, className = '', childr
     </section>
   )
 }
-function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext }) {
+function EmotionIntroduction({ feeling, friend, active, text, onNext }) {
   const heading = useRef(null)
   const id = useId()
-  useNarration(meaning + ' ' + example, onNext)
+  useNarration(text)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [feeling])
+  }, [text])
 
   return (
     <section className="edu-board edu-intro" aria-labelledby={id}>
@@ -243,8 +251,8 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
           <div className="edu-header">
             <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
           </div>
-          <p>{meaning}</p>
-          <p>{example}</p>
+          <p>{text}</p>
+          <div className="edu-intro-actions"><Action onClick={onNext}>다음</Action></div>
         </div>
       </div>
     </section>
@@ -269,23 +277,43 @@ const PLACEMENT = [
     hint: '눈과 입이 동그래진 얼굴을 찾아봐요.',
   },
 ]
+function QuizFeedback({ hint, illustration, friend, active, onContinue, nextLabel }) {
+  const title = '딩동댕! 맞았어요!'
+  return (
+    <Board
+      title={title}
+      description={hint}
+      voiceLine={title + ' ' + hint}
+      illustration={illustration}
+      guide={<GuidePortrait friend={friend} active={active} />}
+    >
+      <Action onClick={onContinue}>{nextLabel}</Action>
+    </Board>
+  )
+}
+
+function QuizHint({ level, detail, onNext }) {
+  const hint = useRef(null)
+  useEffect(() => {
+    if (level) hint.current?.focus()
+  }, [level])
+  if (!level) return null
+  return (
+    <div className="edu-quiz-hint">
+      <p ref={hint} tabIndex="-1" className="edu-note">{detail}</p>
+      {level < 3 && <button type="button" className="edu-secondary" onClick={onNext}>
+        {level === 1 ? '단서 하나 더 보기' : '친구와 함께 보기'}
+      </button>}
+    </div>
+  )
+}
+
 export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
   const state = progress.placement || {}
   const idx = state.index === 1 ? 1 : 0
   const item = PLACEMENT[idx]
-  const solved = state.choice === item.target
-  function choose(value) {
-    if (solved) return
-    if (value === item.target) return advance()
-    onUpdate({
-      placement: {
-        ...state,
-        index: idx,
-        choice: value,
-        picks: [...(state.picks || []), value],
-        usedHint: Boolean(state.usedHint) || value !== item.target,
-      },
-    })
+  function update(values) {
+    onUpdate({ placement: { ...state, index: idx, ...values } })
   }
   function advance() {
     // Each question's taps are kept so the result can be recorded (backend: POST /children/{id}/placement).
@@ -294,197 +322,232 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
     if (idx === 0) onUpdate({ placement: { index: 1, usedHint: Boolean(state.usedHint), answers } })
     else onDone(state.usedHint ? 'basic' : 'expand', answers)
   }
-  if (!state.introduced && !state.choice) {
+  if (state.choice === item.target) {
+    return (
+      <QuizFeedback
+        hint={FEELINGS[item.target].clue}
+        illustration={<figure className="edu-figure"><EmotionCard feeling={state.choice} /></figure>}
+        friend={friend}
+        active={active}
+        onContinue={advance}
+        nextLabel={idx === 0 ? '다음 얼굴 보기' : '준비 놀이 마치기'}
+      />
+    )
+  }
+  if (!state.introduced && !item.alternatives.includes(state.choice)) {
     return (
       <EmotionIntroduction
         feeling={item.target}
         friend={friend}
         active={active}
-        meaning={item.meaning}
-        example={item.example}
-        onNext={() => onUpdate({ placement: { ...state, index: idx, introduced: true } })}
+        text={state.showExample ? item.example : item.meaning}
+        onNext={() => update(state.showExample ? { introduced: true } : { showExample: true })}
       />
     )
   }
+  const hintLevel = state.hintLevel || (item.alternatives.includes(state.choice) ? 1 : 0)
+  const hint = [null, item.example, item.hint, FEELINGS[item.target].clue][hintLevel]
   return (
-    <Board title={item.prompt} voiceLine={state.choice && !solved ? item.hint : item.prompt}>
+    <Board title={item.prompt} voiceLine={hintLevel ? hint : item.prompt}>
       <div className="edu-placement-prompt">
         <div className="edu-placement">
           {item.alternatives.map((key) => (
             <button
               type="button"
               key={key}
-              aria-pressed={state.choice === key}
               aria-label={FEELINGS[key].clue}
-              disabled={solved}
-              className={'edu-picture-choice' + (state.choice === key ? ' is-selected' : '')}
-              onClick={() => choose(key)}
+              className="edu-picture-choice"
+              onClick={() => update({
+                choice: key,
+                usedHint: Boolean(state.usedHint) || key !== item.target,
+                // wrong taps are kept for the placement record; the right one is added in advance()
+                ...(key !== item.target ? {
+                  picks: [...(state.picks || []), key],
+                  hintLevel: Math.min(3, Math.max(state.hintLevel || 1, (state.picks?.length || 0) + 1)),
+                } : {}),
+              })}
             >
               <EmotionCard feeling={key} alt="" />
-              {state.choice === key && (
-                <span className="edu-picture-check" aria-hidden="true">
-                  ✓
-                </span>
-              )}
             </button>
           ))}
         </div>
+        <QuizHint level={hintLevel} detail={hint} onNext={() => update({ hintLevel: hintLevel + 1 })} />
         <GuidePortrait friend={friend} className="edu-placement-guide" active={active} />
-      </div>
-      <div className="edu-action-row">
-        <p role="status">
-          {solved ? '찾았어요! ' + FEELINGS[item.target].clue : state.choice ? item.hint : ''}
-        </p>
-        {solved && (
-          <Action onClick={advance}>{idx === 0 ? '다음 얼굴 보기' : '학습 시작하기'}</Action>
-        )}
       </div>
     </Board>
   )
 }
+
 function EmotionActivity({ fact, feeling, friend, state, update, next, expanded, active, walkId }) {
   const practice = feelingPractice[feeling]
   // Older walks saved word choices before the introductory scenes existed.
-  const phase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
-  const cueFound = state.cue === practice.target
-  const card = (
-    <figure className="edu-figure">
-      <EmotionCard feeling={feeling} />
-    </figure>
-  )
-  if (phase === 'intro') {
+  const savedPhase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
+  const wrongCue = savedPhase === 'cue-result' && state.cue !== practice.target
+  const wrongWord = savedPhase === 'word-result' && state.solved !== true
+  const phase = wrongCue ? 'discovery' : wrongWord ? 'words' : savedPhase
+  const guide = <GuidePortrait friend={friend} active={active} />
+  const card = <figure className="edu-figure"><EmotionCard feeling={feeling} /></figure>
+  if (phase === 'intro' || phase === 'example') {
     return (
       <EmotionIntroduction
         feeling={feeling}
         friend={friend}
         active={active}
-        meaning={practice.meaning}
-        example={practice.example}
-        onNext={() => update({ practicePhase: 'experiment' })}
+        text={phase === 'intro' ? practice.meaning : practice.example}
+        onNext={() => update({ practicePhase: phase === 'intro' ? 'example' : 'experiment' })}
       />
     )
   }
-  if (phase === 'experiment' || phase === 'discovery') {
-    const revealed = phase === 'discovery'
+  if (phase === 'experiment' || phase === 'reaction') {
+    const revealed = phase === 'reaction'
     return (
       <Board
         title={revealed ? practice.afterTitle : practice.beforeTitle}
-        description={revealed ? practice.reaction : practice.before}
-        voiceLine={revealed ? practice.reaction + ' ' + practice.cueQuestion : practice.before}
-        guide={revealed && <GuidePortrait friend={friend} active={active} />}
+        description={revealed ? undefined : practice.before}
+        voiceLine={revealed ? practice.reaction : practice.before}
+        className={feeling === 'surprise' && !revealed ? 'edu-surprise-box' : undefined}
         illustration={
           <div className="edu-figure practice-field">
-            {revealed ? <FaceDetail feeling={feeling} /> : (
-              <figure className="practice-field-friend">
-                <Portrait friend={friend} feeling="neutral" active={active} gesture="listen" />
-              </figure>
-            )}
+            <figure className="practice-field-friend">
+              <Portrait friend={friend} feeling={revealed ? feeling : 'neutral'} active={active} gesture={revealed ? 'speak' : 'listen'} />
+            </figure>
             <PracticeObject
               feeling={feeling}
               revealed={revealed}
-              onAct={revealed ? undefined : () => update({ practicePhase: 'discovery' })}
+              onAct={revealed ? undefined : () => update({ practicePhase: 'reaction' })}
             />
           </div>
         }
       >
         {revealed && (
           <>
-            <p className="edu-prompt">
-              {practice.cueQuestion}
-            </p>
-            <div className="practice-cue-options" role="group" aria-label="표정 단서">
-              {practice.cues.map((cue) => (
-                <Choice
-                  key={cue}
-                  selected={state.cue === cue}
-                  disabled={cueFound}
-                  onClick={() => update(cue === practice.target ? { cue, practicePhase: 'words' } : { cue })}
-                >
-                  {cue}
-                </Choice>
-              ))}
-            </div>
-            <p className="edu-feedback" role="status">
-              {cueFound ? fact.clue : state.cue ? practice.cueHint : ''}
-            </p>
-            {cueFound && (
-              <Action onClick={() => update({ practicePhase: 'words' })}>마음 낱말 고르기</Action>
-            )}
+            <blockquote className="edu-speech">{practice.reaction}</blockquote>
+            <Action onClick={() => update({ practicePhase: 'discovery' })}>표정 살펴보기</Action>
           </>
         )}
+      </Board>
+    )
+  }
+  if (phase === 'discovery') {
+    const hintLevel = wrongCue ? state.cueHintLevel || 1 : 0
+    const hint = [null, practice.example, practice.cueHint, practice.target + ' 모양을 그림에서 찾아봐요.'][hintLevel]
+    return (
+      <Board
+        title={practice.cueQuestion}
+        voiceLine={hintLevel ? hint : practice.cueQuestion}
+        guide={guide}
+        illustration={
+          <div className="edu-figure practice-field practice-field-detail">
+            <FaceDetail feeling={feeling} />
+            <PracticeObject feeling={feeling} revealed />
+          </div>
+        }
+      >
+        <QuizHint level={hintLevel} detail={hint} onNext={() => update({ cueHintLevel: hintLevel + 1 })} />
+        <div className="practice-cue-options" role="group" aria-label="표정 단서">
+          {practice.cues.map((cue) => (
+            <Choice
+              key={cue}
+              onClick={() => update({ cue, practicePhase: 'cue-result', cueHintLevel: wrongCue ? Math.max(state.cueHintLevel || 1, 2) : 1 })}
+            >
+              {cue}
+            </Choice>
+          ))}
+        </div>
+      </Board>
+    )
+  }
+  if (phase === 'cue-result' || phase === 'word-result') {
+    const cueResult = phase === 'cue-result'
+    return (
+      <QuizFeedback
+        hint={fact.clue}
+        illustration={cueResult ? <figure className="edu-figure"><FaceDetail feeling={feeling} /></figure> : card}
+        friend={friend}
+        active={active}
+        onContinue={() => {
+          if (cueResult) update({ practicePhase: feeling === 'surprise' ? 'surprise-context' : 'words', cue: null })
+          else next()
+        }}
+        nextLabel={cueResult ? '마음 낱말 고르기' : '감정 탐색 마치기'}
+      />
+    )
+  }
+  if (phase === 'surprise-context' || phase === 'fear-context') {
+    const [title, line] = surpriseContexts[phase === 'surprise-context' ? 0 : 1]
+    return (
+      <Board title={title} description={line} illustration={card} guide={guide}>
+        <Action onClick={() => update({ practicePhase: phase === 'surprise-context' ? 'fear-context' : 'words' })}>
+          {phase === 'surprise-context' ? '또 다른 마음 살펴보기' : '마음 낱말 고르기'}
+        </Action>
       </Board>
     )
   }
   const words = expanded ? [fact.word, fact.kin, fact.opposite] : [fact.word, fact.opposite]
   // Answer position per emotion (emotions.json 'oppositeFirst'), stable on repeat visits.
   if (fact.oppositeFirst) words.unshift(words.pop())
-  const selected = Array.isArray(state.selected)
+  const selected = !wrongWord && Array.isArray(state.selected)
     ? state.selected.filter((x) => words.includes(x))
     : []
-  const done = Boolean(state.solved)
-  // The server only keeps a record; the screen judges answers on its own.
+  // The server only keeps a record (with whether a wrong answer was seen first); the screen judges answers.
   function record(choice) {
     if (walkId) api.answerEmotion(walkId, { selected: choice, usedHint: Boolean(state.hinted) })
   }
+  function answer(correct, selection = selected) {
+    record(selection)
+    update({
+      selected: selection, solved: correct, practicePhase: 'word-result',
+      ...(correct ? {} : { hinted: true, wordHintLevel: state.hinted ? Math.max(state.wordHintLevel || 1, 2) : 1 }),
+    })
+  }
   function pick(word) {
-    if (done) return
-    if (!expanded) record([word])
-    if (!expanded && word === fact.word) return next()
-    if (!expanded) return update({ selected: [word], feedback: fact.clue, hinted: true })
-    const current = selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word]
-    update({ selected: current, feedback: '' })
+    if (!expanded) return answer(word === fact.word, [word])
+    update({
+      practicePhase: 'words',
+      selected: selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word],
+    })
   }
-  function submit() {
-    record(selected)
-    const correct =
-      selected.length > 0 && selected.every((word) => word === fact.word || word === fact.kin)
-    if (correct) return next()
-    update({ feedback: '그림을 다시 볼까요? ' + fact.clue, hinted: true })
-  }
+  const hintLevel = state.hinted || wrongWord ? state.wordHintLevel || 1 : 0
+  const hint = [null, practice.example, fact.clue, '이 마음은 ‘' + fact.label + '’이에요. 어울리는 말을 골라 봐요.'][hintLevel]
   return (
     <Board
       title="어떤 마음일까요?"
-      className="edu-word-choice"
-      description={
-        expanded
-          ? '맞는 말을 하나나 두 개 골라요.'
-          : '맞는 말 하나를 골라요.'
-      }
+      description={expanded ? '맞는 말을 하나나 두 개 골라요.' : '맞는 말 하나를 골라요.'}
+      voiceLine={hintLevel ? hint : undefined}
       illustration={card}
-      guide={<GuidePortrait friend={friend} active={active} />}
+      guide={guide}
     >
-      <div
-        className={expanded ? 'edu-choices edu-multiple' : 'edu-choices'}
-        role="group"
-        aria-label="마음 낱말"
-      >
-        {words.map((w) => (
-          <Choice key={w} selected={selected.includes(w)} disabled={done} onClick={() => pick(w)}>
-            {w}
+      <QuizHint level={hintLevel} detail={hint} onNext={() => update({ wordHintLevel: hintLevel + 1 })} />
+      <div className="edu-choices edu-word-options" role="group" aria-label="마음 낱말">
+        {words.map((word) => (
+          <Choice bubble key={word} selected={selected.includes(word)} onClick={() => pick(word)}>
+            {word}
           </Choice>
         ))}
       </div>
-      <p role="status" className="edu-feedback">
-        {state.feedback}
-      </p>
-      {done ? (
-        <Action onClick={next}>표정 연습으로</Action>
-      ) : (
-        expanded && <Action onClick={submit} disabled={selected.length === 0}>
+      {expanded && (
+        <Action disabled={selected.length === 0} onClick={() => answer(selected.every((word) => word === fact.word || word === fact.kin))}>
           선택 확인하기
         </Action>
       )}
     </Board>
   )
 }
-function useCamera(active) {
+// onCamera(event, payload): 'on' (camera opened), 'failed' (request refused or failed), 'off' (stopped,
+// rest, hidden tab, leaving), 'frame' ({ faces }, time). Frames stay on the device.
+function useCamera(active, onCamera = () => {}) {
   const [status, setStatus] = useState('off')
   const [facePresent, setFacePresent] = useState(false)
+  const [analysisRetrying, setAnalysisRetrying] = useState(false)
   const stopPreview = useRef(null)
   const stream = useRef(null),
     pending = useRef(0),
     video = useRef(null)
+  const notify = useRef(onCamera)
+  notify.current = onCamera
   function stop() {
+    if (stream.current) notify.current('off')
+    setAnalysisRetrying(false)
     pending.current += 1
     stopPreview.current?.()
     stopPreview.current = null
@@ -536,8 +599,12 @@ function useCamera(active) {
         ),
       )
       setStatus('on')
+      notify.current('on', performance.now()) // the stream is granted: this counts as a camera practice
     } catch {
-      if (request === pending.current) setStatus('unavailable')
+      if (request === pending.current) {
+        setStatus('unavailable')
+        notify.current('failed')
+      }
     }
   }
   useEffect(() => {
@@ -551,7 +618,12 @@ function useCamera(active) {
           if (stream.current !== acquired) return
           try {
             stopPreview.current = startFacePreview(element, (present) => {
-              if (stream.current === acquired) setFacePresent(present === true)
+              if (stream.current !== acquired) return
+              setFacePresent(present === true)
+              setAnalysisRetrying(present === null)
+              if (present === null) notify.current('frame', { faces: [], analysisUnavailable: true }, performance.now())
+            }, (frame, time) => {
+              if (stream.current === acquired) notify.current('frame', frame, time)
             })
           } catch {
             setFacePresent(false)
@@ -561,29 +633,73 @@ function useCamera(active) {
           if (stream.current === acquired) {
             stop()
             setStatus('unavailable')
+            notify.current('failed')
           }
         })
     }
   }, [status])
-  return { status, video, start, off, facePresent }
+  return { status, video, start, off, facePresent, analysisRetrying }
 }
 
 function MirrorActivity({ fact, feeling, friend, active, state, update, next, walkId }) {
+  // Score on the device (mirrorScore). Only the summary is recorded on the server.
+  const mirror = useRef(null)
+  if (!mirror.current || mirror.current.feeling !== feeling) {
+    // ?mirrorScore=1: the team's webcam test with the provisional baseline (children do not see scores before
+    // the baseline is confirmed: AGENTS.md).
+    const force = typeof location !== 'undefined' && new URLSearchParams(location.search).get('mirrorScore') === '1'
+    mirror.current = { feeling, session: createMirrorSession(mirrorBaseline, feeling, { force }) }
+  }
+  const [view, setView] = useState(null)
   // Without camera permission (mediaAccess.js) the child copies the pictures; the camera is never offered.
   const allowed = useMediaAccess().camera
-  const camera = useCamera(active && allowed)
-  const cameraUsed = useRef(false)
-  useEffect(() => {
-    if (camera.status === 'on') cameraUsed.current = true
-  }, [camera.status])
+  const camera = useCamera(active && allowed, (event, payload, time) => {
+    const session = mirror.current.session
+    if (event === 'on') session.cameraStarted(payload)
+    else if (event === 'failed') session.cameraFailed()
+    else if (event === 'off') {
+      session.cameraStopped()
+      setView(null)
+    } else if (event === 'frame') {
+      const next = session.frame(payload, time)
+      // Re-render only when what the child sees changes (frames arrive about 10 times a second).
+      setView((prev) => (prev && next && prev.phase === next.phase && prev.reason === next.reason
+        && prev.stars === next.stars && prev.hint === next.hint ? prev : next))
+    }
+  })
+  const scoreLine = camera.status === 'on' ? mirrorLine(view) : null
+  const succeeded = view?.phase === 'locked'
+  // The prominent instruction and narration must agree with calibration. Otherwise the child may
+  // already be smiling when that smile is stored as their resting face and subtracted from scores.
+  const calibrating = mirror.current.session.supported && camera.status === 'on'
+    && (!view || view.phase === 'calibrating')
+  // While scoring, the instruction slot (front-end layout: the motion line) follows calibration, tracking
+  // help, the expression hint, the hold and completion. Otherwise it shows the motion as before.
+  const scoring = mirror.current.session.supported && camera.status === 'on'
+  const practiceLine = !scoring ? fact.motion
+    : camera.analysisRetrying ? '표정 분석을 다시 준비하고 있어요.'
+    : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
+    : succeeded ? '표정을 따라 하는 연습을 마쳤어요.'
+    : scoreLine ?? fact.motion
+  const cameraOn = camera.status === 'on' || camera.status === 'waiting'
+  const cameraLabel = {
+    on: '카메라 끄기',
+    waiting: '카메라 요청 취소',
+    unavailable: '카메라 다시 켜기',
+  }[camera.status] || '카메라로 내 모습 보기'
   const [zoomed, setZoomed] = useState(false)
   const ways = feelingPractice[feeling].expression
-  if (state.mirrorPhase === 'express' || state.mirrorPhase === 'response') {
-    const chosen = state.mirrorPhase === 'response' ? ways[state.mirrorChoice] : null
+  const chosen = ways[state.mirrorChoice]
+  if (state.mirrorPhase === 'express' || (chosen && ['response', 'answer'].includes(state.mirrorPhase))) {
+    const showingAnswer = state.mirrorPhase === 'answer'
+    const showingPractice = state.mirrorPhase === 'response'
+    const title = showingAnswer ? '친구가 이렇게 답했어요' : '내 마음을 전해 봐요'
+    const description = showingAnswer ? chosen.answer : showingPractice ? chosen.practice : '말이나 몸짓을 골라요.'
     return (
       <Board
-        title={chosen ? '친구가 이렇게 답했어요' : '내 마음을 전해 봐요'}
-        description={chosen ? chosen.practice : '말이나 몸짓을 골라요.'}
+        title={title}
+        description={description}
+        focusKey={state.mirrorPhase}
         guide={<GuidePortrait friend={friend} active={active} />}
         illustration={
           <figure className="edu-figure">
@@ -591,13 +707,10 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
           </figure>
         }
       >
-        {chosen ? (
-          <>
-            <p className="edu-response-copy">
-              {chosen.answer}
-            </p>
-            <Action onClick={next}>연습 마치기</Action>
-          </>
+        {showingAnswer ? (
+          <Action onClick={next}>연습 마치기</Action>
+        ) : showingPractice ? (
+          <Action onClick={() => update({ mirrorPhase: 'answer' })}>친구의 답 보기</Action>
         ) : (
           <div className="edu-choices" role="group" aria-label="마음을 전하는 방법">
             {ways.map((way, index) => (
@@ -617,8 +730,8 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   }
   return (
     <Board
-      title="표정을 따라 해 봐요"
-      voiceLine={fact.motion}
+      title={succeeded ? '표정을 잘 따라 했어요!' : '표정을 따라 해 봐요'}
+      voiceLine={succeeded ? '표정을 잘 따라 했어요! 마음을 전해 볼까요?' : practiceLine}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <figure className="edu-figure edu-mirror-figure">
@@ -630,45 +743,49 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
         </figure>
       }
     >
-      <p className="edu-response-copy">
-        {fact.motion}
+      <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')} role={scoring ? 'status' : undefined}>
+        {practiceLine}
       </p>
       {camera.status === 'on' && (
         <div className="edu-camera">
           <video ref={camera.video} muted autoPlay playsInline aria-label="이 기기의 내 모습" />
         </div>
       )}
+      {!scoring && (
+        <p role="status" className="edu-note edu-camera-status">
+          {camera.status === 'on'
+            ? camera.facePresent
+              ? '얼굴이 화면에 보여요.'
+              : '내 모습은 이 화면에만 보여요.'
+            : camera.status === 'waiting'
+              ? '카메라를 열고 있어요.'
+              : camera.status === 'unavailable'
+                ? '카메라가 꺼져 있어요. 그림을 봐요.'
+                : null}
+        </p>
+      )}
       <div className="edu-mirror-actions">
-        {!allowed ? null : camera.status === 'on' || camera.status === 'waiting' ? (
-          <button className="edu-secondary" type="button" onClick={camera.off}>
-            {camera.status === 'waiting' ? '카메라 요청 취소' : '카메라 끄기'}
-          </button>
-        ) : (
-          <button className="edu-secondary" type="button" onClick={camera.start}>
-            {camera.status === 'unavailable' ? '카메라 다시 켜기' : '카메라로 내 모습 보기'}
+        {allowed && (
+          <button className="edu-secondary" type="button" onClick={cameraOn ? camera.off : camera.start}>
+            {cameraLabel}
           </button>
         )}
         <Action
           onClick={() => {
             camera.off()
-            if (walkId) api.recordMirror(walkId, { mode: cameraUsed.current ? 'camera' : 'touch', score: null })
+            if (walkId) api.recordMirror(walkId, mirror.current.session.record())
             update({ mirrorPhase: 'express' })
           }}
         >
-          표정 연습 마쳤어요
+          {succeeded ? '마음 전하기' : '표정 연습 마쳤어요'}
         </Action>
       </div>
-      <p role="status" className="edu-note edu-camera-status">
-        {camera.status === 'on'
-          ? camera.facePresent
-            ? '얼굴이 화면에 보여요.'
-            : '내 모습은 이 화면에만 보여요.'
-          : camera.status === 'waiting'
-            ? '카메라를 열고 있어요.'
-            : camera.status === 'unavailable'
-              ? '카메라가 꺼져 있어요. 그림을 봐요.'
-              : null}
-      </p>
+      {scoring && view && (view.phase === 'scoring' || view.phase === 'locked') && (
+        // Stars are shown, not announced on every change; the instruction line above says what to do.
+        <p className="edu-note edu-mirror-stars" aria-hidden="true" data-stars={view.stars}>
+          {'★'.repeat(view.stars) + '☆'.repeat(3 - view.stars)}
+        </p>
+      )}
     </Board>
   )
 }
@@ -713,6 +830,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     'situation',
     'act',
     'consequence',
+    'consequence-line',
     'question',
     'reply',
     'extra',
@@ -723,24 +841,33 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const savedPage = Number.isInteger(state.bookPage) ? state.bookPage : 0
   const page =
     phase === 'book' ? Math.max(0, Math.min(pages.length - 1, savedPage)) : pages.length - 1
+  const reaction = phase === 'book' && page === pages.length - 1 && tale.finalPageReaction
+  const showingReaction = Boolean(reaction && state.showBookReaction)
+  const bookText = showingReaction ? reaction : pages[page]
+  const sceneKey = phase + '-' + page + (showingReaction ? '-reaction' : '')
   const chosen = state.branch === 0 || state.branch === 1 ? state.branch : null
   const outcome = chosen == null ? null : tale.actions[chosen]
   const friendName = friend?.name || '숲속 친구'
   const inDialogue = ['question', 'reply', 'extra', 'ending'].includes(phase)
+  const isConsequence = phase === 'consequence' || phase === 'consequence-line'
   // A conversation saved before the picture books existed keeps its original replies.
   // {친구} in the questions becomes the friend's name, as on the tale pages.
   const conversation = namedTalk(outcome ? tale.talk : fact, friend?.familiar || friendName)
   const isExtra = phase === 'extra'
   const isEnding = phase === 'ending'
+  const practice = taleClues[feeling]
+  const signal = practice?.signals[state.signal]
+  const transfer = phase === 'reply' && practice && state.transfer === true
+  const transferFeedback = transfer ? practice.feedback[state.transferChoice] : null
   const lines = isEnding ? conversation.ends : conversation.replies
   const reply = talkReply(state, isEnding, lines)
   // Earlier sessions may have finished the exchange without selecting a line.
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
-  // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is
-  // narration and stays in the card. The quoted words only while the chosen action left the friend with the
-  // tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
-  const friendSays = phase === 'consequence' && outcome ? outcome.line
+  // line (on its own screen after the result), the friend's words quoted in the question ("속상했어."), and the
+  // friend's reply. The ending is narration and stays in the card. The quoted words only while the chosen action
+  // left the friend with the tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
+  const friendSays = phase === 'consequence-line' && outcome ? outcome.line
     : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
     : phase === 'reply' && reply ? reply
     : null
@@ -749,51 +876,81 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // A sentence the child said that got a reply. Memory only: never in session.js, so a reload drops it.
   const [spoken, setSpoken] = useState(null)
   const latest = useRef(null)
-  latest.current = { state, update }
+  latest.current = { state, update, walkId, active }
+  const mounted = useRef(true)
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   const serverTalk = Boolean(walkId && outcome)
   const talkId = usableTalk(state, phase, serverTalk)
-  useEffect(() => {
-    if (phase !== 'question' || !serverTalk || talkId) return
-    let current = true
-    startServerTalk(api, walkId, undefined, friend?.id).then((id) => {
-      if (current && id && latest.current.state.phase === 'question') latest.current.update({ talkId: id })
+  const connection = useRef(null)
+  const stillHere = (expectedPhase = phase) => mounted.current && latest.current.active
+    && latest.current.walkId === walkId && latest.current.state.phase === expectedPhase
+    && latest.current.state.branch === chosen
+  function connectTalk() {
+    if (talkId) return Promise.resolve(talkId)
+    if (!serverTalk) return Promise.resolve(null)
+    const key = `${walkId}|${chosen}|${phase}`
+    if (connection.current?.key === key) return connection.current.promise
+    const promise = connectServerTalk(api, walkId, {
+      phase, choice: state.choice, inputMode: state.firstReplyMode || 'picture',
+      character: friend?.id, actionIndex: chosen,
+    }).then((id) => {
+      if (!stillHere()) return null
+      if (id) latest.current.update({ talkId: id })
+      return id
+    }).finally(() => {
+      if (connection.current?.key === key) connection.current = null
     })
-    return () => {
-      current = false
-    }
+    connection.current = { key, promise }
+    return promise
+  }
+  useEffect(() => {
+    if (phase === 'question' && serverTalk && !talkId) connectTalk()
   }, [phase, serverTalk, talkId, walkId])
-  function sendTurn(turn) {
+  function sendTurn(turn, id = talkId) {
     setWaiting(true)
-    const isCurrent = () => latest.current.state.phase === phase && latest.current.state.talkId === talkId
-    return takeTurn(api, { talkId, phase, ...turn }, { isCurrent }).then((answer) => {
+    const isCurrent = () => stillHere() && (!latest.current.state.talkId || latest.current.state.talkId === id)
+    return takeTurn(api, { talkId: id, phase, ...turn }, { isCurrent }).then((answer) => {
       setWaiting(false)
-      if (answer?.patch) latest.current.update(answer.patch)
+      if (answer?.patch) latest.current.update({ ...answer.patch,
+        ...(!isExtra && Number.isInteger(turn.choice) ? { firstReplyMode: turn.inputMode || 'picture' } : {}) })
       return answer
     })
   }
-  function chooseReply(choice, inputMode = 'picture') {
+  async function chooseReply(choice, inputMode = 'picture') {
     if (waiting) return
-    if (!talkId) return update(localReply(choice, isExtra))
-    sendTurn({ choice, inputMode })
+    setWaiting(true)
+    // Wait for an in-flight first connection rather than silently abandoning server talk on a fast tap.
+    const id = talkId || (phase === 'question' ? await connectTalk() : null)
+    if (!stillHere()) { setWaiting(false); return }
+    if (!id) {
+      setWaiting(false)
+      return update({ ...localReply(choice, isExtra), ...(!isExtra ? { firstReplyMode: inputMode } : {}) })
+    }
+    await sendTurn({ choice, inputMode }, id)
   }
-  function sayReply(text) {
-    if (waiting || !talkId) return false
+  async function sayReply(text) {
+    if (waiting) return false
+    setWaiting(true)
+    // This also restores a missing conversation at the second question using the actual first choice.
+    const id = talkId || await connectTalk()
+    if (!stillHere()) { setWaiting(false); return true }
+    if (!id) { setWaiting(false); return false }
     const next = isExtra ? 'ending' : 'reply'
-    return sendTurn({ text, inputMode: 'voice' }).then((answer) => {
-      if (answer?.answered) setSpoken({ phase: next, text })
-      return !answer || answer.answered
-    })
+    const answer = await sendTurn({ text, inputMode: 'voice' }, id)
+    if (answer?.answered) setSpoken({ phase: next, text })
+    return !answer || answer.answered
   }
   const said = saidLine(state, phase, conversation, spoken)
   let title = tale.title
   if (phase === 'situation') title = tale.situation
   if (phase === 'act') title = '이때 어떻게 할까요?'
-  if (phase === 'consequence' && outcome) title = outcome.title
+  if (isConsequence && outcome) title = outcome.title
   if (inDialogue) title = isEnding ? '이야기를 마쳤어요' : withFriend(friendName) + ' 나누는 이야기'
-  const showActions = phase === 'act' || (phase === 'consequence' && !outcome)
-  const afterChoice = (phase === 'consequence' || inDialogue) && outcome != null
+  if (transfer) title = transferFeedback ? '친구에게 이렇게 다가갔어요' : '다른 상황에서는 어떻게 할까요?'
+  const showActions = phase === 'act' || (isConsequence && !outcome)
+  const afterChoice = (isConsequence || inDialogue) && outcome != null
   let expression = feeling
-  if (phase === 'book' && page < 2) expression = 'neutral'
+  if (phase === 'book' && (page < pages.length - 1 || (reaction && !showingReaction))) expression = 'neutral'
   if (afterChoice) expression = outcome.expression
   // The paw stays still (listen or nod) but when greeting: the first page and a waving ending (storyTalk.waves).
   let gesture = phase === 'act' ? 'listen' : 'nod'
@@ -817,29 +974,32 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   return (
     <Board
       title={title}
-      voiceLine={phase === 'book' ? pages[page].replaceAll('{친구}', '숲 친구')
-        : phase === 'situation' ? tale.explanation
-        : phase === 'consequence' && outcome ? outcome.event + ' ' + outcome.line
+      className={isConsequence || inDialogue ? 'edu-tale-dialogue' : undefined}
+      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome)) || isEnding}
+      voiceLine={transfer ? transferFeedback || practice.scene
+        : phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
+        : phase === 'situation' ? signal || tale.explanation
+        : isConsequence && outcome ? (phase === 'consequence' ? outcome.event : outcome.line)
         : phase === 'question' ? conversation.ask
         : isExtra ? conversation.again
         : phase === 'reply' || isEnding ? replyText : title}
-      focusKey={phase + '-' + page}
+      focusKey={transfer ? title : sceneKey}
       illustration={
         <TaleScene
           feeling={feeling}
           page={page}
-          branch={phase === 'consequence' || inDialogue ? chosen : null}
+          branch={isConsequence || inDialogue ? chosen : null}
           ending={isEnding && outcome ? state.extraChoice : null}
           active={active}
-          speech={friendSays}
-          speechLive={phase === 'reply'}
+          speech={transfer ? null : friendSays}
+          speechLive={!transfer && phase === 'reply'}
         >
           <Portrait
             friend={friend}
             feeling={expression}
             active={active}
             gesture={gesture}
-            actionKey={phase + '-' + page + (listening ? '-listen' : '')}
+            actionKey={sceneKey + (listening ? '-listen' : '')}
             emote={emote?.feeling}
             emoteKey={emote?.key}
             emoteNow={emote?.phase === phase}
@@ -851,10 +1011,12 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       {phase === 'book' && (
         <>
           <p className="edu-story">
-            {pages[page].replaceAll('{친구}', friend?.familiar || friendName)}
+            {bookText.replaceAll('{친구}', friend?.familiar || friendName)}
           </p>
           {page + 1 < pages.length ? (
             <Action onClick={() => update({ phase: 'book', bookPage: page + 1 })}>다음 장</Action>
+          ) : reaction && !showingReaction ? (
+            <Action onClick={() => update({ showBookReaction: true })}>다음 문장</Action>
           ) : (
             <Action onClick={() => update({ phase: 'situation' })}>장면 살펴보기</Action>
           )}
@@ -862,9 +1024,15 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       )}
       {phase === 'situation' && (
         <>
-          <p className="edu-story">
-            {tale.explanation}
-          </p>
+          <p className="edu-story" aria-live="polite">{signal || tale.explanation}</p>
+          {practice && (
+            <div className="edu-signal-choices" role="group" aria-label="친구의 단서 살펴보기">
+              {['표정', '몸짓', '말과 목소리'].map((label, index) => (
+                <button key={label} type="button" className="edu-secondary" aria-pressed={state.signal === index}
+                  onClick={() => update({ signal: index })}>{label}</button>
+              ))}
+            </div>
+          )}
           <Action onClick={() => update({ phase: 'act' })}>내가 해 보기</Action>
         </>
       )}
@@ -873,15 +1041,20 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           actions={tale.actions}
           onChoose={(branch) => {
             if (walkId) api.pickStoryAction(walkId, branch)
-            update({ phase: 'consequence', branch })
+            // A new action starts a new talk about its result (an earlier talk was about the other action).
+            update({ phase: 'consequence', branch, talkId: null })
           }}
         />
       )}
       {phase === 'consequence' && outcome && (
         <>
-          <p className="edu-story">
-            {outcome.event}
-          </p>
+          <p className="edu-story">{outcome.event}</p>
+          <Action onClick={() => update({ phase: 'consequence-line' })}>친구의 말 듣기</Action>
+        </>
+      )}
+      {phase === 'consequence-line' && outcome && (
+        <>
+          {practice && <p className="edu-note">{practice.observe[chosen]}</p>}
           <div className="edu-button-row">
             <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
             <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
@@ -901,7 +1074,21 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           onListening={setListening}
         />
       )}
-      {(phase === 'reply' || isEnding) && (
+      {transfer && (
+        <>
+          <p className="edu-story">{transferFeedback || practice.scene}</p>
+          {transferFeedback ? (
+            <Action onClick={() => update({ transfer: false, transferChoice: null })}>이야기로 돌아가기</Action>
+          ) : (
+            <div className="edu-choices" role="group" aria-label="친구에게 다가가는 방법">
+              {practice.choices.map((choice, index) => (
+                <Choice key={choice} onClick={() => update({ transferChoice: index })}>{choice}</Choice>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {!transfer && (phase === 'reply' || isEnding) && (
         <>
           {/* The friend's reply is in the speech bubble; the ending (what happened) stays here, first,
               with '내가 한 말' under it. */}
@@ -926,6 +1113,11 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               </button>
             </div>
           ) : finish}
+          {phase === 'reply' && practice && (
+            <button className="edu-secondary" type="button" onClick={() => update({ transfer: true, transferChoice: null })}>
+              다른 상황에서도 해 보기
+            </button>
+          )}
         </>
       )}
     </Board>
@@ -944,9 +1136,17 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
     update({ completed: true })
   }
   if (state.completed) {
+    const title = ['감정 탐색을 마쳤어요', '표정 거울을 마쳤어요', '동화 놀이를 마쳤어요'][step]
+    const praise = [
+      '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
+      '편한 방법으로 표정을 연습하고 마음을 전했어요!',
+      '친구의 반응을 살펴보고 이야기를 나눴어요!',
+    ][step]
     return (
-      <Board title={step === 0 ? '감정 탐색을 마쳤어요' : '표정 거울을 마쳤어요'} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="neutral" active={active} /></figure>}>
-        <Action onClick={() => onUpdate({ step: step + 1, activity: null })}>다음 학습 시작</Action>
+      <Board title={title} description={praise} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
+        <Action onClick={step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
+          {step === 2 ? '산책 마치기' : '다음 학습 시작'}
+        </Action>
       </Board>
     )
   }
@@ -984,7 +1184,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
       friend={friend}
       state={state}
       update={update}
-      onComplete={onComplete}
+      onComplete={progress.reviewTopicId ? next : onComplete}
       active={active}
       walkId={progress.walkId}
     />

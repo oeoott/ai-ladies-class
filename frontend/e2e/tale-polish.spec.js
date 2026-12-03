@@ -30,7 +30,9 @@ test('손 흔들기는 인사 장면만: 동화 첫 장면과 놀람 "작게 손
     const [context, page] = await fresh(browser, info)
     await open(page, topicId, { phase: 'book', bookPage: 0 })
     await expect(friendFace(page), topicId).toHaveAttribute('data-gesture', 'speak')
-    for (const label of ['다음 장', '다음 장', '장면 살펴보기']) {
+    // 놀람 has one more sentence after its last page (finalPageReaction): '다음 문장'.
+    const labels = ['다음 장', '다음 장', ...(tales[topicId].finalPageReaction ? ['다음 문장'] : []), '장면 살펴보기']
+    for (const label of labels) {
       await page.getByRole('button', { name: label, exact: true }).click()
       await expect(friendFace(page), topicId).toHaveAttribute('data-gesture', 'nod')
     }
@@ -143,10 +145,11 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
 
   await context.close()
   const [next, again] = await fresh(browser, info)
-  await open(again, 'joy', { phase: 'consequence', branch: 0 })
+  await open(again, 'joy', { phase: 'consequence-line', branch: 0 })
   const other = again.getByRole('button', { name: '다른 방법 해 보기' })
   await expect(other).toHaveClass(/edu-secondary/)
-  // The result scene: the same row, 친구와 대화하기 then 다른 방법 해 보기.
+  // The friend's words after the result (learning-feedback's own screen): the same row, 친구와 대화하기 then
+  // 다른 방법 해 보기.
   const [talkBox, otherBox] = [await again.getByRole('button', { name: '친구와 대화하기' }).boundingBox(), await other.boundingBox()]
   expect(otherBox.height).toBeGreaterThanOrEqual(56)
   expect(Math.abs(talkBox.y - otherBox.y)).toBeLessThan(1)

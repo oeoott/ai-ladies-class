@@ -797,3 +797,99 @@
 .edu-story-voice .edu-note:empty {
   position: absolute;
 }
+
+/* learning-feedback features, in the existing tokens: learning hints, the friend's reaction words, the tale's
+   clue buttons, the praise screen's two buttons, drafts without a card picture, the narrator's voice (the
+   friend's mouth stays still while the narrator reads), and the draft emotions' movements. */
+.edu-quiz-hint {
+  display: grid;
+  justify-items: start;
+  gap: var(--forest-action-gap);
+}
+.edu-placement-prompt .edu-quiz-hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.edu-intro-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--forest-action-gap);
+}
+.edu-task .edu-speech {
+  position: relative;
+  margin-inline-start: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 17px;
+  border: 1px solid var(--edu-line);
+  border-radius: 17px;
+  background: #fffef9;
+  font-size: var(--forest-body-size);
+}
+.edu-signal-choices,
+.praise-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--forest-action-gap);
+}
+.praise-actions {
+  justify-content: center;
+  align-items: center;
+}
+.edu-signal-choices [aria-pressed="true"] {
+  background: #e1eddf;
+  border-color: #355f4b;
+}
+.praise-actions .edu-secondary {
+  min-height: var(--forest-touch);
+  padding: 10px 15px;
+  border: 1px solid var(--edu-line);
+  border-radius: var(--forest-button-radius);
+  background: #fff6df;
+  color: #355f4b;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.edu-card-missing {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: var(--forest-card-padding);
+  background: var(--forest-card);
+  border: 2px dashed var(--forest-card-edge);
+  color: var(--forest-ink);
+  text-align: center;
+}
+.edu-camera[hidden] {
+  display: none;
+}
+.face-detail-image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+[data-narrator] .edu-portrait .speaking-mouth {
+  visibility: hidden !important;
+}
+[data-narrator] .edu-portrait .resting-mouth {
+  visibility: visible !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-character-body[data-emote='fear'] {
+    --emote-time: 900ms;
+    animation: edu-emote-fear 900ms ease-in-out;
+  }
+  .edu-character-body[data-emote='disgust'] {
+    --emote-time: 800ms;
+    animation: edu-emote-disgust 800ms ease-in-out;
+  }
+}
+@keyframes edu-emote-fear {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(3px) scale(0.97); }
+}
+@keyframes edu-emote-disgust {
+  0%, 100% { transform: none; }
+  45% { transform: rotate(-3deg) translateX(-3px); }
+}

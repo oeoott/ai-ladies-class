@@ -1,0 +1,334 @@
+{
+ "version": "err-v4-adj",
+ "method": "err",
+ "status": "measured",
+ "note": "기쁨·놀람은 기준 사진으로 잰 값(measured), 나머지 5감정은 임시 값이라 아이 화면에서 채점하지 않는다. 기준: 기쁨 Face Research Lab London Set 51명 + JAFFE 5명, 놀람 JAFFE 5명. 별 기준 JAFFE 3명 사진 9장, 평가 JAFFE 2명 사진 6장. 놀람 특징 비중과 기쁨·놀람 별 기준(err)은 사람이 조정했다(emotions.*.adjusted). 결과는 docs/ai/mirror/report-err-v4-adj.md. 사진은 저장소에 없다.",
+ "calibrationMs": 3000,
+ "lockMs": 3000,
+ "smoothing": 0.5,
+ "minTarget": 0.05,
+ "nearRatio": 0.8,
+ "neutralCap": 0.15,
+ "neutralExclude": [
+  "_neutral",
+  "eyeBlink",
+  "eyeLook"
+ ],
+ "unstable": {
+  "maxGapMs": 500,
+  "maxJump": 0.35
+ },
+ "emotions": {
+  "joy": {
+   "status": "measured",
+   "source": "photos",
+   "features": {
+    "cheekSquintLeft": 0,
+    "cheekSquintRight": 0,
+    "mouthSmileLeft": 0.522,
+    "mouthSmileRight": 0.507
+   },
+   "stars": {
+    "err": [
+     24.8,
+     60,
+     100
+    ],
+    "cos": [
+     25.9,
+     99.8,
+     100
+    ]
+   },
+   "weights": {
+    "mouthSmileLeft": 0.4,
+    "mouthSmileRight": 0.4,
+    "cheekSquintLeft": 0.1,
+    "cheekSquintRight": 0.1
+   },
+   "counts": {
+    "targetPersons": 56,
+    "starPhotos": {
+     "same": 9,
+     "other": 9,
+     "otherP90": 24.8,
+     "sameMedian": 100,
+     "sameP75": 100
+    }
+   },
+   "adjusted": {
+    "stars.err": "측정 [24.8, 100, 100] → 조정 [24.8, 60, 100]: 별2와 별3이 같아 별2 단계가 없던 것을 중간값으로"
+   }
+  },
+  "sad": {
+   "status": "provisional",
+   "source": "hand-set",
+   "features": {
+    "browInnerUp": 0.4,
+    "mouthFrownLeft": 0.25,
+    "mouthFrownRight": 0.25
+   },
+   "stars": {
+    "err": [
+     40,
+     60,
+     80
+    ],
+    "cos": [
+     35,
+     55,
+     75
+    ]
+   }
+  },
+  "surprise": {
+   "status": "measured",
+   "source": "photos",
+   "features": {
+    "browOuterUpLeft": 0.274,
+    "browOuterUpRight": 0.352,
+    "browInnerUp": 0.164,
+    "eyeWideLeft": 0.188,
+    "eyeWideRight": 0.229,
+    "jawOpen": 0.527
+   },
+   "stars": {
+    "err": [
+     20,
+     45,
+     65
+    ],
+    "cos": [
+     26.6,
+     70.1,
+     88.5
+    ]
+   },
+   "counts": {
+    "targetPersons": 5,
+    "starPhotos": {
+     "same": 9,
+     "other": 9,
+     "otherP90": 11.9,
+     "sameMedian": 62.9,
+     "sameP75": 74.2
+    }
+   },
+   "weights": {
+    "jawOpen": 0.4,
+    "browOuterUpLeft": 0.15,
+    "browOuterUpRight": 0.15,
+    "browInnerUp": 0.15,
+    "eyeWideLeft": 0.075,
+    "eyeWideRight": 0.075
+   },
+   "adjusted": {
+    "stars.err": "측정 [11.9, 62.9, 74.2] → 조정 [20, 45, 65]: 별1은 이전 기준 유지, 별2·3 간격을 넓혀 아이 놀람 얼굴이 별2 이상",
+    "weights": "입 벌림 40%·눈썹 바깥 30%·눈썹 안쪽 15%·눈 크게 뜨기 15% (웹캠에서 eyeWide가 약함)"
+   }
+  },
+  "anger": {
+   "status": "provisional",
+   "source": "hand-set",
+   "features": {
+    "browDownLeft": 0.4,
+    "browDownRight": 0.4,
+    "mouthPressLeft": 0.2,
+    "mouthPressRight": 0.2,
+    "eyeSquintLeft": 0.3,
+    "eyeSquintRight": 0.3
+   },
+   "stars": {
+    "err": [
+     40,
+     60,
+     80
+    ],
+    "cos": [
+     35,
+     55,
+     75
+    ]
+   }
+  },
+  "fear": {
+   "status": "provisional",
+   "source": "hand-set",
+   "features": {
+    "browInnerUp": 0.4,
+    "eyeWideLeft": 0.3,
+    "eyeWideRight": 0.3,
+    "mouthStretchLeft": 0.2,
+    "mouthStretchRight": 0.2
+   },
+   "stars": {
+    "err": [
+     35,
+     50,
+     70
+    ],
+    "cos": [
+     30,
+     45,
+     65
+    ]
+   },
+   "lowered": true
+  },
+  "disgust": {
+   "status": "provisional",
+   "source": "hand-set",
+   "features": {
+    "noseSneerLeft": 0.25,
+    "noseSneerRight": 0.25,
+    "mouthUpperUpLeft": 0.3,
+    "mouthUpperUpRight": 0.3
+   },
+   "stars": {
+    "err": [
+     35,
+     50,
+     70
+    ],
+    "cos": [
+     30,
+     45,
+     65
+    ]
+   },
+   "lowered": true
+  },
+  "neutral": {
+   "status": "provisional",
+   "source": "hand-set",
+   "features": {},
+   "stars": {
+    "err": [
+     50,
+     70,
+     85
+    ],
+    "cos": [
+     50,
+     70,
+     85
+    ]
+   }
+  }
+ },
+ "feedback": {
+  "status": "draft",
+  "mouthSmile": "입꼬리를 위로 올려 봐요.",
+  "cheekSquint": "볼을 위로 올리며 웃어 봐요.",
+  "browInnerUp": "눈썹 안쪽을 위로 올려 봐요.",
+  "mouthFrown": "입꼬리를 아래로 내려 봐요.",
+  "browOuterUp": "눈썹을 위로 올려 봐요.",
+  "eyeWide": "눈을 크게 떠 봐요.",
+  "jawOpen": "입을 동그랗게 벌려 봐요.",
+  "browDown": "눈썹을 가운데로 모아 봐요.",
+  "mouthPress": "입술을 꾹 다물어 봐요.",
+  "eyeSquint": "눈을 살짝 가늘게 떠 봐요.",
+  "mouthStretch": "입을 옆으로 당겨 봐요.",
+  "noseSneer": "코를 찡그려 봐요.",
+  "mouthUpperUp": "윗입술을 올려 봐요.",
+  "relax": "얼굴에 힘을 빼 봐요."
+ },
+ "approval": {
+  "approved": true,
+  "by": "AI 담당",
+  "at": "2026-11-29T13:38:36.114Z",
+  "version": "err-v4-adj",
+  "note": "시연용: 기쁨·놀람만 사진으로 측정. 놀람 비중(입 40·눈썹 바깥 30·눈썹 안쪽 15·눈 15)과 별 기준(기쁨 24.8/60/100, 놀람 20/45/65)은 조정값. 아이 두려움이 놀람 별2를 받는 한계 확인 후 승인"
+ },
+ "built": {
+  "at": "2026-11-29T13:38:12.462Z",
+  "photos": 284,
+  "skipped": [],
+  "data": {
+   "targetPersons": [
+    "jKA",
+    "jKL",
+    "jKM",
+    "jKR",
+    "jMK",
+    "l001",
+    "l003",
+    "l005",
+    "l007",
+    "l009",
+    "l011",
+    "l013",
+    "l016",
+    "l018",
+    "l020",
+    "l022",
+    "l025",
+    "l027",
+    "l030",
+    "l032",
+    "l034",
+    "l037",
+    "l039",
+    "l042",
+    "l044",
+    "l061",
+    "l063",
+    "l066",
+    "l068",
+    "l070",
+    "l082",
+    "l086",
+    "l090",
+    "l092",
+    "l096",
+    "l099",
+    "l101",
+    "l103",
+    "l105",
+    "l108",
+    "l113",
+    "l115",
+    "l118",
+    "l120",
+    "l122",
+    "l124",
+    "l126",
+    "l128",
+    "l130",
+    "l132",
+    "l135",
+    "l137",
+    "l139",
+    "l141",
+    "l143",
+    "l172"
+   ],
+   "starAndComparePersons": [
+    "jNAx1",
+    "jNAx2",
+    "jNAx3",
+    "jNMx1",
+    "jNMx2",
+    "jNMx3",
+    "jTMx1",
+    "jTMx2",
+    "jTMx3"
+   ],
+   "evalPersons": [
+    "jUYx1",
+    "jUYx2",
+    "jUYx3",
+    "jYMx1",
+    "jYMx2",
+    "jYMx3"
+   ],
+   "incomplete": {}
+  },
+  "feelings": [
+   "joy",
+   "surprise"
+  ],
+  "scope": "가상 성인·팀원 얼굴로 계산했다. 아동 대상 검증이 아니다.",
+  "issues": []
+ }
+}

@@ -3,9 +3,11 @@
 한 턴 (resolved_by: 친구 답을 무엇으로 정했는지, 대화 기록과 리포트에 남긴다)
 - 보기 버튼(choice_index, input_mode picture)                      → 대본 답 (button)
 - 기기에서 알아들은 말이 보기와 같음(choice_index, input_mode voice) → 대본 답 (exact)
-- 말·글(text): mask_pii → safety.check(입력 기준)
+- 말·글(text): 명확한 욕설·단독 불명확 발화는 그림 선택, 위협은 안전 서비스와 모델이 문맥으로 판단, 그 밖은 mask_pii → safety.check(입력 기준)
     → 보기와 글자가 같으면 대본 답 (exact)
-    → 아니면 하루 호출 제한 확인 → Azure OpenAI(JSON) → prompts.parse (형식이 틀리면 4초 안에서 한 번 다시)
+    → PII 정책 확인(_may_send): AI_SAFETY_REQUIRED인데 Azure PII로 가리지 못했으면 그림 선택
+    → 하루 호출 예약(store.reserve_generation) → Azure OpenAI(JSON) → prompts.parse (형식이 틀리면 4초 안에서 한 번 다시)
+      모델 문맥: 고른 행동과 결과(conv["actions"]), 이전 턴의 마스킹된 말과 답(conv["turns"])
       → prompts.resolve: match면 그 보기의 대본 답·표정, 아니면 모델 말 → safety.check(출력 기준) (llm)
 - 중간에 막히거나 실패하면 그림 선택으로 돌아간다 (fallback). 한 턴의 외부 호출 전체는 TURN_TIMEOUT초.
 - 저장·로그에는 마스킹된 문장만 남긴다. 그림으로 돌아간 턴은 문장 없이 resolved_by만 남긴다.
@@ -23,7 +25,17 @@ log = logging.getLogger("maeum.conversation")
 MAX_TURNS = 2  # 기본 대화 1회 + 추가 대화 1회 (프론트 흐름과 동일)
 TURN_TIMEOUT = 4.0  # 한 턴의 외부 호출 전체 제한 (프론트 제한 5초보다 짧게)
 FORMAT_TRIES = 2  # 형식이 틀리면 한 번 다시 (마감 안에서만)
-OPENAI_API_VERSION = "2024-10-21"
+# Azure OpenAI v1 API: {리소스 루트}/openai/v1/chat/completions, 본문의 model = 배포 이름. 날짜형 api-version은 붙이지 않는다.
+CHAT_PATH = "/openai/v1/chat/completions"
+
+
+def chat_url(endpoint: str) -> str:
+    """AZURE_OPENAI_ENDPOINT가 리소스 루트든 .../openai·.../openai/v1이든 같은 주소로 (경로 중복 방지)."""
+    root = endpoint.rstrip("/")
+    for tail in ("/openai/v1", "/openai"):
+        if root.endswith(tail):
+            root = root[: -len(tail)]
+    return root + CHAT_PATH
 RESOLVED_BY = ("button", "exact", "llm", "fallback")
 
 
@@ -57,9 +69,12 @@ def generated_on(conversations: list[dict], day: str) -> int:
     return sum(c.get("generated", {}).get(day, 0) for c in conversations)
 
 
-def _may_call(conv: dict, day: str, used_today: int) -> bool:
-    """비용 제한(prompts.DAILY_GENERATION_LIMIT). 부를 수 있으면 이번 호출을 conv["generated"][day]에 센다."""
-    if used_today >= prompts.DAILY_GENERATION_LIMIT:
+def _may_call(conv: dict, day: str, used_today: int, reserve=None) -> bool:
+    """비용 제한(prompts.DAILY_GENERATION_LIMIT). 부를 수 있으면 이번 호출을 conv["generated"][day]에 센다.
+    reserve: 아이·날짜별 카운터를 한 번에 확인하고 늘리는 함수 (store.reserve_generation). 동시에 와도 넘지 않는다.
+    없으면 used_today(그 아이 대화들의 generated 합)로 판단한다 (이전 방식, 동시 요청에 약함)."""
+    allowed = reserve() if reserve is not None else used_today < prompts.DAILY_GENERATION_LIMIT
+    if not allowed:
         conv["limited"] = conv.get("limited", 0) + 1
         log.info("하루 생성 호출 제한에 걸림")
         return False
@@ -68,32 +83,76 @@ def _may_call(conv: dict, day: str, used_today: int) -> bool:
     return True
 
 
-def _ask_model(conv: dict, turn: int, said: str, deadline: float, day: str, generated_today: int) -> dict | None:
+def model_context(conv: dict) -> dict:
+    """모델에 넘길 문맥: 고른 행동 번호들과 이전 턴(마스킹된 말·답, 그림으로 돌아간 턴 제외)."""
+    history = [{"said": t["said"], "reply": t["reply"]} for t in conv.get("turns", [])
+               if t.get("said") and t.get("reply")]
+    return {"actions": list(conv.get("actions") or []), "history": history}
+
+
+def _may_send(pii_by_azure: bool) -> bool:
+    """PII 정책: AI_SAFETY_REQUIRED이면 Azure PII로 가린 말만 모델에 보낸다.
+    아니면(로컬·시연) Azure가 없거나 실패해도 로컬 규칙으로 가린 말을 보낸다."""
+    if pii_by_azure or not config.settings.ai_safety_required:
+        return True
+    log.warning("Azure AI Language PII로 가리지 못함, AI_SAFETY_REQUIRED라 모델을 부르지 않음")
+    return False
+
+
+def _ask_model(conv: dict, turn: int, said: str, deadline: float, day: str, generated_today: int,
+               reserve=None) -> dict | None:
     """Azure OpenAI에 묻고 prompts.parse를 통과한 응답을 돌려준다. 키가 없거나 제한·실패·형식 오류면 None.
     형식이 틀리면 마감 안에서 한 번 더 묻는다 (azure.post_json이 마감을 넘기면 실패)."""
     s = config.settings
     if not s.openai_enabled:
         return None
-    messages = prompts.build_messages(tales()[conv["topic_id"]], turn, friend_name(conv.get("friend")), said)
+    messages = prompts.build_messages(tales()[conv["topic_id"]], turn, friend_name(conv.get("friend")), said,
+                                      model_context(conv))
     for attempt in range(FORMAT_TRIES):
-        if not _may_call(conv, day, generated_today + attempt):
+        if not _may_call(conv, day, generated_today + attempt, reserve):
             return None
         try:
             data = azure.post_json(
-                f"{s.openai_endpoint}/openai/deployments/{s.openai_deployment}/chat/completions"
-                f"?api-version={OPENAI_API_VERSION}",
+                chat_url(s.openai_endpoint),
                 {"api-key": s.openai_key},
-                {"messages": messages, **prompts.GENERATION},
+                {"model": s.openai_deployment, "messages": messages, **prompts.GENERATION},
                 deadline,
             )
+            if data["choices"][0].get("finish_reason") == "content_filter":  # 모델 답이 Azure 필터에 걸림
+                _filtered(conv, "output")
+                return None
             output = prompts.parse(data["choices"][0]["message"]["content"])
         except Exception as error:
+            if _is_content_filter(error):  # 아이 입력(프롬프트)이 Azure 필터에 걸림 (HTTP 400 content_filter)
+                _filtered(conv, "input")
+                return None
             log.warning("Azure OpenAI 실패: %s", type(error).__name__)
             return None
         if output is not None:
             return output
         log.info("모델 응답 형식이 맞지 않음 (%d번째)", attempt + 1)
     return None
+
+
+FILTER = "AzureOpenAIContentFilter"  # 안전 기록의 범주 이름 (Content Safety 범주와 구분)
+
+
+def _is_content_filter(error: Exception) -> bool:
+    """Azure OpenAI가 프롬프트를 필터로 막으면 HTTP 400과 error.code content_filter를 돌려준다."""
+    response = getattr(error, "response", None)
+    if response is None or getattr(response, "status_code", None) != 400:
+        return False
+    try:
+        body = response.json()
+    except Exception:
+        return False
+    return isinstance(body, dict) and (body.get("error") or {}).get("code") == "content_filter"
+
+
+def _filtered(conv: dict, where: str) -> None:
+    """Foundry(Azure OpenAI) 콘텐츠 필터 차단: 문장 없이 차단 여부·범주·어느 쪽인지만 남긴다."""
+    log.info("Azure OpenAI 콘텐츠 필터 차단 (%s)", where)
+    conv.setdefault("safety", []).append({"blocked": True, "categories": [FILTER], "where": where})
 
 
 def _safe(conv: dict, text: str, max_severity: int, deadline: float) -> bool:
@@ -104,8 +163,9 @@ def _safe(conv: dict, text: str, max_severity: int, deadline: float) -> bool:
 
 
 def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode: str = "picture",
-              day: str = "", generated_today: int = 0) -> dict:
-    """day: 오늘(한국 날짜), generated_today: 그 아이가 오늘 이미 모델을 부른 수 (generated_on).
+              day: str = "", generated_today: int = 0, reserve=None) -> dict:
+    """day: 오늘(한국 날짜), generated_today: 그 아이가 오늘 이미 모델을 부른 수 (generated_on, reserve가 없을 때만).
+    reserve: 모델을 한 번 부를 때마다 하루 제한을 확인하고 세는 함수 (store.reserve_generation을 묶은 것).
     돌려주는 값: {"reply", "expression", "said", "resolved_by"} 또는 {"fallback": True, "choices", "resolved_by": "fallback"}."""
     turn = conv["turn"]
     talk = tales()[conv["topic_id"]]["talk"]
@@ -125,15 +185,23 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
     if not text:
         return fallback()
 
+    redirect = safety.input_redirect_reason(text)
+    if redirect:
+        if redirect != "Unclear":
+            conv.setdefault("safety", []).append({"blocked": True, "categories": [redirect]})
+        return fallback()
+
     deadline = azure.deadline_in(TURN_TIMEOUT)
-    masked = safety.mask_pii(text, deadline)  # 이후로는 마스킹된 문장만 쓴다
+    masked, pii_by_azure = safety.mask_pii_checked(text, deadline)  # 이후로는 마스킹된 문장만 쓴다
     if not _safe(conv, masked, prompts.INPUT_MAX_SEVERITY, deadline):
         return fallback()
     index = _match_text(masked, choices)
     if index is not None:
         return script(index, "exact")
+    if not _may_send(pii_by_azure):
+        return fallback()
 
-    output = _ask_model(conv, turn, masked, deadline, day, generated_today)
+    output = _ask_model(conv, turn, masked, deadline, day, generated_today, reserve)
     resolved = prompts.resolve(tales()[conv["topic_id"]], turn, output)
     if resolved is None:
         if output is not None:
@@ -141,4 +209,5 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
         return fallback()
     if resolved["match"] is None and not _safe(conv, resolved["reply"], prompts.OUTPUT_MAX_SEVERITY, deadline):
         return fallback()
-    return {"reply": resolved["reply"], "expression": resolved["expression"], "said": masked, "resolved_by": "llm"}
+    return {"reply": resolved["reply"], "expression": resolved["expression"], "said": masked, "resolved_by": "llm",
+            "prompt_version": prompts.PROMPT_VERSION, "generated": resolved["match"] is None}

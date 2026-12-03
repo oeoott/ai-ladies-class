@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createApi } from '../src/api.js'
 import { emptySession, readSession } from '../src/session.js'
 import { forestTales } from '../src/forestTales.js'
-import { FACES, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
+import { connectServerTalk, FACES, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
 
 const date = '2026-11-22'
 const talk = forestTales.joy.talk
@@ -160,6 +160,24 @@ test('the server talk starts with the forest friend id only', async () => {
   assert.deepEqual(sent, [{ character: 'rabbit' }, {}])
 })
 
+test('the talk is started with the action chosen on screen, so a late or failed action record does not matter', async () => {
+  const sent = []
+  const api = createApi('http://server', {
+    send: async (url, init) => {
+      sent.push([url, JSON.parse(init.body)])
+      return { ok: true, status: 200, json: async () => ({ conversation_id: 'c9', ask: '', choices: [] }) }
+    },
+    learner: () => ({ childId: 'kid', token: null }),
+  })
+  assert.equal(await startServerTalk(api, 'w1', new Map(), 'bear', 1), 'c9')
+  assert.equal(await startServerTalk(api, 'w1', new Map(), undefined, 0), 'c9')
+  assert.equal(await startServerTalk(api, 'w1', new Map(), 'lion', null), 'c9') // no action: not sent
+  assert.deepEqual(sent.map(([, body]) => body), [
+    { character: 'bear', action_index: 1 }, { action_index: 0 }, { character: 'lion' },
+  ])
+  assert.ok(sent.every(([url]) => url.endsWith('/lessons/story/walks/w1/talk')))
+})
+
 test('the friend moves once when the face changes at a result, a reply or the ending, not while it stays', () => {
   const walk = (steps) => steps.reduce((acc, [phase, face, page = null]) => {
     const next = nextEmote(acc.last, phase, face, page)
@@ -202,4 +220,35 @@ test('the friend\'s quoted words in a question go to the speech bubble', () => {
   assert.equal(quotedWords(forestTales.sad.talk.ask), '속상했어.')
   for (const feeling of ['joy', 'surprise', 'anger']) assert.equal(quotedWords(forestTales[feeling].talk.ask), null)
   assert.equal(quotedWords(undefined), null)
+})
+
+test('a local first choice is restored before sending a free second sentence', async () => {
+  const turns = new Map()
+  const calls = []
+  const api = {
+    startTalk: async () => ({ conversationId: 'restored' }),
+    sendTalkTurn: async (id, body) => {
+      calls.push({ id, body })
+      return { reply: body.text ? '초대장에 별을 그렸어요.' : '좋아!', finished: Boolean(body.text) }
+    },
+  }
+  const id = await connectServerTalk(api, 'walk', { phase: 'extra', choice: 1, inputMode: 'voice', character: 'bear', actionIndex: 0 }, turns)
+  assert.equal(turns.get(id), 1)
+  const answer = await takeTurn(api, { talkId: id, phase: 'extra', text: '별을 그리자.', inputMode: 'voice' }, { turns })
+  assert.equal(answer.answered, true)
+  assert.equal(answer.patch.serverEnd, '초대장에 별을 그렸어요.')
+  assert.deepEqual(calls, [
+    { id, body: { choiceIndex: 1, inputMode: 'voice' } },
+    { id, body: { text: '별을 그리자.', inputMode: 'voice' } },
+  ])
+})
+
+test('reconnection never invents a previous free answer and stops if first-turn restore fails', async () => {
+  let starts = 0
+  const api = { startTalk: async () => { starts++; return { conversationId: 'new' } },
+    sendTalkTurn: async () => null }
+  assert.equal(await connectServerTalk(api, 'w', { phase: 'extra', choice: null }), null)
+  assert.equal(starts, 0)
+  assert.equal(await connectServerTalk(api, 'w', { phase: 'extra', choice: 0 }), null)
+  assert.equal(starts, 1)
 })

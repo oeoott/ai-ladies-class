@@ -20,11 +20,29 @@ export function namedTalk(talk, name) {
 }
 
 // character: the forest friend's id (lion, rabbit, bear); the server names the friend from it.
-export async function startServerTalk(api, walkId, turns = talkTurns, character = undefined) {
-  const talk = await api.startTalk(walkId, character ? { character } : {})
+// actionIndex: the action chosen on screen now. Sent with the talk so the friend talks about this result
+// even when the separate action record arrived late, out of order or not at all.
+export async function startServerTalk(api, walkId, turns = talkTurns, character = undefined, actionIndex = undefined) {
+  const talk = await api.startTalk(walkId, {
+    ...(character ? { character } : {}),
+    ...(Number.isInteger(actionIndex) ? { actionIndex } : {}),
+  })
   if (!talk?.conversationId) return null
   turns.set(talk.conversationId, 0)
   return talk.conversationId
+}
+
+// A first answer can have stayed local while the server was starting. Before a free second
+// sentence, open a conversation and replay only the actual first choice known to this screen.
+// Never invent a previous free sentence (it is deliberately not persisted).
+export async function connectServerTalk(api, walkId, { phase, choice, inputMode = 'picture', character, actionIndex }, turns = talkTurns) {
+  if (phase !== 'question' && (phase !== 'extra' || !Number.isInteger(choice) || choice < 0 || choice > 1)) return null
+  const id = await startServerTalk(api, walkId, turns, character, actionIndex)
+  if (!id || phase === 'question') return id
+  const first = await api.sendTalkTurn(id, { choiceIndex: choice, inputMode })
+  if (!first?.reply || first.fallbackToPicture || first.finished) return null
+  turns.set(id, 1)
+  return id
 }
 
 export function localReply(choice, isExtra) {
@@ -34,7 +52,7 @@ export function localReply(choice, isExtra) {
 }
 
 // Friend faces PaintedFriend can draw. Talk lines and server replies may only use these.
-export const FACES = ['joy', 'surprise', 'sad', 'anger', 'neutral']
+export const FACES = ['joy', 'surprise', 'sad', 'anger', 'neutral', 'fear', 'disgust']
 
 // Friend's face and pose in the talk scenes (existing faces and gestures only, no new animation):
 // - question / extra (the child is choosing or speaking): listen
@@ -111,7 +129,8 @@ export async function takeTurn(api, { talkId, phase, choice = null, text = null,
 export const EMOTE_PHASES = ['situation', 'consequence', 'reply', 'ending']
 export function nextEmote(previous, phase, expression, bookPage = null) {
   const moves = EMOTE_PHASES.includes(phase) || (phase === 'book' && bookPage === 2)
-  if (!moves) return phase === 'question' || phase === 'extra' ? previous : null
+  // The friend's line after a result and the listening scenes keep the movement state of the result.
+  if (!moves) return ['consequence-line', 'question', 'extra'].includes(phase) ? previous : null
   if (previous?.feeling === expression) return previous
   return { feeling: expression, phase, key: phase + '-' + expression }
 }

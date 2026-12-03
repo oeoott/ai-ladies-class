@@ -271,3 +271,8 @@
     font-size: 23px;
   }
 }
+
+/* learning-feedback: the entrance stays mounted behind the forest; its walker is hidden there. */
+.forest-entrance.is-in-forest .entrance-walker {
+  visibility: hidden;
+}

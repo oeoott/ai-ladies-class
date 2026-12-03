@@ -29,7 +29,7 @@ npm run dev                                           # frontend/.env의 VITE_AP
 
 **모두 지키는 규칙**
 - 서버가 없어도(`VITE_API_URL` 비움) 아이 화면은 지금처럼 동작합니다. API 실패는 아이 화면에 오류로 보이지 않습니다.
-- 영상·얼굴 특징·음성은 서버로 보내지 않습니다. 대화는 마스킹된 문장만 저장합니다.
+- 영상·얼굴 특징·음성은 앱 서버로 보내지 않습니다. 대화는 마스킹된 문장만 저장합니다. 보호자가 '음성 기능'에서 Azure를 고르면 음성은 브라우저에서 Microsoft Azure로 바로 갑니다(앱 서버는 10분짜리 토큰만 발급).
 - 키·비밀값은 환경 변수(App Service 앱 설정)로만 둡니다. 이름은 `backend/.env.example`에 있습니다.
 - 백엔드 응답은 snake_case, 프론트는 `frontend/src/api.js`에서 camelCase로 바꿉니다.
 - 감정·동화 내용은 `backend/app/content/emotions.json`, `tales.json` 한 곳에만 있습니다. 프론트도 같은 파일을 읽습니다.
@@ -85,7 +85,7 @@ npm run dev                                           # frontend/.env의 VITE_AP
 ## 백엔드 3 (학습 3 동화·AI 대화)
 
 **이미 된 것**
-- 학습 3 API: 행동 선택, 대화 시작(`/talk`, 선택 본문 `{character}`), 턴(`/conversations/{id}/turn`), 종료
+- 학습 3 API: 행동 선택, 대화 시작(`/talk`, 선택 본문 `{character, action_index}`), 턴(`/conversations/{id}/turn`), 종료
 - 대화 엔진 `services/conversation.py`: 보기와 보기와 같은 말은 대본. 보기와 다른 말은 마스킹 → 입력 안전 검사 → Azure OpenAI(JSON `{match, offTopic, reply, expression}`) → `prompts.resolve` → (모델 말이면) 출력 안전 검사. 형식이 틀리면 한 번 다시 묻고, 한 턴의 외부 호출 전체는 4초(`TURN_TIMEOUT`). 정하지 못하면 `fallback_to_picture`
 - 대화 기록 턴마다 `resolved_by`(button·exact·llm·fallback). 그림으로 돌아간 턴은 문장 없이 남기고, 리포트 `story.resolved_by`·`fallback_to_picture`가 이 값으로 셉니다
 - Azure OpenAI·AI Language PII·Content Safety 호출 자리(`services/azure.py`, `safety.py`). 키가 없으면 대본·로컬 규칙으로 동작
@@ -107,10 +107,10 @@ npm run dev                                           # frontend/.env의 VITE_AP
   - `match`가 있으면 그 보기의 대본 답(replies·ends)과 대본 표정
   - `match`가 null이고 `offTopic`이 false면 `reply`
   - 그 밖은 그림 선택으로 돌아감
-- 요청 값: temperature 0.3, max_tokens 150, structured outputs(strict). 형식이 틀리면 4초 안에서 한 번 다시 묻습니다.
-- 말투 규칙(1~2문장, 질문 최대 1개, 반말, 비유·반어·농담·관용구 금지, 이야기 밖 주제·개인정보 질문 금지)은 프롬프트에 있습니다. 코드는 문장 수·질문 수·길이(60자)·금지어만 검사합니다.
+- 요청: Azure OpenAI v1 Chat Completions(`/openai/v1/chat/completions`, `model`=배포 이름), `max_completion_tokens` 512, `reasoning_effort` low, structured outputs(strict). temperature는 보내지 않습니다(모델이 기본값만 받음). 형식이 틀리면 4초 안에서 한 번 다시 묻습니다.
+- 말투 규칙(첫 턴: 친구 반말 1~2문장·질문 0개, 마지막 턴: 존댓말 서술·질문 0개, 비유·반어·농담·관용구 금지, 이야기 밖 주제·개인정보 질문 금지)은 프롬프트에 있습니다. 코드는 문장 수·질문 수·길이(60자)·금지어만 검사합니다.
 - API 모양(`/conversations/{id}/turn`)과 프론트 연결은 바뀌지 않았습니다.
-- 표정 거울: `POST /lessons/mirror/walks/{id}/record`가 선택 항목 `score`, `score_version`, `stars`(0~3), `tracked_sec`, `attempts`, `end_reason`(locked·skipped·cameraDenied·exit)을 받습니다. 프론트는 지금 `score: null`만 보냅니다.
+- 표정 거울: `POST /lessons/mirror/walks/{id}/record`가 선택 항목 `score`, `score_version`, `stars`(0~3), `tracked_sec`, `attempts`, `end_reason`(locked·skipped·cameraDenied·exit)을 받습니다. 프론트는 요약 칸을 모두 보냅니다. 기준값이 임시(`frontend/src/mirrorBaseline.json`의 `status: provisional`)인 동안은 점수·별·`score_version`이 null입니다(`docs/ai/HANDOFF-AI.md` 학습 2).
 
 **채울 곳: `backend/app/services/prompts.py` 한 파일만 고칩니다**
 
@@ -133,7 +133,7 @@ npm run dev                                           # frontend/.env의 VITE_AP
 **주의할 점**
 - 영상·얼굴 특징점·blendshape 값은 서버로 보내지 않습니다. 보내면 422입니다.
 - 모델이 고른 `match`는 대본 답을 쓰므로 출력 안전 검사를 하지 않고, 모델이 만든 `reply`만 검사합니다.
-- 감정은 지금 네 가지(기쁨·놀람·슬픔·화남)입니다. 두려움·싫음·평온은 교수님 자문 회신 전이라 넣지 않았습니다. 넣을 때는 `backend/README.md`의 '감정 추가 체크리스트'를 따릅니다.
+- 아이 화면의 감정은 지금 네 가지(기쁨·놀람·슬픔·화남)입니다. 공통 7감정 코드는 anger 화남·disgust 혐오·fear 두려움·joy 기쁨·neutral 무표정·sad 슬픔·surprise 놀람입니다. 두려움·혐오·무표정은 `backend/app/content/drafts/`에 검수 전 초안으로 있고 `CONTENT_DRAFTS=true`·`VITE_CONTENT_DRAFTS=1`에서만 합쳐집니다. 넣을 때는 `backend/README.md`의 '감정 추가 체크리스트'를 따릅니다.
 
 ## 프론트
 
@@ -142,7 +142,7 @@ npm run dev                                           # frontend/.env의 VITE_AP
 - 서버 연결 `src/api.js`(5초 제한, 실패하면 null), 산책·학습 1·2·3·대화 기록
 - 보호자 화면(서버 주소가 있을 때만): 로그인, 계정 만들기, 보호자 계정, 계정과 기록 삭제, 학습 대시보드(주간·월간)
 
-**채울 곳**: 실제 iPad Safari에서 음성 인식(기기 안 인식)과 카메라 권한 확인.
+**채울 곳**: 실제 iPad Safari에서 음성 인식(기기 안 인식, 그리고 Azure 음성을 골랐을 때 마이크·재생·중단)과 카메라 권한 확인.
 
 **확인 방법**: `npm test`, `npm run build`, `npm run e2e`(서버 끈 상태·켠 상태·학습 3 대화·탈퇴, 가로 1180×820·세로 820×1180). 학습 3 대화 장면 스크린샷은 `npm run e2e:shots`(저장소 밖 `screenshots-final/lesson3/`).
 

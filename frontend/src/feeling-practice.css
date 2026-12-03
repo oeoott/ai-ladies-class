@@ -118,3 +118,8 @@
     transform: scale(1);
   }
 }
+
+/* learning-feedback: the face up close beside the experiment while the child looks for the clue. */
+.edu-figure.practice-field-detail {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}

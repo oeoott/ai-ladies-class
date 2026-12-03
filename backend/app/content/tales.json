@@ -159,7 +159,8 @@
         "joy",
         "neutral"
       ]
-    }
+    },
+    "finalPageReaction": "깜짝 놀란 {친구}는 한 걸음 물러났어요."
   },
   "anger": {
     "title": "구름 미끄럼틀의 차례",

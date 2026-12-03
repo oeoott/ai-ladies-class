@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
 from .config import settings
-from .routers import auth, children, devices, emotion, mirror, report, story, walks
+from .routers import auth, children, devices, emotion, mirror, report, speech, story, walks
 from .routers import report_email
 
 from fastapi.exceptions import RequestValidationError
@@ -18,7 +18,7 @@ app.add_exception_handler(
 )
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
 
-for r in (auth.router, auth.me_router, children.router, report.router, devices.router, walks.router, emotion.router, mirror.router, story.router):
+for r in (auth.router, auth.me_router, children.router, report.router, devices.router, walks.router, emotion.router, mirror.router, story.router, speech.router):
     app.include_router(r)
     app.include_router(report_email.router)
 
