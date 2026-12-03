@@ -471,6 +471,14 @@
   margin: 4px 0 0;
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+.forest-panel .forest-code-note {
+  margin: 0;
+}
+/* 메일 다시 받기 while it waits 60 seconds */
+.forest-panel .forest-resend:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
 .forest-panel .forest-code-again {
   margin-top: 10px;
 }

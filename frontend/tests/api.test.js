@@ -75,3 +75,17 @@ test('guardian calls: no answer is status 0, a server answer keeps its code and 
   // Learning calls still give null on any failure.
   assert.equal(await answer(403, { detail: 'no' }).completeWalk('walk-1'), null)
 })
+
+test('email verification: the code goes with the email and password, resend with both', async () => {
+  const calls = []
+  const online = createApi('http://server', { send: async (url, options) => {
+    calls.push({ url, body: JSON.parse(options.body) })
+    return { ok: true, status: 200, json: async () => ({ message: 'ok' }) }
+  } })
+  await online.verifyEmail('p@example.com', 'secret-pass', '123456')
+  await online.resendVerification('p@example.com', 'secret-pass')
+  assert.deepEqual(calls, [
+    { url: 'http://server/auth/verify-email', body: { email: 'p@example.com', password: 'secret-pass', token: '123456' } },
+    { url: 'http://server/auth/resend-verification', body: { email: 'p@example.com', password: 'secret-pass' } },
+  ])
+})

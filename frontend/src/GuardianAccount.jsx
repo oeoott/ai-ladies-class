@@ -46,7 +46,7 @@ function Field({ id, label, error, ...props }) {
 }
 
 // --- 보호자 로그인 · 보호자 계정 만들기 ---
-export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn }) {
+export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn, onVerify }) {
   const [email, setEmail] = useState(initialEmail || '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -66,6 +66,10 @@ export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn }) {
     if (!alive.current) return
     setBusy(false)
     if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email })
+    // Email verification on: sign-up answers without a token (the code is on its way), and signing in before
+    // verifying answers 403. Both go to the code screen; the password stays in memory for the sign-in after it.
+    if (signup && result.data?.verificationRequired) return onVerify({ email: result.data.email, password, sent: true })
+    if (!signup && result.status === 403) return onVerify({ email: address, password, sent: false })
     if (signup && result.status === 409) return setError('이미 가입한 이메일이에요. 로그인해 주세요.')
     if (!signup && result.status === 401) return setError('이메일과 비밀번호를 확인해 주세요.')
     if (result.status === 422) return setError('이메일 주소와 비밀번호를 확인해 주세요.')
@@ -207,6 +211,112 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
           {busy ? '보내고 있어요' : '재설정 코드 받기'} <Icon name="next" size={18} />
         </button>
       </form>
+    </>
+  )
+}
+
+// --- 이메일 인증: 메일로 받은 6자리 코드 → 인증 → 바로 로그인 ---
+// account: { email, password, sent } kept in memory only (App.jsx), dropped when this screen closes.
+// sent: a code was just mailed (sign-up), so 메일 다시 받기 waits 60 seconds like after a press.
+const RESEND_WAIT = 60
+export function GuardianVerifyEmail({ account, onSignedIn, onOpen }) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState('')
+  const [note, setNote] = useState('')
+  const [expired, setExpired] = useState(false)
+  const [busy, setBusy] = useState(false)
+  // 메일 다시 받기 opens again at this time (counted from the clock, so a sleeping tab cannot stretch it).
+  const [until, setUntil] = useState(() => (account?.sent ? Date.now() + RESEND_WAIT * 1000 : 0))
+  const [, tick] = useState(0)
+  const wait = Math.max(0, Math.ceil((until - Date.now()) / 1000))
+  const id = useId()
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+  useEffect(() => {
+    if (!until) return undefined
+    const timer = setInterval(() => {
+      tick((n) => n + 1)
+      if (Date.now() >= until) {
+        clearInterval(timer)
+        setUntil(0)
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [until])
+
+  if (!account) {
+    return (
+      <>
+        <p className="forest-panel-note">다시 로그인하면 인증 코드를 넣을 수 있어요.</p>
+        <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>
+          로그인하기 <Icon name="next" size={18} />
+        </button>
+      </>
+    )
+  }
+
+  async function signIn() {
+    const result = await api.login(account.email, account.password)
+    if (!alive.current) return
+    setBusy(false)
+    if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email })
+    setError(problem(result))
+  }
+
+  async function verify(event) {
+    event.preventDefault()
+    if (busy) return
+    if (!CODE.test(code)) return setError('메일로 받은 6자리 숫자를 입력해 주세요.')
+    setBusy(true)
+    const result = await api.verifyEmail(account.email, account.password, code)
+    if (!alive.current) return
+    if (result.data) return signIn()
+    setBusy(false)
+    if (result.status === 400) {
+      const why = codeProblem(result)
+      setExpired(why === 'expired')
+      return setError(why === 'expired' ? EXPIRED : '코드가 맞지 않아요. 메일의 6자리 숫자를 확인해 주세요.')
+    }
+    if (result.status === 401) return setError('이메일과 비밀번호를 다시 확인해 주세요. 로그인 화면에서 다시 해 주세요.')
+    setError(problem(result))
+  }
+
+  async function resend() {
+    if (busy || wait > 0) return
+    setBusy(true)
+    setUntil(Date.now() + RESEND_WAIT * 1000)
+    const result = await api.resendVerification(account.email, account.password)
+    if (!alive.current) return
+    setBusy(false)
+    if (result.data) {
+      setCode('')
+      setError('')
+      setExpired(false)
+      return setNote('메일을 다시 보냈어요.')
+    }
+    if (result.status === 409) return signIn() // already verified on another device
+    setNote('')
+    if (result.status === 429) return setError('메일은 1분에 한 번 받을 수 있어요. 잠시 뒤 다시 눌러 주세요.')
+    if (result.status === 503) return setError(NO_MAIL)
+    setError(problem(result))
+  }
+
+  return (
+    <>
+      <p className="forest-panel-note">{account.email}로 보낸 6자리 코드를 입력해 주세요.</p>
+      <form className="forest-account-form" noValidate onSubmit={verify}>
+        <CodeField id={id + '-code'} label="인증 코드 (6자리 숫자)" error={error} value={code}
+          onChange={(value) => { setCode(value); setError('') }} />
+        {error && <p className="forest-field-error" role="alert">{error}</p>}
+        {note && !error && <p className="forest-panel-note forest-code-note" role="status">{note}</p>}
+        <button type="submit" className="forest-panel-primary" disabled={busy}>
+          {busy ? '확인하고 있어요' : '인증하기'} <Icon name="next" size={18} />
+        </button>
+      </form>
+      <button type="button" className={(expired ? 'forest-panel-secondary forest-code-again' : 'forest-panel-link') + ' forest-resend'}
+        disabled={busy || wait > 0} onClick={resend}>
+        {wait > 0 ? `메일 다시 받기 (${wait}초)` : '메일 다시 받기'}
+      </button>
     </>
   )
 }

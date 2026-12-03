@@ -7,7 +7,8 @@ import { PawPrint, Sprout } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
-  GuardianAccountInfo, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, PeriodToggle,
+  GuardianAccountInfo, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
+  PeriodToggle,
 } from './GuardianAccount.jsx'
 import { weekWalks } from './dashboard.js'
 import { topics } from './session.js'
@@ -244,6 +245,7 @@ const titles = {
   retest: '학습 진단을 다시 할까요?',
   login: '보호자 로그인',
   forgotPassword: '비밀번호 재설정',
+  verifyEmail: '이메일 인증',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
@@ -278,6 +280,9 @@ function PanelDialog({
   accountEnabled = false,
   linkNote,
   onSignedIn,
+  onVerify,
+  pendingAccount,
+  onVerified,
   onEnsureChild,
   onSignOut,
   onExpired,
@@ -420,9 +425,10 @@ function PanelDialog({
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
       {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
-        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn}
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
+      {mode === 'verifyEmail' && <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />}
       {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
       {mode === 'deleteAccount' && <GuardianDeleteAccount {...{ guardian, onOpen, onDeleted, onExpired }} />}

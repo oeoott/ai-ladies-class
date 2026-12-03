@@ -122,6 +122,10 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 보호자 화면: 항상 보호자 토큰을 붙인다
     signup: (email, password) => call('POST', '/auth/signup', { body: { email, password } }),
     login: (email, password) => call('POST', '/auth/login', { body: { email, password } }),
+    // 이메일 인증 (EMAIL_VERIFICATION_REQUIRED): 가입하면 토큰 대신 { email, verificationRequired }가 오고,
+    // 인증 전 로그인은 403. 인증은 이메일·비밀번호·6자리 코드로 하고, 토큰은 그다음 로그인에서 받는다.
+    verifyEmail: (email, password, token) => call('POST', '/auth/verify-email', { body: { email, password, token } }),
+    resendVerification: (email, password) => call('POST', '/auth/resend-verification', { body: { email, password } }),
     // 비밀번호 재설정: 메일로 코드를 받고(서버에 메일 설정이 없으면 503), 코드와 새 비밀번호를 보낸다(틀리면 400).
     forgotPassword: (email) => call('POST', '/auth/forgot-password', { body: { email } }),
     resetPassword: (email, token, newPassword) => (

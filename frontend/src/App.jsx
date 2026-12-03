@@ -180,7 +180,7 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
 const BACK = {
   dashboard: 'guardian', report: 'guardian', records: 'guardian', retest: 'guardian', friends: 'guardian',
   portrait: 'guardian', guardianAccount: 'guardian', login: 'guardian', signupAccount: 'guardian',
-  forgotPassword: 'login', account: 'report',
+  forgotPassword: 'login', verifyEmail: 'login', account: 'report',
 }
 function App() {
   const [session, setSession] = useState(startSession)
@@ -474,6 +474,18 @@ function App() {
     setPanel(null)
   }
   const backTo = entry.current === 'guardian' ? BACK[panel] : undefined
+  // Email verification: the email and password wait here, in memory only (never in storage), for the sign-in
+  // right after the code. Dropped when the code screen closes and as soon as that sign-in is done.
+  const pendingAccount = useRef(null)
+  useEffect(() => {
+    if (panel !== 'verifyEmail') pendingAccount.current = null
+  }, [panel])
+  const signInWith = (account, next) => {
+    pendingAccount.current = null
+    setGuardian((g) => signedIn(g, account))
+    setPanel(next)
+    settleChild()
+  }
 
   return (
     <NarrationVoice.Provider value={friend.id}>
@@ -590,11 +602,13 @@ function App() {
         accountEnabled={api.enabled}
         guardian={guardian}
         linkNote={linkNote}
-        onSignedIn={(account) => {
-          setGuardian((g) => signedIn(g, account))
-          setPanel('guardianAccount')
-          settleChild()
+        onSignedIn={(account) => signInWith(account, 'guardianAccount')}
+        onVerify={(account) => {
+          pendingAccount.current = account
+          setPanel('verifyEmail')
         }}
+        pendingAccount={pendingAccount.current}
+        onVerified={(account) => signInWith(account, 'guardian')}
         onEnsureChild={settleChild}
         onSignOut={signOut}
         onExpired={onExpired}
