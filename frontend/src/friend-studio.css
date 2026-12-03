@@ -1,7 +1,6 @@
+/* The panel's own background and border like every guardian panel; as wide as the dashboard panel. */
 .forest-panel.is-friends {
-  width: min(880px, calc(100vw - 36px));
-  background: #fffaf0;
-  border-color: #c6b38b;
+  width: min(600px, calc(100vw - 36px));
 }
 .forest-panel.is-friends .forest-panel-head h2 {
   font: 400 clamp(26px, 3.1vw, 36px) / 1.2 var(--display);
@@ -55,10 +54,10 @@
   font-weight: 750;
 }
 
+/* Three equal cells a row in every group; a fourth choice (가방 장식) goes to the next row. */
 .studio-choices {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(4px, 1vw, 8px);
 }
 

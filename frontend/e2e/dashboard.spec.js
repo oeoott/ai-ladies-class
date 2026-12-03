@@ -39,7 +39,7 @@ test('학습 대시보드: 기간 이름과 요일·달력 묶음의 가운데�
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })
   await expect(account.getByRole('status')).toContainText('옮겼어요')
-  await account.getByRole('button', { name: '닫기' }).click()
+  await account.getByRole('button', { name: '뒤로 가기' }).click()
   await page.getByRole('button', { name: /학습 대시보드/ }).click()
   const dashboard = page.getByRole('dialog', { name: /학습 대시보드/ })
   const name = dashboard.locator('.dashboard-nav > span')

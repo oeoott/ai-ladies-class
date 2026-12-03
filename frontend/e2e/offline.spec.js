@@ -57,9 +57,9 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   const cell = stickers.getByRole('list', { name: '모은 스티커' }).getByRole('listitem')
   await expect(cell).toHaveCount(1)
   await expect(cell).toHaveText(`${emotions[topicId].label}${month}월 ${day}일`)
-  await expect(stickers.getByRole('button')).toHaveCount(2) // 닫기, 설정으로 돌아가기 only
+  await expect(stickers.getByRole('button')).toHaveCount(2) // 뒤로 가기, 닫기 only
   await expect(stickers.getByRole('button', { name: '닫기' })).toBeVisible()
-  await expect(stickers.getByRole('button', { name: '설정으로 돌아가기' })).toBeVisible()
+  await expect(stickers.getByRole('button', { name: '뒤로 가기' })).toBeVisible()
   await expect(stickers.getByText('스티커를 눌러')).toHaveCount(0)
   expect(requests).toEqual([])
 })

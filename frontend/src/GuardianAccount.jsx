@@ -10,6 +10,8 @@ import {
 } from './dashboard.js'
 
 const OFFLINE = '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.'
+const NO_MAIL = '지금은 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.'
+const TOO_MANY = '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 function Field({ id, label, error, ...props }) {
@@ -68,6 +70,108 @@ export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn }) {
       <button type="button" className="forest-panel-link" onClick={() => onOpen(signup ? 'login' : 'signupAccount')}>
         {signup ? '이미 계정이 있어요' : '계정 만들기'}
       </button>
+      {!signup && (
+        <button type="button" className="forest-panel-link" onClick={() => onOpen('forgotPassword')}>
+          비밀번호를 잊었어요
+        </button>
+      )}
+    </>
+  )
+}
+
+// --- 비밀번호 재설정: 이메일로 코드 받기 → 코드와 새 비밀번호 입력 → 로그인으로 ---
+// The server sends a code by mail (POST /auth/forgot-password, the same answer whether or not the email has an
+// account), then checks it with the new password (POST /auth/reset-password).
+export function GuardianResetPassword({ initialEmail, onOpen }) {
+  const [step, setStep] = useState('email')
+  const [email, setEmail] = useState(initialEmail || '')
+  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const id = useId()
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+
+  async function send(event) {
+    event.preventDefault()
+    if (busy) return
+    const address = email.trim()
+    if (!EMAIL.test(address)) return setError('이메일 주소를 확인해 주세요.')
+    setBusy(true)
+    const result = await api.forgotPassword(address)
+    if (!alive.current) return
+    setBusy(false)
+    if (result.data) return setStep('code')
+    if (result.status === 503) return setError(NO_MAIL)
+    if (result.status === 429) return setError(TOO_MANY)
+    if (result.status === 422) return setError('이메일 주소를 확인해 주세요.')
+    setError(OFFLINE)
+  }
+
+  async function reset(event) {
+    event.preventDefault()
+    if (busy) return
+    const token = code.trim()
+    if (token.length < 20) return setError('메일로 받은 재설정 코드를 확인해 주세요.')
+    if (password.length < 8) return setError('새 비밀번호를 8자 이상 입력해 주세요.')
+    setBusy(true)
+    const result = await api.resetPassword(email.trim(), token, password)
+    if (!alive.current) return
+    setBusy(false)
+    if (result.data) return setStep('done')
+    if (result.status === 400) return setError('코드가 맞지 않거나 시간이 지났어요. 코드를 다시 받아 주세요.')
+    if (result.status === 429) return setError(TOO_MANY)
+    if (result.status === 422) return setError('재설정 코드와 새 비밀번호를 확인해 주세요.')
+    setError(OFFLINE)
+  }
+
+  if (step === 'done') {
+    return (
+      <>
+        <p className="forest-panel-note" role="status">비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.</p>
+        <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>
+          로그인하기 <Icon name="next" size={18} />
+        </button>
+      </>
+    )
+  }
+  if (step === 'code') {
+    return (
+      <>
+        <p className="forest-panel-note" role="status">
+          {email.trim()}(으)로 재설정 코드를 보냈어요. 코드는 15분 동안 쓸 수 있어요.
+        </p>
+        <form className="forest-account-form" noValidate onSubmit={reset}>
+          <Field id={id + '-code'} label="재설정 코드" error={error} autoComplete="one-time-code" autoCapitalize="none"
+            spellCheck="false" maxLength={128} value={code}
+            onChange={(event) => { setCode(event.target.value); setError('') }} />
+          <Field id={id + '-password'} label="새 비밀번호 (8자 이상)" error={error} type="password"
+            autoComplete="new-password" maxLength={128} value={password}
+            onChange={(event) => { setPassword(event.target.value); setError('') }} />
+          {error && <p className="forest-field-error" role="alert">{error}</p>}
+          <button type="submit" className="forest-panel-primary" disabled={busy}>
+            {busy ? '확인하고 있어요' : '비밀번호 바꾸기'} <Icon name="next" size={18} />
+          </button>
+        </form>
+        <button type="button" className="forest-panel-link" onClick={() => { setStep('email'); setCode(''); setError('') }}>
+          코드 다시 받기
+        </button>
+      </>
+    )
+  }
+  return (
+    <>
+      <p className="forest-panel-note">가입한 이메일로 비밀번호 재설정 코드를 보내 드려요.</p>
+      <form className="forest-account-form" noValidate onSubmit={send}>
+        <Field id={id + '-email'} label="이메일 주소" error={error} type="email" inputMode="email" autoComplete="email"
+          autoCapitalize="none" spellCheck="false" maxLength={254} value={email}
+          onChange={(event) => { setEmail(event.target.value); setError('') }} />
+        {error && <p className="forest-field-error" role="alert">{error}</p>}
+        <button type="submit" className="forest-panel-primary" disabled={busy}>
+          {busy ? '보내고 있어요' : '재설정 코드 받기'} <Icon name="next" size={18} />
+        </button>
+      </form>
     </>
   )
 }
@@ -81,7 +185,7 @@ export function GuardianAccountInfo({ guardian, linkNote, onSignOut, onOpen }) {
         이메일 <strong>{guardian.email}</strong>
       </p>
       <p className="report-recipient">
-        아이 별명 <strong>{guardian.profileName || '불러오고 있어요'}</strong>
+        숲 친구 이름 <strong>{guardian.profileName || '불러오고 있어요'}</strong>
       </p>
       <button type="button" className="forest-panel-secondary" onClick={onSignOut}>로그아웃</button>
       <div className="forest-account-delete">
@@ -271,7 +375,8 @@ function DashboardParts({ period, report: r, months }) {
               <span className="dashboard-label">{row.label}</span>
               {row.percent === null
                 ? <span className="dashboard-empty">기록 없음</span>
-                : <><Bar ratio={row.ratio} /><strong className="dashboard-value">{row.percent}%</strong></>}
+                : <><Bar ratio={row.ratio} /><strong className="dashboard-value"
+                  aria-label={row.correct ? undefined : `${row.answers}번 중 0번 맞힘`}>{row.value}</strong></>}
             </li>
           ))}
         </ul>

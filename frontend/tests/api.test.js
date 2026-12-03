@@ -46,3 +46,20 @@ test('account deletion sends the password again with the guardian token', async 
   assert.deepEqual(await online.deleteAccount('tok', 'secret-pass'), { status: 403, data: null })
   assert.deepEqual(calls, [{ url: 'http://server/me', method: 'DELETE', auth: 'Bearer tok', body: { password: 'secret-pass' } }])
 })
+
+test('password reset: the email asks for a code, then the code and the new password go in snake_case', async () => {
+  const calls = []
+  const online = createApi('http://server', { send: async (url, options) => {
+    calls.push({ url, method: options.method, auth: options.headers.Authorization, body: JSON.parse(options.body) })
+    return url.endsWith('/forgot-password')
+      ? { ok: false, status: 503, json: async () => ({ detail: 'no mail' }) }
+      : { ok: true, status: 200, json: async () => ({ message: 'ok' }) }
+  } })
+  assert.deepEqual(await online.forgotPassword('p@example.com'), { status: 503, data: null })
+  assert.deepEqual(await online.resetPassword('p@example.com', 'c'.repeat(43), 'new-pass-1'), { status: 200, data: { message: 'ok' } })
+  assert.deepEqual(calls, [
+    { url: 'http://server/auth/forgot-password', method: 'POST', auth: undefined, body: { email: 'p@example.com' } },
+    { url: 'http://server/auth/reset-password', method: 'POST', auth: undefined,
+      body: { email: 'p@example.com', token: 'c'.repeat(43), new_password: 'new-pass-1' } },
+  ])
+})

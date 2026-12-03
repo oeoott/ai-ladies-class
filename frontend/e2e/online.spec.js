@@ -72,7 +72,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })
   await expect(account.getByRole('status')).toHaveText('이 기기의 기록을 라온 프로필로 옮겼어요.')
-  await expect(account).toContainText('아이 별명 라온')
+  await expect(account).toContainText('숲 친구 이름 라온')
 
   const guardian = await readStored(page, GUARDIAN_KEY)
   const auth = { Authorization: 'Bearer ' + guardian.token }
@@ -92,9 +92,15 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   expect(report.sticker_days).toEqual([today()])
 
   // Dashboard: this week, then this month.
-  await account.getByRole('button', { name: '닫기' }).click()
+  // ← goes back to the settings. The moved-records note was for right after the move: it is gone next time.
+  await account.getByRole('button', { name: '뒤로 가기' }).click()
+  await page.getByRole('button', { name: /보호자 계정/ }).click()
+  await expect(account).toBeVisible()
+  await expect(account.getByRole('status')).toHaveCount(0)
+  await account.getByRole('button', { name: '뒤로 가기' }).click()
+  await expect(page.getByRole('button', { name: /학습 대시보드/ })).toContainText('이번 주 1번')
   await page.getByRole('button', { name: /학습 대시보드/ }).click()
-  const dashboard = page.getByRole('dialog', { name: '라온이의 학습 대시보드' })
+  const dashboard = page.getByRole('dialog', { name: '학습 대시보드' })
   const [, month, day] = today().split('-').map(Number)
   await expect(dashboard.locator('.dashboard-line').first()).toHaveText('이번 주 1번 산책했어요')
   await expect(dashboard.getByLabel(`${month}월 ${day}일 스티커 받음`)).toBeVisible()

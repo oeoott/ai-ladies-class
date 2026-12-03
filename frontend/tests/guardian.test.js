@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createApi } from '../src/api.js'
 import {
-  emotionRows, hasRecords, monthCalendar, periodFor, practiceEmotion, stickerDots, storyLine, walkLine, dashboardTitle,
+  emotionRows, hasRecords, monthCalendar, periodFor, practiceEmotion, stickerDots, storyLine, walkLine, weekWalks,
 } from '../src/dashboard.js'
 import {
   childNickname, choseProfile, createLinkGate, emptyGuardian, expired, learnerFor, linkedDevice, needsLink, newDeviceId, readGuardian, signedIn,
@@ -89,10 +89,19 @@ test('dashboard helpers', () => {
   assert.deepEqual(walkLine(periodFor('week', 0, '2026-11-23'), walks), ['이번 주', '4번', '산책했어요'])
   assert.deepEqual(walkLine(periodFor('week', -1, '2026-11-23'), walks), ['이 주에', '4번', '산책했어요'])
   assert.deepEqual(walkLine(periodFor('month', -1, '2026-11-23'), walks), ['10월에', '4번', '산책했어요'])
-  assert.deepEqual(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 0, accuracy: null }]),
-    [{ topicId: 'joy', label: '기쁨', ratio: null, percent: null }])
-  assert.deepEqual(storyLine({ conversations: 4, voiceRatio: null }), { count: '4번', voice: '0%' })
-  assert.deepEqual(storyLine({ conversations: 2, voiceRatio: 0.5 }), { count: '2번', voice: '50%' })
+  assert.deepEqual(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 0, correct: 0, accuracy: null }]),
+    [{ topicId: 'joy', label: '기쁨', ratio: null, percent: null, value: null, correct: 0, answers: 0 }]) // 기록 없음
+  const [none, half] = emotionRows([
+    { topicId: 'joy', label: '기쁨', answers: 1, correct: 0, accuracy: 0 },
+    { topicId: 'sad', label: '슬픔', answers: 4, correct: 2, accuracy: 0.5 },
+  ])
+  assert.equal(none.value, '0/1') // 시도했지만 맞힌 답이 없으면 맞힌 수/시도 수
+  assert.equal(none.percent, 0)
+  assert.equal(half.value, '50%')
+  assert.equal(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 2, accuracy: 0 }])[0].value, '0/2') // correct 없는 응답
+  assert.deepEqual(storyLine({ conversations: 0, turns: 0, voiceTurns: 0, voiceRatio: null }), { count: '0번', voice: '0%' })
+  assert.deepEqual(storyLine({ conversations: 4, turns: 3, voiceTurns: 0, voiceRatio: 0 }), { count: '4번', voice: '0/3' })
+  assert.deepEqual(storyLine({ conversations: 2, turns: 2, voiceTurns: 1, voiceRatio: 0.5 }), { count: '2번', voice: '50%' })
 })
 
 // --- Requests made while this device's records are being linked ---
@@ -255,14 +264,16 @@ test('month calendar: Monday first, empty cells outside the month, walked days a
   assert.equal(aug.cells.some((c) => c?.today), false) // 다른 달에는 오늘 표시 없음
 })
 
-test('dashboard title adds 이 only after a Hangul final consonant', () => {
-  assert.equal(dashboardTitle('하늘'), '하늘이의 학습 대시보드') // 받침 있음
-  assert.equal(dashboardTitle('보리'), '보리의 학습 대시보드') // 받침 없음
-  assert.equal(dashboardTitle('Mia'), 'Mia의 학습 대시보드') // 영어
-  assert.equal(dashboardTitle('하늘7'), '하늘7의 학습 대시보드') // 숫자로 끝남
-  assert.equal(dashboardTitle(''), '학습 대시보드') // 빈 별명
-  assert.equal(dashboardTitle('  '), '학습 대시보드')
-  assert.equal(dashboardTitle(undefined), '학습 대시보드')
+test('settings tile: sticker days this week (Monday to Sunday) on this device', () => {
+  const records = [
+    { date: '2026-11-22', topic: '기쁨' }, // 지난주 일요일
+    { date: '2026-11-23', topic: '놀람' }, // 이번 주 월요일
+    { date: '2026-11-25', topic: '슬픔' },
+    { date: '2026-11-25', topic: '화남' }, // 같은 날은 한 번
+  ]
+  assert.equal(weekWalks(records, '2026-11-26'), 2)
+  assert.equal(weekWalks([], '2026-11-26'), 0)
+  assert.equal(weekWalks(records, '2026-12-01'), 0) // 다음 주
 })
 
 test('month totals: this month and last month from the monthly API', async () => {

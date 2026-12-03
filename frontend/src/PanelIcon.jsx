@@ -2,6 +2,7 @@
 const paths = {
   close: <path d="m6 6 12 12M18 6 6 18" />,
   next: <path d="m9.5 5.5 6 6.5-6 6.5" />,
+  back: <path d="M19 12H5.5M11 5.5 4.5 12l6.5 6.5" />,
   paw: (
     <>
       <path d="M6.3 15.6c1.3-1.7 2-4.3 5.7-4.3s4.4 2.6 5.7 4.3c1.8 2.4-.5 5.3-3.1 4.4-1.7-.6-3.5-.6-5.2 0-2.6.9-4.9-2-3.1-4.4Z" />
@@ -34,13 +35,8 @@ const paths = {
   ),
   check: <path d="m5 12 4.4 4.4L19 7" />,
   chart: <path d="M4 20h16M7 16v-4M12 16V7M17 16v-6" />,
-  // 스티커판: a round sticker with a leaf on it.
-  sticker: (
-    <>
-      <circle cx="12" cy="12" r="8.6" />
-      <path d="M8.4 15.4c-.8-3.8 1.3-6.6 6.9-7 .1 4.6-1.9 7.3-5.4 6.8M8.2 16.8c1.1-2.2 2.9-3.9 5.1-5.3" />
-    </>
-  ),
+  // 스티커판: a star sticker.
+  sticker: <path d="M12 3.6 14.4 9.3 20.6 9.8 15.9 13.9 17.3 19.9 12 16.7 6.7 19.9 8.1 13.9 3.4 9.8 9.6 9.3Z" />,
   // 학습 리포트: an envelope (the report goes out by mail).
   letter: (
     <>

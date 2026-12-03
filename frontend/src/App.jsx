@@ -175,6 +175,13 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
   )
 }
 
+
+// Where ← goes from each guardian sub-screen (the settings, or the screen it was opened from).
+const BACK = {
+  dashboard: 'guardian', report: 'guardian', records: 'guardian', retest: 'guardian', friends: 'guardian',
+  portrait: 'guardian', guardianAccount: 'guardian', login: 'guardian', signupAccount: 'guardian',
+  forgotPassword: 'login', account: 'report',
+}
 function App() {
   const [session, setSession] = useState(startSession)
   const [hasEntered, setHasEntered] = useState(false)
@@ -462,13 +469,11 @@ function App() {
     setPanel('login')
   }, [setGuardian])
 
+  // X closes the whole menu; ← (guardian menu only) goes back one screen, to the settings or the screen before.
   function closePanel() {
-    if (entry.current === 'guardian' && panel !== 'guardian' && panel !== 'gate') {
-      setPanel('guardian')
-      return
-    }
     setPanel(null)
   }
+  const backTo = entry.current === 'guardian' ? BACK[panel] : undefined
 
   return (
     <NarrationVoice.Provider value={friend.id}>
@@ -594,6 +599,8 @@ function App() {
         onSignOut={signOut}
         onExpired={onExpired}
         onDeleted={forgetAccount}
+        onBack={backTo ? () => setPanel(backTo) : undefined}
+        level={session.onboarded ? session.level : null}
       />
     </NarrationVoice.Provider>
   )

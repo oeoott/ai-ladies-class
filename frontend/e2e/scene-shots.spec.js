@@ -100,14 +100,21 @@ test('보호자 메뉴 @shots', async ({ page, request }, info) => {
   const settings = page.getByRole('dialog', { name: '보호자 설정' })
   const shot = async (name) => { await settle(page); await page.screenshot({ path: `${folder}guardian/${name}.png` }) }
   const back = async () => {
-    await page.getByRole('dialog').getByRole('button', { name: '닫기' }).first().click()
-    if (!(await settings.isVisible())) await openGuardian(page)
+    await page.getByRole('dialog').getByRole('button', { name: '뒤로 가기' }).click()
     await expect(settings).toBeVisible()
   }
 
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await shot('02a-보호자로그인')
+  await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '비밀번호를 잊었어요' }).click()
+  const reset = page.getByRole('dialog', { name: '비밀번호 재설정' })
+  await shot('02e-비밀번호재설정')
+  await reset.getByLabel('이메일 주소').fill('parent@example.com')
+  await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
+  await expect(reset.getByRole('alert')).toBeVisible()
+  await shot('02f-비밀번호재설정-메일없음')
+  await reset.getByRole('button', { name: '뒤로 가기' }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
   const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
   await shot('02b-보호자계정만들기')
@@ -128,7 +135,7 @@ test('보호자 메뉴 @shots', async ({ page, request }, info) => {
   await shot('04-대시보드-월간')
   await back()
 
-  for (const [name, tile] of [['05-학습리포트', /학습 리포트/], ['06-스티커판', /스티커판/], ['07-숲친구', /숲 친구/], ['08-표정카드', /표정 카드/]]) {
+  for (const [name, tile] of [['05-학습리포트', /학습 리포트/], ['06-스티커판', /스티커판/], ['07-숲친구', /숲 친구/], ['08-표정카드', /표정 카드/], ['09-학습진단', /학습 진단/]]) {
     await settings.getByRole('button', { name: tile }).click()
     await shot(name)
     await back()

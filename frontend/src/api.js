@@ -108,6 +108,11 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 보호자 화면: 항상 보호자 토큰을 붙인다
     signup: (email, password) => call('POST', '/auth/signup', { body: { email, password } }),
     login: (email, password) => call('POST', '/auth/login', { body: { email, password } }),
+    // 비밀번호 재설정: 메일로 코드를 받고(서버에 메일 설정이 없으면 503), 코드와 새 비밀번호를 보낸다(틀리면 400).
+    forgotPassword: (email) => call('POST', '/auth/forgot-password', { body: { email } }),
+    resetPassword: (email, token, newPassword) => (
+      call('POST', '/auth/reset-password', { body: { email, token, newPassword } })
+    ),
     me: (token) => call('GET', '/me', { token }),
     listChildren: (token) => call('GET', '/children', { token }),
     createChild: (token, { nickname, character }) => call('POST', '/children', { body: { nickname, character }, token }),

@@ -48,16 +48,6 @@ export function monthCalendar(period, stickerDays, today = localDay()) {
   return { weekdays: ['월', '화', '수', '목', '금', '토', '일'], cells }
 }
 
-// "하늘이의 학습 대시보드": add 이 when the last Hangul syllable has a final consonant (받침).
-// Non-Hangul endings (English, digits) keep the name as is; no name gives the plain title.
-export function dashboardTitle(name) {
-  const nickname = (name || '').trim()
-  if (!nickname) return '학습 대시보드'
-  const code = nickname.charCodeAt(nickname.length - 1)
-  const batchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0
-  return `${nickname}${batchim ? '이' : ''}의 학습 대시보드`
-}
-
 export const percent = (ratio) => (ratio === null || ratio === undefined ? null : Math.round(ratio * 100))
 
 // Width of a bar, 0~100. Empty data draws an empty track.
@@ -106,14 +96,24 @@ export function monthChart(months, { width = 520, height = 78, side = 24, top = 
   return { width, height, points, line: points.map((pt) => `${pt.x},${pt.y}`).join(' ') }
 }
 
-// Name and percent for each feeling. percent is null when the feeling has no answers yet.
+// Right answers out of tries: "0/1" when nothing was right yet (a bare 0% reads like no record), else the percent.
+const share = (part, whole, ratio) => (whole && !part ? `0/${whole}` : `${percent(ratio) ?? 0}%`)
+
+// Name and percent for each feeling. percent is null when the feeling has no answers yet; value is what the
+// row shows ("75%", or "0/2" when tried without a right answer).
 export function emotionRows(emotion) {
-  return emotion.map((stat) => ({
-    topicId: stat.topicId,
-    label: stat.label,
-    ratio: stat.answers ? stat.accuracy : null,
-    percent: stat.answers ? percent(stat.accuracy) : null,
-  }))
+  return emotion.map((stat) => {
+    const correct = stat.correct ?? Math.round((stat.accuracy ?? 0) * stat.answers)
+    return {
+      topicId: stat.topicId,
+      label: stat.label,
+      ratio: stat.answers ? stat.accuracy : null,
+      percent: stat.answers ? percent(stat.accuracy) : null,
+      value: stat.answers ? share(correct, stat.answers, stat.accuracy) : null,
+      correct,
+      answers: stat.answers,
+    }
+  })
 }
 
 // The feeling(s) with the lowest accuracy among those with answers.
@@ -126,9 +126,16 @@ export function practiceEmotion(emotion) {
   return rows.filter((row) => row.percent === low).map((row) => row.label).join(', ')
 }
 
-// "4번 이야기했어요 · 말로 답한 비율 0%" as parts; the two numbers are drawn large.
+// "4번 이야기했어요 · 말로 답한 비율 50%" as parts; the two numbers are drawn large.
+// Turns without a spoken one show "0/3" (spoken / all turns) instead of 0%.
 export function storyLine(story) {
-  return { count: `${story.conversations}번`, voice: `${percent(story.voiceRatio) ?? 0}%` }
+  return { count: `${story.conversations}번`, voice: share(story.voiceTurns ?? 0, story.turns ?? 0, story.voiceRatio) }
+}
+
+// Days with a sticker on this device this week (Monday to Sunday), for the settings tile.
+export function weekWalks(records, today = localDay()) {
+  const { from, to } = periodFor('week', 0, today)
+  return new Set(records.map((r) => String(r.date)).filter((day) => day >= from && day <= to)).size
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']

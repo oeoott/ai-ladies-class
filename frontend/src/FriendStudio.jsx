@@ -34,7 +34,8 @@ export function FriendStudio({ friend, friends, onFriend }) {
       <figure className="studio-portrait">
         <FriendLook friend={{ ...animal, charm, headwear }} className="studio-friend"
           alt={animal.species + (headwear ? ', ' + headwearName(headwear) : '') + (charm ? ', ' + charmName(charm) + ' 가방 장식' : '')} />
-        <figcaption>{nickname || animal.name}</figcaption>
+        {/* The name tag shows only a name given here; an empty field hides it. */}
+        {nickname && <figcaption>{nickname}</figcaption>}
       </figure>
       <div className="studio-controls">
         <fieldset className="studio-group">
@@ -72,7 +73,7 @@ export function FriendStudio({ friend, friends, onFriend }) {
         <div className="studio-name">
           <label htmlFor={field}>이름 <span>(선택)</span></label>
           <input id={field} value={name} onChange={(event) => setName(event.target.value)}
-            placeholder={animal.name} maxLength={12} autoComplete="off" spellCheck={false} />
+            placeholder="이름을 지어 주세요" maxLength={12} autoComplete="off" spellCheck={false} />
         </div>
         <button type="submit" className="forest-panel-primary">꾸미기 완료</button>
       </div>
