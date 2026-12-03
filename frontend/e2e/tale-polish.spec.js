@@ -138,3 +138,14 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
   expect((await other.boundingBox()).height).toBeGreaterThanOrEqual(56)
   await next.close()
 })
+
+test('슬픔 질문의 "속상했어." 말풍선은 "곁에서 쉴까?" 쪽에만, "함께 다시 쌓을까?" 쪽에는 없다', async ({ browser }, info) => {
+  for (const [branch, shown] of [[0, true], [1, false]]) {
+    const [context, page] = await fresh(browser, info)
+    await open(page, 'sad', { phase: 'question', branch })
+    await expect(page.locator('.edu-prompt')).toHaveText(tales.sad.talk.ask.replaceAll('{친구}', '라온'))
+    if (shown) await expect(page.locator('.tale-speech')).toHaveText('속상했어.')
+    else await expect(page.locator('.tale-speech')).toHaveCount(0)
+    await context.close()
+  }
+})

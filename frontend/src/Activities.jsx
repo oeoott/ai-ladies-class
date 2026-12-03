@@ -692,9 +692,10 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
   // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is
-  // narration and stays in the card.
+  // narration and stays in the card. The quoted words only while the chosen action left the friend with the
+  // tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
   const friendSays = phase === 'consequence' && outcome ? outcome.line
-    : phase === 'question' && outcome ? quotedWords(conversation.ask)
+    : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
     : phase === 'reply' && reply ? reply
     : null
   const [waiting, setWaiting] = useState(false)

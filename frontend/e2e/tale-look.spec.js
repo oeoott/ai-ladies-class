@@ -133,8 +133,10 @@ for (const topicId of topicIds) {
         || item.x + item.width > screen.width || item.y + item.height > screen.height)
       expect(offScreen.map((item) => item.name), name).toEqual([])
       // A bubble for the result line and the reply, and for the friend's own words quoted in the question
-      // (슬픔 "속상했어."); nowhere else.
+      // (슬픔 "속상했어.") after an action that keeps the tale's feeling (곁에서 쉴까?, not 함께 다시 쌓을까?);
+      // nowhere else.
       const quotes = activity.phase === 'question' && tales[topicId].talk.ask.includes('“')
+        && tales[topicId].actions[activity.branch].expression === topicId
       const speaks = ['consequence', 'reply'].includes(activity.phase) || quotes
       expect(boxes.items.some((item) => item.name === 'speech'), name).toBe(speaks)
       if (quotes) await expect(page.locator('.tale-speech'), name).toHaveText('속상했어.')
