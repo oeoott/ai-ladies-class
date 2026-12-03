@@ -93,7 +93,7 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
   )
 }
 
-function Account({ initialEmail, signup, onAccountDone, onDraft }) {
+function Account({ initialEmail, signup, onAccountDone, onDraft, onLogin }) {
   const [email, setEmail] = useState(initialEmail)
   const [error, setError] = useState('')
   const input = useRef(null)
@@ -145,6 +145,10 @@ function Account({ initialEmail, signup, onAccountDone, onDraft }) {
           {signup ? '다음' : '저장'} <Icon name="next" size={18} />
         </button>
       </form>
+      {/* First visit with a server: a guardian with an account signs in instead of typing an email. */}
+      {onLogin && (
+        <button type="button" className="forest-panel-link" onClick={onLogin}>이미 계정이 있어요</button>
+      )}
 
     </>
   )
@@ -484,6 +488,7 @@ function PanelDialog({
           onDraft={mode === 'signup' ? onSignupDraft : undefined}
           signup={mode === 'signup'}
           onAccountDone={onAccountDone}
+          onLogin={mode === 'signup' && accountEnabled && !guardian.token ? () => onOpen('login') : undefined}
         />
       )}
       {mode === 'report' && <LearningReport {...{ records, recipient, onOpen }} />}

@@ -345,7 +345,7 @@ function App() {
     setSession(next)
     if (next.page === 'welcome') open('together', 'onboarding')
   }
-  function completeAccount(email) {
+  function saveRecipient(email) {
     setRecipient(email)
     try {
       if (email) sessionStorage.setItem(recipientKey, email)
@@ -353,7 +353,20 @@ function App() {
     } catch {
       // The address still works for the current visit when tab storage is unavailable.
     }
+  }
+  function completeAccount(email) {
+    saveRecipient(email)
     setPanel(entry.current === 'onboarding' ? 'gate' : 'report')
+  }
+  // Signed in: the child profile follows the forest friend and its name (sent, not awaited).
+  // Without a server, or if it fails, the change stays on this device as before.
+  function followFriend(id, nickname) {
+    const g = guardianRef.current
+    if (g.token && g.profileId) {
+      const childName = childNickname(nickname, friendName(id))
+      api.updateChild(g.token, g.profileId, { nickname: childName, character: id })
+      setGuardian((current) => ({ ...current, profileName: childName }))
+    }
   }
   function chooseFriend(id, { charm, headwear, nickname }) {
     const appearance = {
@@ -364,18 +377,12 @@ function App() {
     }
     patch(appearance)
     setPanel('guardian')
-    // Signed in: the child profile follows the forest friend and its name (sent, not awaited).
-    // Without a server, or if it fails, the change stays on this device as before.
-    const g = guardianRef.current
-    if (g.token && g.profileId) {
-      const childName = childNickname(nickname, friendName(id))
-      api.updateChild(g.token, g.profileId, { nickname: childName, character: id })
-      setGuardian((current) => ({ ...current, profileName: childName }))
-    }
+    followFriend(id, nickname)
   }
   function chooseFirstFriend(id) {
     patch({ friendId: id, friendCharm: null, friendHeadwear: null, friendNickname: '' })
     setPanel('friendHello')
+    followFriend(id, '')
   }
   function startPlacement() {
     patch({ page: 'placement', placement: null })
@@ -498,6 +505,12 @@ function App() {
   const backTo = entry.current === 'guardian' ? BACK[panel]
     : entry.current === 'onboarding' ? (panel === 'signup' ? signupFrom.current : ONBOARDING_BACK[panel])
     : undefined
+  // First visit: a guardian who signs in (or makes an account) goes on to the 4-digit password, and the
+  // account email becomes the report address, as if typed on the email screen.
+  function signInFirstVisit(account) {
+    if (account.email) saveRecipient(account.email)
+    signInWith(account, 'gate')
+  }
   // Email verification: the email and password wait here, in memory only (never in storage), for the sign-in
   // right after the code. Dropped when the code screen closes and as soon as that sign-in is done.
   const pendingAccount = useRef(null)
@@ -552,7 +565,7 @@ function App() {
   }
   function consented(status) {
     setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
-    setPanel('guardian')
+    setPanel(entry.current === 'onboarding' ? 'gate' : 'guardian')
     // Now the child profile can be made (or this device linked to it).
     settleChild()
     linkThisDevice()
@@ -678,13 +691,13 @@ function App() {
         accountEnabled={api.enabled}
         guardian={guardian}
         linkNote={linkNote}
-        onSignedIn={(account) => signInWith(account, 'guardianAccount')}
+        onSignedIn={(account) => entry.current === 'onboarding' ? signInFirstVisit(account) : signInWith(account, 'guardianAccount')}
         onVerify={(account) => {
           pendingAccount.current = account
           setPanel('verifyEmail')
         }}
         pendingAccount={pendingAccount.current}
-        onVerified={(account) => signInWith(account, 'guardian')}
+        onVerified={(account) => entry.current === 'onboarding' ? signInFirstVisit(account) : signInWith(account, 'guardian')}
         onConsented={consented}
         media={media}
         onReloadMedia={loadMedia}
