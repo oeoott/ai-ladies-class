@@ -43,7 +43,7 @@ test('account deletion sends the password again with the guardian token', async 
     calls.push({ url, method: options.method, auth: options.headers.Authorization, body: JSON.parse(options.body) })
     return { ok: false, status: 403, json: async () => ({ detail: '비밀번호를 확인해 주세요.' }) }
   } })
-  assert.deepEqual(await online.deleteAccount('tok', 'secret-pass'), { status: 403, data: null })
+  assert.deepEqual(await online.deleteAccount('tok', 'secret-pass'), { status: 403, data: null, error: { code: null, message: '비밀번호를 확인해 주세요.' } })
   assert.deepEqual(calls, [{ url: 'http://server/me', method: 'DELETE', auth: 'Bearer tok', body: { password: 'secret-pass' } }])
 })
 
@@ -55,11 +55,23 @@ test('password reset: the email asks for a code, then the code and the new passw
       ? { ok: false, status: 503, json: async () => ({ detail: 'no mail' }) }
       : { ok: true, status: 200, json: async () => ({ message: 'ok' }) }
   } })
-  assert.deepEqual(await online.forgotPassword('p@example.com'), { status: 503, data: null })
-  assert.deepEqual(await online.resetPassword('p@example.com', 'c'.repeat(43), 'new-pass-1'), { status: 200, data: { message: 'ok' } })
+  assert.deepEqual(await online.forgotPassword('p@example.com'), { status: 503, data: null, error: { code: null, message: 'no mail' } })
+  assert.deepEqual(await online.resetPassword('p@example.com', 'c'.repeat(43), 'new-pass-1'), { status: 200, data: { message: 'ok' }, error: null })
   assert.deepEqual(calls, [
     { url: 'http://server/auth/forgot-password', method: 'POST', auth: undefined, body: { email: 'p@example.com' } },
     { url: 'http://server/auth/reset-password', method: 'POST', auth: undefined,
       body: { email: 'p@example.com', token: 'c'.repeat(43), new_password: 'new-pass-1' } },
   ])
+})
+
+test('guardian calls: no answer is status 0, a server answer keeps its code and message', async () => {
+  const answer = (status, body) => createApi('http://server', { send: async () => ({ ok: status < 400, status, json: async () => body }) })
+  assert.deepEqual(await createApi('http://server', { send: async () => { throw new TypeError('offline') } }).me('t'),
+    { status: 0, data: null, error: null })
+  assert.deepEqual(await answer(403, { detail: { code: 'GENERAL_CONSENT_REQUIRED', message: '먼저 동의해 주세요.' } }).me('t'),
+    { status: 403, data: null, error: { code: 'GENERAL_CONSENT_REQUIRED', message: '먼저 동의해 주세요.' } })
+  assert.deepEqual(await answer(422, { detail: [{ loc: ['body', 'email'] }] }).me('t'),
+    { status: 422, data: null, error: { code: null, message: null } })
+  // Learning calls still give null on any failure.
+  assert.equal(await answer(403, { detail: 'no' }).completeWalk('walk-1'), null)
 })

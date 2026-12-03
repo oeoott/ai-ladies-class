@@ -1,5 +1,7 @@
 // Every learning call resolves to null when the server is unset, slow or failing; callers keep the local data.
-// Guardian calls resolve to { status, data }: status 0 means no server answer.
+// Guardian calls resolve to { status, data, error }: status 0 means no server answer (network, timeout), so only
+// then the screen says it cannot connect. An answer with an error status has data null and error
+// { code, message } from the server's detail ({code, message} or a plain sentence; code is null for a sentence).
 const TIMEOUT_MS = 5000
 
 const toCamel = (key) => key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())
@@ -13,11 +15,21 @@ function convertKeys(value, convert) {
 
 const deviceLearner = () => ({ childId: null, token: null })
 
+// FastAPI detail: a sentence, { code, message }, or a list of field errors (422).
+function errorOf(data) {
+  const detail = data?.detail
+  if (typeof detail === 'string') return { code: null, message: detail }
+  if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+    return { code: detail.code ?? null, message: typeof detail.message === 'string' ? detail.message : null }
+  }
+  return { code: null, message: null }
+}
+
 export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner } = {}) {
   const root = (base ?? '').trim().replace(/\/+$/, '')
 
   async function call(method, path, { body, token, limit = timeout } = {}) {
-    if (!root || typeof send !== 'function') return { status: 0, data: null }
+    if (!root || typeof send !== 'function') return { status: 0, data: null, error: null }
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), limit)
     const headers = {}
@@ -36,9 +48,11 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
       } catch {
         data = null
       }
-      return { status: response.status, data: response.ok ? data : null }
+      return response.ok
+        ? { status: response.status, data, error: null }
+        : { status: response.status, data: null, error: errorOf(data) }
     } catch {
-      return { status: 0, data: null }
+      return { status: 0, data: null, error: null }
     } finally {
       clearTimeout(timer)
     }

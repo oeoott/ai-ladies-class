@@ -71,14 +71,14 @@ test('learning calls attach the token only in profile mode and skip when the lea
 test('guardian calls always send the token and report the status', async () => {
   const { calls, send } = recorder(403, { detail: 'no' })
   const online = createApi('http://server', { send })
-  assert.deepEqual(await online.report('t1', 'c71a', { from: '2026-11-16', to: '2026-11-22' }), { status: 403, data: null })
+  assert.deepEqual(await online.report('t1', 'c71a', { from: '2026-11-16', to: '2026-11-22' }), { status: 403, data: null, error: { code: null, message: 'no' } })
   await online.linkDevice('t1', 'c71a', DEVICE)
   assert.deepEqual(calls[0], { url: 'http://server/children/c71a/report?from=2026-11-16&to=2026-11-22', method: 'GET', auth: 'Bearer t1', body: undefined })
   assert.deepEqual(calls[1].body, { device_child_id: DEVICE })
   const offline = createApi('')
-  assert.deepEqual(await offline.login('p@example.com', 'password1'), { status: 0, data: null })
+  assert.deepEqual(await offline.login('p@example.com', 'password1'), { status: 0, data: null, error: null })
   const broken = createApi('http://server', { send: async () => { throw new TypeError('offline') } })
-  assert.deepEqual(await broken.me('t1'), { status: 0, data: null })
+  assert.deepEqual(await broken.me('t1'), { status: 0, data: null, error: null })
 })
 
 test('dashboard helpers', () => {
@@ -207,7 +207,7 @@ test('child create and update send only nickname and character with the guardian
     ['PATCH', '/children/c71a', 'Bearer t1', { nickname: '보리', character: 'rabbit' }],
   ])
   const offline = createApi('')
-  assert.deepEqual(await offline.updateChild('t1', 'c71a', { nickname: '보리', character: 'rabbit' }), { status: 0, data: null })
+  assert.deepEqual(await offline.updateChild('t1', 'c71a', { nickname: '보리', character: 'rabbit' }), { status: 0, data: null, error: null })
 })
 
 test('the feeling to practise is the lowest one, hidden when all are the same or nothing is recorded', () => {

@@ -10,6 +10,14 @@ import {
 } from './dashboard.js'
 
 const OFFLINE = '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.'
+const SERVER = '지금은 처리하지 못했어요. 잠시 뒤 다시 해 주세요.'
+
+// When a guardian request did not work: no answer (network, timeout) is the only case that says it cannot
+// connect; a server answer shows the server's reason, or a plain retry line.
+export function problem(result, fallback = SERVER) {
+  if (!result || result.status === 0) return OFFLINE
+  return result.error?.message || fallback
+}
 const NO_MAIL = '지금은 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.'
 const TOO_MANY = '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.'
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -47,7 +55,7 @@ export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn }) {
     if (signup && result.status === 409) return setError('이미 가입한 이메일이에요. 로그인해 주세요.')
     if (!signup && result.status === 401) return setError('이메일과 비밀번호를 확인해 주세요.')
     if (result.status === 422) return setError('이메일 주소와 비밀번호를 확인해 주세요.')
-    setError(OFFLINE)
+    setError(problem(result))
   }
 
   return (
@@ -106,7 +114,7 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
     if (result.status === 503) return setError(NO_MAIL)
     if (result.status === 429) return setError(TOO_MANY)
     if (result.status === 422) return setError('이메일 주소를 확인해 주세요.')
-    setError(OFFLINE)
+    setError(problem(result))
   }
 
   async function reset(event) {
@@ -123,7 +131,7 @@ export function GuardianResetPassword({ initialEmail, onOpen }) {
     if (result.status === 400) return setError('코드가 맞지 않거나 시간이 지났어요. 코드를 다시 받아 주세요.')
     if (result.status === 429) return setError(TOO_MANY)
     if (result.status === 422) return setError('재설정 코드와 새 비밀번호를 확인해 주세요.')
-    setError(OFFLINE)
+    setError(problem(result))
   }
 
   if (step === 'done') {
@@ -220,7 +228,7 @@ export function GuardianDeleteAccount({ guardian, onOpen, onDeleted, onExpired }
     }
     if (result.status === 401) return onExpired()
     if (result.status === 403) return setError('비밀번호를 확인해 주세요.')
-    setError(OFFLINE)
+    setError(problem(result))
   }
 
   if (done) {
