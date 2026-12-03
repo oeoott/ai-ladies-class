@@ -6,7 +6,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
-import { api, setLearner } from './api.js'
+import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
 import {
@@ -210,7 +210,13 @@ function App() {
   }, [])
   useEffect(() => {
     setLearner(() => linkGate.current.learner())
-  }, [])
+    // Nothing on the child's screen: the settings say it to the guardian (Panels.jsx).
+    onRefused((code) => {
+      if (code === 'LOGIN_REQUIRED' && !guardianRef.current.token && !guardianRef.current.loginNeeded) {
+        setGuardian((g) => ({ ...g, loginNeeded: true }))
+      }
+    })
+  }, [setGuardian])
   const entry = useRef('welcome')
   const signupDraft = useRef(null)
   const history = useRef([])

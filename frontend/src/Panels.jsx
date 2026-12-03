@@ -49,6 +49,14 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
   ]
   return (
     <div className="forest-panel-groups">
+      {accountEnabled && !guardian.token && guardian.loginNeeded && (
+        <div className="forest-login-note">
+          <p>로그인하면 학습 기록이 저장돼요</p>
+          <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>
+            로그인 <Icon name="next" size={18} />
+          </button>
+        </div>
+      )}
       {groups.map(([title, items]) => {
         const shown = items.filter(Boolean)
         return shown.length > 0 && (

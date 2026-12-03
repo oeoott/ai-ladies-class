@@ -25,7 +25,9 @@ function errorOf(data) {
   return { code: null, message: null }
 }
 
-export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner } = {}) {
+// refused(code): told when the server turns a learning record down for a reason the guardian can fix
+// (401 LOGIN_REQUIRED: a server that requires consent keeps no records from a device that is not signed in).
+export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner, refused = () => {} } = {}) {
   const root = (base ?? '').trim().replace(/\/+$/, '')
 
   async function call(method, path, { body, token, limit = timeout } = {}) {
@@ -86,6 +88,7 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     if (!path) return null
     const limit = reply ? Math.max(0, timeout - (Date.now() - began)) : timeout
     const result = await call('POST', path, { body, token: who.token, limit })
+    if (result.status === 401 && !who.token && result.error?.code === 'LOGIN_REQUIRED') refused('LOGIN_REQUIRED')
     return result.data
   }
   const post = (path, body) => learn({ path, body })
@@ -168,7 +171,16 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
 }
 
 let learnerSource = deviceLearner
-export const api = createApi(import.meta.env?.VITE_API_URL, { learner: () => learnerSource() })
+let refusedListener = () => {}
+export const api = createApi(import.meta.env?.VITE_API_URL, {
+  learner: () => learnerSource(),
+  refused: (code) => refusedListener(code),
+})
+
+// App listens once, to show the guardian (never the child) that signing in keeps the records.
+export function onRefused(listener) {
+  refusedListener = listener
+}
 
 // App sets this once so learning calls pick the device or profile id (guardian.js).
 export function setLearner(source) {

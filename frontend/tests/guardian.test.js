@@ -37,7 +37,7 @@ test('after linking, learning requests always use the profile id and token', () 
 test('guardian storage keeps only expected fields', () => {
   assert.deepEqual(readGuardian('not json'), emptyGuardian())
   assert.deepEqual(readGuardian(JSON.stringify({ token: 't', email: 'p@example.com', profileId: 5, extra: 'x' })),
-    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null, consent: null })
+    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null, consent: null, loginNeeded: false })
   assert.deepEqual(readGuardian(JSON.stringify({ consent: { required: true, accepted: 'yes', version: 'draft-v1', extra: 1 } })).consent,
     { required: true, accepted: false, version: 'draft-v1' })
   assert.equal(readGuardian(JSON.stringify({ consent: { required: true } })).consent, null) // no version

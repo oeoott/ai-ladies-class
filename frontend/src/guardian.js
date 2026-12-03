@@ -4,7 +4,7 @@ export const GUARDIAN_KEY = 'maeum-forest.guardian.v1'
 export const DEVICE_KEY = 'maeum-forest.child-id.v1'
 
 export function emptyGuardian() {
-  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null, consent: null }
+  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null, consent: null, loginNeeded: false }
 }
 
 // GET /auth/consent as kept here: { required, accepted, version }. required is the server's
@@ -30,6 +30,8 @@ export function readGuardian(raw) {
       profileName: text(saved.profileName) || '',
       linkedDevice: text(saved.linkedDevice),
       consent: readConsent(saved.consent),
+      // The server refused this device's records until a guardian signs in (401 LOGIN_REQUIRED).
+      loginNeeded: saved.loginNeeded === true,
     }
   } catch {
     return emptyGuardian()
@@ -80,7 +82,7 @@ export function childNickname(nickname, friendName) {
   return (typeof nickname === 'string' ? nickname.trim() : '') || friendName
 }
 
-export const signedIn = (guardian, { token, email }) => ({ ...guardian, token, email })
+export const signedIn = (guardian, { token, email }) => ({ ...guardian, token, email, loginNeeded: false })
 export const choseProfile = (guardian, profile) => ({ ...guardian, profileId: profile.id, profileName: profile.nickname })
 export const linkedDevice = (guardian, deviceId) => ({ ...guardian, linkedDevice: deviceId })
 export const expired = (guardian) => ({ ...guardian, token: null })

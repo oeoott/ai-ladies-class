@@ -471,6 +471,20 @@
   margin: 4px 0 0;
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+/* Settings, top: a device the server keeps no records from until a guardian signs in. */
+.forest-panel .forest-login-note {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #f0f6eb;
+}
+.forest-panel .forest-login-note p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 670;
+}
 /* 개인정보·권한: one row per permission (name, one line about it, a switch), like the settings tiles. */
 .forest-panel .forest-permissions {
   display: grid;
