@@ -2,8 +2,13 @@
    the friend's speech bubble are placed on the scene itself (.immersive-scene, the picture's box), not inside the
    diorama: the diorama only keeps their room in the layout. The card can grow or move without lifting the
    friend off the ground or moving a prop off its place in the picture.
-   Positions are read from each picture on an iPad (landscape 1180x820, portrait 820x1180) and given in % of the
-   scene, so on other screens they stay on the same part of the picture. The friend stands with its paws on the
+   Positions and sizes are given in the tale picture's own pixels (below) and turned into screen pixels with the
+   picture's scale and offset on this screen (--pic-k, --pic-x, --pic-y, set by TaleScene from the picture's
+   object-fit: cover, object-position and its mirror/zoom, again on every resize or turn), so on every screen they
+   stay on the same part of the picture (a phone held sideways draws them smaller, --pic-ks). TaleScene also moves
+   the picture (object-position) just enough to keep each tale's ground and places on the screen, puts anything
+   that would be off the screen or off the ground on the nearest ground (--shift-x/y), and moves a prop the card
+   would cover sideways on the same ground line (taleLayout.js). The friend stands with its paws on the
    sand or earth (never on the water or the stepping stones), on the open ground left of the card (landscape) or
    below it (portrait), and the props stand one or two steps from it, so they read as one group. Every prop the
    story is about is at least as big as the friend's head, except three: the letter flown far off to the hills
@@ -13,22 +18,33 @@
    friend, props, speech bubble and card (e2e tale-look measures the visible part of each picture). Only these
    overlaps are part of a scene: the bubble's tail at the friend, the butterfly hiding under the leaf (2장) and
    sitting on the flower (꽃을 내밀어요). */
+/* The zoomed, shifted tale picture reaches past the scene's edges: clip it there, so it does not make the page
+   scroll (the card still can, when it is taller than the screen). */
+.immersive-scene:has(> .tale-landscape) {
+  overflow: clip;
+}
 .tale-figure {
   width: 100%;
 }
+/* Screen place of a picture point: --pic-x/y plus the point times --pic-k. Sizes use --pic-ks, the same as --pic-k
+   unless the friend would be too big for the screen (TaleScene); then everything is drawn smaller around the
+   friend's feet (--au: the middle of the friend, --cast-v: its feet), so the props keep their places to it. */
 .tale-diorama {
+  --au: calc(var(--cast-u, 270) + var(--cast-h, 423) * 0.3975);
+  --av: var(--cast-v, 1000);
   width: min(100%, 620px);
   height: clamp(260px, 50vh, 540px);
   isolation: isolate;
 }
-/* The friend: 80% of its first size (--cast-h, a share of the scene's height), its paws where --cast-x and
-   --cast-y put them for each tale and orientation. */
+/* The friend: 80% of its first size (--cast-h), its paws where --cast-u and --cast-v put them for each tale and
+   orientation (picture pixels; a new emotion without its own layout stands bottom left). */
 .tale-cast {
   position: absolute;
   z-index: 1;
-  left: var(--cast-x, 8%);
-  bottom: var(--cast-y, 5%);
-  height: var(--cast-h);
+  left: calc(var(--pic-x, 0px) + (var(--au) * var(--pic-k, 0.77) + (var(--cast-u, 270) - var(--au)) * var(--pic-ks, 0.77)) * 1px
+    + var(--shift-x, 0px));
+  bottom: calc(100% - var(--pic-y, 0px) - var(--av) * var(--pic-k, 0.77) * 1px - var(--shift-y, 0px));
+  height: calc(var(--cast-h, 423) * var(--pic-ks, 0.77) * 1px);
   aspect-ratio: 252 / 317; /* the friend picture's view box, so the picture fills the box */
   display: grid;
   align-items: end;
@@ -43,10 +59,15 @@
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #563d323b);
 }
-/* Every prop box has its picture's shape (aspect-ratio), so the picture fills it; the height comes from the
-   layout below. */
+/* Every prop box has its picture's shape (aspect-ratio), so the picture fills it; its place and height come
+   from the layout below, in picture pixels. */
 .tale-props > span {
   position: absolute;
+  left: calc(var(--pic-x, 0px) + (var(--au) * var(--pic-k, 0.77) + (var(--u, 0) - var(--au)) * var(--pic-ks, 0.77)) * 1px
+    + var(--shift-x, 0px));
+  bottom: calc(100% - var(--pic-y, 0px) - (var(--av) * var(--pic-k, 0.77) + (var(--v, 0) - var(--av)) * var(--pic-ks, 0.77)) * 1px
+    - var(--shift-y, 0px));
+  height: calc(var(--h, 0) * var(--pic-ks, 0.77) * 1px);
   display: block;
   background-position: center;
   background-repeat: no-repeat;
@@ -196,76 +217,76 @@
   opacity: 1;
 }
 
-/* ---- Where everything stands, per tale (generated from px measured on the iPad pictures) ---- */
-.tale-diorama { --cast-h: 41.34%; }
-.tale-diorama[data-world='joy'] { --cast-x: 21.19%; --cast-y: 13.79%; }
-.tale-diorama[data-world='joy'] .tale-postbox { left: 7.2%; bottom: 15.85%; height: 19.51%; }
-.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 4.66%; bottom: 39.02%; height: 13.66%; }
-.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 5.51%; bottom: 42.68%; height: 12.68%; }
-.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 5.93%; bottom: 46.34%; height: 12.68%; }
-.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 5.08%; bottom: 64.63%; height: 3.66%; }
-.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 6.78%; bottom: 1.71%; height: 12.68%; }
-.tale-diorama[data-world='sad'] { --cast-x: 16.1%; --cast-y: 1.59%; }
-.tale-diorama[data-world='sad'] .tale-mat { left: 3.05%; bottom: 2.2%; height: 11.71%; }
-.tale-diorama[data-world='sad'] .block-base { left: 39.83%; bottom: 0.98%; height: 7.07%; }
-.tale-diorama[data-world='sad'] .block-middle { left: 40.85%; bottom: 7.56%; height: 7.56%; }
-.tale-diorama[data-world='sad'] .block-cap { left: 41.53%; bottom: 14.63%; height: 6.83%; }
-.tale-diorama[data-world='sad'] .tale-beacon { left: 41.95%; bottom: 20.98%; height: 11.95%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 38.98%; bottom: 0.98%; height: 7.07%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 39.83%; bottom: 8.29%; height: 6.83%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 50.85%; bottom: 0.98%; height: 7.56%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 62.71%; bottom: 1.71%; height: 11.95%; }
-.tale-diorama[data-world='surprise'] { --cast-x: 16.1%; --cast-y: 10.13%; }
-.tale-diorama[data-world='surprise'] .tale-flower { left: 5.08%; bottom: 26.83%; height: 19.51%; }
-.tale-diorama[data-world='surprise'] .tale-rocks { left: 5.51%; bottom: 15.85%; height: 8.54%; }
-.tale-diorama[data-world='surprise'] .tale-leaf { left: 39.66%; bottom: 14.63%; height: 16.83%; }
-.tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 44.49%; bottom: 20.73%; height: 2.2%; }
-.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 44.49%; bottom: 20.73%; height: 2.2%; }
-.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 40.85%; bottom: 40.73%; height: 10.73%; }
-.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 40.85%; bottom: 35.49%; height: 10.73%; }
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 3.81%; bottom: 34.02%; height: 10.98%; }
-.tale-diorama[data-world='anger'] { --cast-x: 16.95%; --cast-y: 19.88%; }
-.tale-diorama[data-world='anger'] .tale-cloud-friend { left: 40%; bottom: 36.59%; height: 12.93%; }
-.tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 3.39%; bottom: 26.83%; height: 13.66%; }
-.tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { left: 40%; bottom: 36.59%; height: 12.93%; }
-.tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { left: 40%; bottom: 50%; height: 12.93%; }
-.tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 17.37%; bottom: 1.83%; height: 17.68%; }
-.tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 30.51%; bottom: 1.83%; height: 17.68%; }
+/* ---- Where everything stands, per tale, in the tale picture's own pixels (1536x1024, mirrored as shown) ----
+   --u: left edge, --v: bottom (feet) from the picture's top, --h: height; the friend --cast-u/v/h. Generated from
+   the iPad layout (landscape 1180x820, portrait 820x1180), so the iPad looks as before. */
+.tale-diorama[data-world='joy'] { --cast-h: 352.8; --cast-u: 568.2; --cast-v: 906.3; }
+.tale-diorama[data-world='joy'] .tale-postbox { --u: 396.4; --v: 888.7; --h: 166.5; }
+.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { --u: 365.3; --v: 691; --h: 116.6; }
+.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 375.7; --v: 659.8; --h: 108.2; }
+.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 380.9; --v: 628.6; --h: 108.2; }
+.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 370.4; --v: 472.5; --h: 31.2; }
+.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 391.3; --v: 1009.4; --h: 108.2; }
+.tale-diorama[data-world='sad'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 1007.7; }
+.tale-diorama[data-world='sad'] .tale-mat { --u: 76.2; --v: 1001.5; --h: 119.9; }
+.tale-diorama[data-world='sad'] .block-base { --u: 618.1; --v: 1014; --h: 72.4; }
+.tale-diorama[data-world='sad'] .block-middle { --u: 633.2; --v: 946.6; --h: 77.4; }
+.tale-diorama[data-world='sad'] .block-cap { --u: 643.2; --v: 874.2; --h: 69.9; }
+.tale-diorama[data-world='sad'] .tale-beacon { --u: 649.4; --v: 809.2; --h: 122.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 605.6; --v: 1014; --h: 72.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 618.1; --v: 939.1; --h: 69.9; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 780.5; --v: 1014; --h: 77.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 955.3; --v: 1006.5; --h: 122.4; }
+.tale-diorama[data-world='surprise'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 920.3; }
+.tale-diorama[data-world='surprise'] .tale-flower { --u: 106.1; --v: 749.3; --h: 199.8; }
+.tale-diorama[data-world='surprise'] .tale-rocks { --u: 112.4; --v: 861.7; --h: 87.4; }
+.tale-diorama[data-world='surprise'] .tale-leaf { --u: 615.6; --v: 874.2; --h: 172.3; }
+.tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { --u: 686.8; --v: 811.7; --h: 22.5; }
+.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { --u: 686.8; --v: 811.7; --h: 22.5; }
+.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 633.2; --v: 606.9; --h: 109.9; }
+.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 633.2; --v: 660.6; --h: 109.9; }
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 87.4; --v: 675.6; --h: 112.4; }
+.tale-diorama[data-world='anger'] { --cast-h: 325.6; --cast-u: 594.6; --cast-v: 867.4; }
+.tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
+.tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 440.9; --v: 812.7; --h: 107.6; }
+.tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
+.tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 855.9; --v: 630.2; --h: 101.8; }
+.tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 599.4; --v: 1009.6; --h: 139.3; }
+.tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 748.3; --v: 1009.6; --h: 139.3; }
 @media (orientation: portrait) {
-  .tale-diorama { --cast-h: 23.98%; }
-  .tale-diorama[data-world='joy'] { --cast-x: 37.8%; --cast-y: 8.97%; }
-  .tale-diorama[data-world='joy'] .tale-postbox { left: 18.29%; bottom: 15.25%; height: 11.44%; }
-  .tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 15.85%; bottom: 27.97%; height: 8.05%; }
-  .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 15.85%; bottom: 29.66%; height: 7.63%; }
-  .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 17.07%; bottom: 32.2%; height: 7.63%; }
-  .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 3.05%; bottom: 47.03%; height: 2.2%; }
-  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 17.07%; bottom: 5.93%; height: 7.46%; }
-  .tale-diorama[data-world='sad'] { --cast-x: 37.8%; --cast-y: 6.43%; }
-  .tale-diorama[data-world='sad'] .tale-mat { left: 18.29%; bottom: 6.78%; height: 6.95%; }
-  .tale-diorama[data-world='sad'] .block-base { left: 79.27%; bottom: 7.2%; height: 4.49%; }
-  .tale-diorama[data-world='sad'] .block-middle { left: 80.73%; bottom: 11.36%; height: 4.83%; }
-  .tale-diorama[data-world='sad'] .block-cap { left: 81.59%; bottom: 15.85%; height: 4.32%; }
-  .tale-diorama[data-world='sad'] .tale-beacon { left: 82.2%; bottom: 19.83%; height: 7.54%; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 66.46%; bottom: 5.93%; height: 4.49%; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 68.29%; bottom: 10.68%; height: 4.32%; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 82.93%; bottom: 5.93%; height: 4.83%; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 84.39%; bottom: 11.44%; height: 7.54%; }
-  .tale-diorama[data-world='surprise'] { --cast-x: 37.8%; --cast-y: 8.12%; }
-  .tale-diorama[data-world='surprise'] .tale-flower { left: 14.63%; bottom: 25.42%; height: 11.86%; }
-  .tale-diorama[data-world='surprise'] .tale-rocks { left: 15.24%; bottom: 18.64%; height: 5.08%; }
-  .tale-diorama[data-world='surprise'] .tale-leaf { left: 73.17%; bottom: 21.19%; height: 10.59%; }
-  .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { left: 79.88%; bottom: 25.42%; height: 1.36%; }
-  .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 79.88%; bottom: 25.42%; height: 1.36%; }
-  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { left: 74.76%; bottom: 34.58%; height: 6.95%; }
-  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 79.63%; bottom: 34.58%; height: 6.95%; }
-  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 13.17%; bottom: 30.34%; height: 6.95%; }
-  .tale-diorama[data-world='anger'] { --cast-x: 37.8%; --cast-y: 7.28%; }
-  .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 8.54%; bottom: 14.41%; height: 9.32%; }
-  .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 73.17%; bottom: 13.56%; height: 9.32%; }
-  .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { left: 8.54%; bottom: 14.41%; height: 9.32%; }
-  .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { left: 74.39%; bottom: 25.42%; height: 9.32%; }
-  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 66.46%; bottom: 5.93%; height: 10.59%; }
-  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 82.93%; bottom: 5.93%; height: 10.59%; }
+  .tale-diorama[data-world='joy'] { --cast-h: 204.6; --cast-u: 1125.9; --cast-v: 776.8; }
+  .tale-diorama[data-world='joy'] .tale-postbox { --u: 1010.2; --v: 723.2; --h: 97.6; }
+  .tale-diorama[data-world='joy'][data-page='1'] .tale-plane { --u: 995.8; --v: 614.7; --h: 68.7; }
+  .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 995.8; --v: 600.2; --h: 65.1; }
+  .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 1003; --v: 578.6; --h: 65.1; }
+  .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 919.9; --v: 452; --h: 18.8; }
+  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 1003; --v: 802.7; --h: 63.7; }
+  .tale-diorama[data-world='sad'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 958.2; }
+  .tale-diorama[data-world='sad'] .tale-mat { --u: 806.2; --v: 954.6; --h: 71.2; }
+  .tale-diorama[data-world='sad'] .block-base { --u: 1240.1; --v: 950.3; --h: 46; }
+  .tale-diorama[data-world='sad'] .block-middle { --u: 1250.5; --v: 907.7; --h: 49.5; }
+  .tale-diorama[data-world='sad'] .block-cap { --u: 1256.6; --v: 861.7; --h: 44.2; }
+  .tale-diorama[data-world='sad'] .tale-beacon { --u: 1260.9; --v: 820.9; --h: 77.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 1148.9; --v: 963.3; --h: 46; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 1162; --v: 914.6; --h: 44.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1266.1; --v: 963.3; --h: 49.5; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 1276.5; --v: 906.9; --h: 77.2; }
+  .tale-diorama[data-world='surprise'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 940.9; }
+  .tale-diorama[data-world='surprise'] .tale-flower { --u: 780.1; --v: 763.7; --h: 121.4; }
+  .tale-diorama[data-world='surprise'] .tale-rocks { --u: 784.5; --v: 833.1; --h: 52; }
+  .tale-diorama[data-world='surprise'] .tale-leaf { --u: 1196.7; --v: 807; --h: 108.4; }
+  .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { --u: 1244.4; --v: 763.7; --h: 13.9; }
+  .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { --u: 1244.4; --v: 763.7; --h: 13.9; }
+  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 1208; --v: 669.9; --h: 71.2; }
+  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 1242.7; --v: 669.9; --h: 71.2; }
+  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 769.7; --v: 713.3; --h: 71.2; }
+  .tale-diorama[data-world='anger'] { --cast-h: 204.6; --cast-u: 1084.7; --cast-v: 791.2; }
+  .tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 1294.5; --v: 737.6; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 1301.7; --v: 636.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 1254.7; --v: 802.7; --h: 90.4; }
+  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 1352.3; --v: 802.7; --h: 90.4; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -315,6 +336,12 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--forest-ink) 24%, transparent), transparent);
 }
 
+/* The card is drawn above the friend and the props: where a prop has nowhere else to go (a phone held sideways), the
+   card covers it, never the other way round. */
+.edu-board:has(.tale-figure) .edu-paper {
+  position: relative;
+  z-index: 2;
+}
 /* The tale card: opaque card colour, ink text, body size with roomy lines (contrast 10:1, e2e tale-look).
    It holds the title, the question, '내가 한 말', the choices and the guidance; the friend's words are in
    the speech bubble below. */
@@ -367,23 +394,43 @@
   padding: 12px 18px;
   font-size: 1.125rem;
 }
-/* '내가 한 말': the child's own words as a quote card on the right, in the colours of a chosen answer
-   (.edu-choice.is-selected), body size, with a small tail at its lower right corner (from the child). */
+/* '내가 한 말': the child's own words as a quote card right under the story, on the left and as wide as its words,
+   in the colours of a chosen answer (.edu-choice.is-selected), body size, with a small tail at its lower left
+   corner (from the child). */
 .edu-board:has(.tale-figure) .edu-paper .edu-said {
   position: relative;
-  align-self: flex-end;
+  align-self: flex-start;
   display: grid;
   gap: 2px;
   max-width: min(34em, 88%);
   padding: 10px 20px 12px;
   border: 1.5px solid var(--edu-green);
   border-radius: var(--forest-card-radius);
-  border-bottom-right-radius: 6px;
+  border-bottom-left-radius: 6px;
   background: #edf5ec;
   color: var(--forest-ink);
   font-size: var(--forest-body-size);
   font-weight: 700;
   line-height: 1.6;
+}
+/* Two buttons at the bottom of the card ('산책 마무리하기' or '친구와 대화하기', then the secondary one): one row,
+   the same height. Where the card is too narrow for both, each takes the full width, one above the other. A
+   single button stays on the left as before. */
+.edu-board:has(.tale-figure) .edu-task {
+  container-type: inline-size;
+}
+.edu-board:has(.tale-figure) .edu-button-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.edu-board:has(.tale-figure) .edu-button-row > button {
+  align-self: stretch;
+}
+@container (max-width: 420px) {
+  .edu-board:has(.tale-figure) .edu-button-row {
+    flex-direction: column;
+  }
 }
 .edu-board:has(.tale-figure) .edu-said-label {
   color: var(--forest-muted);
@@ -397,6 +444,26 @@
   gap: 20px;
 }
 
+
+/* A phone held sideways (a low landscape screen): the card keeps every button in view. Smaller padding, title and
+   gaps (the choices and buttons keep their 56px for small hands); when it is still too tall, the card scrolls
+   inside itself instead of running off the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-board:has(.tale-figure) .edu-paper {
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding: 14px 20px;
+  }
+  .edu-board:has(.tale-figure) .edu-header h1 {
+    font-size: 1.45rem;
+  }
+  .edu-board:has(.tale-figure) .edu-paper .edu-header:not(:last-child) {
+    margin-bottom: 10px;
+  }
+  .edu-board:has(.tale-figure) .edu-task {
+    gap: 10px;
+  }
+}
 
 /* What the friend says: a speech bubble right above the friend's head, inside the friend's box, so it goes
    where the friend goes. Its centre is the centre of the head (the middle of the friend picture), its tail

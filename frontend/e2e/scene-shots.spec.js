@@ -6,10 +6,12 @@
 // Only some scenes: SHOTS_ONLY='{"sad":"*","joy":["06"]}' — per tale, "*" or the scene numbers to take.
 // Saved outside the repository, in screenshots-final next to the project folder, in a folder named by SHOTS_OUT
 // (default current), so a set before and after a change can be compared: SHOTS_OUT=fixed npm run e2e:shots -- …
+import { writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { BACKEND, OFFLINE, ONLINE } from './ports.js'
-import { DEVICE_KEY, STORAGE_KEY, emotions, onboard, openGuardian, prepare, seedSession, today, topicIds } from './helpers.js'
+import { DEVICE_KEY, STORAGE_KEY, boxOverlap, emotions, onboard, openGuardian, prepare, seedSession, taleBoxes, toPicture, today,
+  topicIds } from './helpers.js'
 
 const folder = fileURLToPath(new URL(`../../../screenshots-final/${process.env.SHOTS_OUT || 'current'}/`, import.meta.url))
 
@@ -62,6 +64,47 @@ for (const [index, topicId] of topicIds.entries()) {
     }
   })
 }
+
+// Every scene of every tale at several screen sizes (SHOTS_SIZES='1180x820,932x430', landscape project only):
+// <SHOTS_OUT>/<size>/<A-joy…>/<scene>.png, and measure.json there: where each prop's and the friend's feet
+// fall in the tale picture's own pixels, and how much of each the card covers.
+const sizes = (process.env.SHOTS_SIZES || '').split(',').filter(Boolean).map((s) => s.split('x').map(Number))
+test('동화 크기별 장면 @shots', async ({ browser }, info) => {
+  test.skip(!sizes.length || info.project.name !== 'landscape')
+  test.setTimeout(3_600_000)
+  for (const [width, height] of sizes) {
+    const measure = {}
+    for (const [index, topicId] of topicIds.entries()) {
+      const letter = String.fromCharCode(65 + index)
+      for (const [name, activity] of SCENES.filter(([name]) => wanted(topicId, name))) {
+        const context = await browser.newContext({ ...info.project.use, viewport: { width, height } })
+        const page = await context.newPage()
+        await seedSession(page, { topicId, activity })
+        await prepare(page)
+        await page.goto(OFFLINE)
+        await page.getByRole('button', { name: '산책 이어가기' }).click()
+        await expect(page.locator('.tale-diorama')).toBeVisible()
+        await settle(page)
+        await page.screenshot({ path: `${folder}${width}x${height}/${letter}-${topicId}/${name}.png` })
+        const boxes = await taleBoxes(page)
+        const feet = await toPicture(page, boxes.items.map((b) => [b.x + b.width / 2, b.y + b.height]))
+        const overflow = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)
+        measure[`${topicId}/${name}`] = {
+          overflow,
+          items: boxes.items.map((b, i) => ({
+            name: b.name,
+            feet: feet[i].map(Math.round),
+            height: Math.round(b.height),
+            covered: Math.round((boxOverlap(b, boxes.card) / (b.width * b.height || 1)) * 100),
+            offscreen: b.x < 0 || b.y < 0 || b.x + b.width > width || b.y + b.height > height,
+          })),
+        }
+        await context.close()
+      }
+    }
+    writeFileSync(`${folder}${width}x${height}/measure.json`, JSON.stringify(measure, null, 1))
+  }
+})
 
 const daysAgo = (n) => {
   const d = new Date(today() + 'T12:00:00')
