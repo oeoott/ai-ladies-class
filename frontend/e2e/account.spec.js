@@ -100,9 +100,24 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   await expect(studio.locator('figcaption')).toHaveCount(0)
   await nameField.fill('콩이')
   await expect(studio.locator('figcaption')).toHaveText('콩이')
-  // 가방 장식 cells are as wide as the cells above; the fourth goes to the next row.
+  // Four equal cells a row in every group (empty cells left empty): 가방 장식's four stay on one row.
   const widths = await studio.locator('.studio-choice').evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().width)))
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
+  const charmTops = await studio.getByRole('group', { name: '가방 장식' }).locator('.studio-choice')
+    .evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().top)))
+  expect(charmTops).toHaveLength(4)
+  expect(new Set(charmTops).size).toBe(1)
+  // Every label on one line, the name in full (only the letters get smaller).
+  const labels = await studio.locator('.studio-choice-label').evaluateAll((all) => all.map((l) => ({
+    text: l.textContent, fits: l.getBoundingClientRect().width <= l.parentElement.clientWidth, lines: l.getClientRects().length })))
+  expect(labels.map((l) => l.text)).toContain('하늘색 탐험 모자')
+  for (const label of labels) expect(label, label.text).toMatchObject({ fits: true, lines: 1 })
+  // The preview beside the choices, as tall as they are and close to square.
+  const [preview, choices] = await Promise.all([studio.locator('.studio-portrait').boundingBox(), studio.locator('.studio-controls').boundingBox()])
+  if (preview.x + preview.width <= choices.x) { // side by side (the narrow layout stacks them)
+    expect(Math.abs(preview.height - choices.height)).toBeLessThanOrEqual(2)
+    expect(preview.height / preview.width).toBeLessThan(1.25)
+  }
 
   // X closes the whole menu.
   await studio.getByRole('button', { name: '닫기' }).click()

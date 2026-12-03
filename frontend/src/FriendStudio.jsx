@@ -5,11 +5,15 @@ import './friend-studio.css'
 const charms = [null, 'leaf', 'star', 'flower']
 const headwearOptions = [null, 'sky-hat', 'flower-pin']
 
+// About how wide a label is, in em: a Hangul syllable a little under 1, a space and Latin letters less (measured in the app font).
+export const labelWidth = (label) => [...label].reduce((sum, ch) => sum + (/\s/.test(ch) ? 0.28 : /[ㄱ-힣]/.test(ch) ? 0.92 : 0.6), 0.2)
+
+// The label stays on one line: a long name gets smaller letters (friend-studio.css), never a shorter name.
 export function StudioChoice({ selected, label, onClick, children }) {
   return (
     <button type="button" className="studio-choice" aria-pressed={selected} onClick={onClick}>
       <span className="studio-choice-art">{children}</span>
-      <span>{label}</span>
+      <span className="studio-choice-label" style={{ '--label-em': labelWidth(label) }}>{label}</span>
       {selected && <span className="studio-choice-check" aria-hidden="true">✓</span>}
     </button>
   )
@@ -70,13 +74,13 @@ export function FriendStudio({ friend, friends, onFriend }) {
             ))}
           </div>
         </fieldset>
-        <div className="studio-name">
-          <label htmlFor={field}>이름 <span>(선택)</span></label>
-          <input id={field} value={name} onChange={(event) => setName(event.target.value)}
-            placeholder="이름을 지어 주세요" maxLength={12} autoComplete="off" spellCheck={false} />
-        </div>
-        <button type="submit" className="forest-panel-primary">꾸미기 완료</button>
       </div>
+      <div className="studio-name">
+        <label htmlFor={field}>이름 <span>(선택)</span></label>
+        <input id={field} value={name} onChange={(event) => setName(event.target.value)}
+          placeholder="이름을 지어 주세요" maxLength={12} autoComplete="off" spellCheck={false} />
+      </div>
+      <button type="submit" className="forest-panel-primary">꾸미기 완료</button>
     </form>
   )
 }
