@@ -111,7 +111,7 @@ function EmotionCard({ feeling, alt = FEELINGS[feeling].clue }) {
     />
   )
 }
-function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false }) {
+function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false }) {
   const kind = animalKind(friend)
   const clue = feeling === 'neutral' ? '편안하게 기다리고 있어요.' : FEELINGS[feeling].clue
   return (
@@ -121,7 +121,7 @@ function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = 
       kind={kind}
       src={friend?.image || import.meta.env.BASE_URL + 'art/' + kind + '.webp'}
       label={`${friend?.name || '숲속 친구'}의 얼굴. ${clue}`}
-      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow }}
+      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow, bow }}
     />
   )
 }
@@ -787,6 +787,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
             emote={emote?.feeling}
             emoteKey={emote?.key}
             emoteNow={emote?.phase === phase}
+            bow
           />
         </TaleScene>
       }
