@@ -186,6 +186,12 @@ const BACK = {
   forgotPassword: 'login', verifyEmail: 'login', account: 'report',
   privacy: 'guardian', consentHistory: 'privacy', withdraw: 'privacy',
 }
+// Where ← goes in the first visit: one step back. The first question ('together') has no step before it.
+// 'signup' goes back to the screen it came from ('together' or 'bringParent'), set in App.
+const ONBOARDING_BACK = {
+  bringParent: 'together', gate: 'signup', portrait: 'gate', chooseFriend: 'portrait', friendHello: 'chooseFriend',
+  login: 'signup', signupAccount: 'login', forgotPassword: 'login', verifyEmail: 'login',
+}
 function App() {
   const [session, setSession] = useState(startSession)
   const [hasEntered, setHasEntered] = useState(false)
@@ -483,7 +489,15 @@ function App() {
   function closePanel() {
     setPanel(null)
   }
-  const backTo = entry.current === 'guardian' ? BACK[panel] : undefined
+  // The first visit has ← too, one step back (ONBOARDING_BACK); 'signup' returns to where it was opened from.
+  const signupFrom = useRef('together')
+  function openPanel(mode) {
+    if (mode === 'signup' && (panel === 'together' || panel === 'bringParent')) signupFrom.current = panel
+    setPanel(mode)
+  }
+  const backTo = entry.current === 'guardian' ? BACK[panel]
+    : entry.current === 'onboarding' ? (panel === 'signup' ? signupFrom.current : ONBOARDING_BACK[panel])
+    : undefined
   // Email verification: the email and password wait here, in memory only (never in storage), for the sign-in
   // right after the code. Dropped when the code screen closes and as soon as that sign-in is done.
   const pendingAccount = useRef(null)
@@ -655,7 +669,7 @@ function App() {
         friends={friends}
         onFriend={chooseFriend}
         records={session.records}
-        onOpen={setPanel}
+        onOpen={openPanel}
         recipient={recipient}
         signupEmail={signupDraft.current ?? recipient}
         onSignupDraft={(email) => { signupDraft.current = email }}
