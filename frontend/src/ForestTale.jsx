@@ -165,6 +165,9 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
         groups.set(key, g)
       }
       units.push(...groups.values())
+      // Grounded: standing, or set down on the ground in this scene (구름이 by the slide at the end). Wherever a
+      // grounded unit has to move, its feet stay on the ground (never in the air or on the water).
+      for (const unit of units) unit.grounded = unit.standing || onGround(unit)
 
       // 4. Safety: whatever would be off the screen, stand off the ground (on the water, the stones) or run into
       //    the top bar goes to the nearest place on the ground where it fits; the friend's speech bubble (above
@@ -188,7 +191,7 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
       const clear = (b) => onScreen(b) && !bars.some((bar) => covers(b, bar))
       const friend = units[0]
       // The friend's pose can reach a little below its box (3% of its height): keep that on the screen too.
-      const fits = (unit) => (b) => clear(b) && (!unit.standing || onGround(b))
+      const fits = (unit) => (b) => clear(b) && (!unit.grounded || onGround(b))
         && (!unit.friend || b.feet + 0.03 * castBox.height <= H)
         && (unit.friend ? !speech || (clear(bubble(b)) && !(card && covers(bubble(b), card)))
           : !covers(b, friend) && !(speech && covers(b, bubble(friend))))
@@ -203,11 +206,32 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
           left: unit.left + dx, right: unit.right + dx, top: unit.top + dy, bottom: unit.bottom + dy })
       }
       for (const unit of units) settle(unit, fits(unit))
-      // 5. A prop the card covers: a standing one moves sideways on its ground line, a flying or sitting one
-      //    (the letter, 구름이, the butterfly) to the nearest free place; either way where it still fits.
+      // 5. A prop the card covers: a grounded one moves sideways on its ground line; a set-down one with no room
+      //    there between the friend and the card (구름이 by the slide on a laptop) makes room by moving the friend
+      //    a little away (with the props it would bump, along their own ground line), or else goes to the nearest
+      //    ground clear of the card. A flying one (the letter, the
+      //    butterfly) goes to the nearest free place. Either way where it still fits.
+      const moveBy = (u, dx) => ({ ...u, left: u.left + dx, right: u.right + dx })
+      const makeRoom = (unit) => {
+        const dx = card.left - 8 - unit.right // just left of the card, on its own ground line
+        const push = Math.min(0, unit.left + dx - 2 - friend.right)
+        const there = moveBy(friend, push)
+        if (!push || !fits(friend)(there)) return 0
+        const bumped = units.filter((u) => u !== friend && u !== unit && covers(there, u))
+        const saved = [friend, ...bumped].map((u) => [u, { ...u }])
+        for (const u of [friend, ...bumped]) Object.assign(u, moveBy(u, push), { dx: (u.dx || 0) + push })
+        const others = (u) => !units.some((o) => o !== u && o !== friend && o !== unit && covers(u, o))
+        if (fits(unit)(moveBy(unit, dx)) && bumped.every((u) => fits(u)(u) && others(u))) return dx
+        for (const [u, before] of saved) Object.assign(u, before)
+        return 0
+      }
       for (const unit of units.slice(1)) {
-        if (card && unit.standing) unit.dx += dodge(unit, card, fits(unit))
-        else if (card) settle(unit, (b) => fits(unit)(b) && !covers(b, card))
+        let shift = card && unit.grounded ? dodge(unit, card, fits(unit)) : 0
+        if (!shift && card && unit.grounded && !unit.standing && covers(unit, card)) shift = makeRoom(unit)
+        if (shift) unit.dx = (unit.dx || 0) + shift
+        else if (card && (!unit.grounded || (!unit.standing && covers(unit, card)))) settle(unit, (b) => fits(unit)(b) && !covers(b, card))
+      }
+      for (const unit of units.slice(1)) {
         for (const el of unit.els) {
           if (unit.dx) el.style.setProperty('--shift-x', unit.dx + 'px')
           if (unit.dy) el.style.setProperty('--shift-y', unit.dy + 'px')
