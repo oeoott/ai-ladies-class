@@ -10,7 +10,7 @@ import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { api } from './api.js'
-import { friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk } from './storyTalk.js'
+import { friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
 // LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
@@ -746,10 +746,12 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   let expression = feeling
   if (phase === 'book' && page < 2) expression = 'neutral'
   if (afterChoice) expression = outcome.expression
-  let gesture = phase === 'act' ? 'listen' : phase === 'consequence' ? 'nod' : 'speak'
-  // Talk scenes: listen while the child chooses or speaks, then each line's face with speak (reply) or nod (ending).
+  // The paw stays still (listen or nod) but when greeting: the first page and a waving ending (storyTalk.waves).
+  let gesture = phase === 'act' ? 'listen' : 'nod'
+  // Talk scenes: listen while the child chooses or speaks, then each line's face with nod.
   const face = inDialogue && outcome ? friendFace(state, phase, conversation, outcome.expression) : null
   if (face) ({ expression, gesture } = face)
+  if (waves(feeling, phase, page, state.extraChoice)) gesture = 'speak'
   if (listening) gesture = 'listen'
   // One whole-body movement for the new face at page 3 / the scene, a result, the friend's reply or the
   // ending (storyTalk.nextEmote).

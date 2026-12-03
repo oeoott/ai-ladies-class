@@ -1,6 +1,6 @@
 // Lesson 3 talk scene screenshots (npm run e2e:shots), server off, motion reduced, fake on-device voice.
 // One per emotion in emotions.json order (A, B, C, …) and orientation: lesson3/A07-landscape.png …
-// The scene: the child tapped the first choice and the friend answers with that line's face and 'speak'.
+// The scene: the child tapped the first choice and the friend answers with that line's face and 'nod'.
 // Saved outside the repository, in screenshots-final next to the project folder.
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
@@ -21,7 +21,7 @@ for (const [index, topicId] of topicIds.entries()) {
     await replyButton(page, talk.choices[0]).click()
     await expect(friendLine(page)).toHaveText(talk.replies[0])
     await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[0])
-    await expect(friendFace(page)).toHaveAttribute('data-gesture', 'speak')
+    await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
     await page.evaluate(() => document.fonts.ready)
     await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0))
     // Nothing scrolls: the whole scene fits the iPad screen.

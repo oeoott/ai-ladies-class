@@ -194,7 +194,7 @@ test.describe('감정 몸 움직임', () => {
     await expect(body).toHaveAttribute('data-emote', 'joy')
     await expect(body).not.toHaveAttribute('data-emote-now', /.*/) // listening: no new movement
     await page.getByRole('group', { name: '친구에게 보낼 말' }).getByRole('button', { name: talk.choices[0] }).click()
-    await expect(page.locator('.tale-cast [data-gesture="speak"]')).toHaveCount(1)
+    await expect(page.locator('.tale-cast [data-gesture="nod"]')).toHaveCount(1)
     await expect(body).not.toHaveAttribute('data-emote-now', /.*/) // still joy: not again
   })
 

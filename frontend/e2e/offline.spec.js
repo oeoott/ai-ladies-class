@@ -27,7 +27,7 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   await expect(friendLine(page)).toHaveText(talk.replies[1])
   await expect(saidNote(page)).toHaveText('내가 한 말: ' + talk.choices[1])
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
-  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'speak')
+  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
 
   await finishTalk(page, topicId, 1)
   await expect(page.getByText('지금까지 모은 스티커 1개')).toBeVisible()
