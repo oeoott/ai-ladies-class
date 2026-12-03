@@ -87,12 +87,18 @@ export function Icon({ name, size = 22 }) {
 
 // A menu tile in the guardian settings: icon on top, the name below, a small detail under it.
 // The icon is decoration; the tile is read by its name (and detail).
-export function MenuTile({ icon, children, onClick, detail }) {
-  return (
-    <button type="button" className="forest-panel-tile" onClick={onClick}>
-      <span className="forest-panel-row-icon"><Icon name={icon} /></span>
+// wide: one low row across the grid, the icon on the left and the name over its detail on the right.
+export function MenuTile({ icon, children, onClick, detail, wide = false }) {
+  const text = (
+    <>
       <span className="forest-panel-tile-title">{children}</span>
       {detail && <span className="forest-panel-row-detail">{detail}</span>}
+    </>
+  )
+  return (
+    <button type="button" className={wide ? 'forest-panel-tile is-wide' : 'forest-panel-tile'} onClick={onClick}>
+      <span className="forest-panel-row-icon"><Icon name={icon} /></span>
+      {wide ? <span className="forest-panel-tile-text">{text}</span> : text}
     </button>
   )
 }

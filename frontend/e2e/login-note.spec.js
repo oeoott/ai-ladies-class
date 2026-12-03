@@ -36,10 +36,24 @@ for (const refused of [true, false]) {
     const note = settings.locator('.forest-login-note')
     if (!refused) return expect(note).toHaveCount(0)
     await expect(note).toHaveText(/로그인하면 학습 기록이 저장돼요/)
-    // The note sits above the first group.
-    const [noteBox, first] = await Promise.all([note.boundingBox(), settings.locator('.forest-panel-group').first().boundingBox()])
+    // One line above the first group: the words on the left, a small 로그인 button on the right.
+    const button = note.getByRole('button', { name: '로그인' })
+    const [noteBox, first, words, buttonBox] = await Promise.all([note.boundingBox(), settings.locator('.forest-panel-group').first().boundingBox(),
+      note.locator('p').boundingBox(), button.boundingBox()])
     expect(noteBox.y).toBeLessThan(first.y)
-    await note.getByRole('button', { name: '로그인' }).click()
+    expect(noteBox.height).toBeLessThan(70)
+    expect(words.x + words.width).toBeLessThanOrEqual(buttonBox.x)
+    expect(buttonBox.width).toBeLessThan(noteBox.width / 3)
+    // The panel stays on the screen; whatever does not fit scrolls inside it, down to the last tile.
+    const viewport = page.viewportSize()
+    const panel = await settings.boundingBox()
+    expect(panel.y).toBeGreaterThanOrEqual(0)
+    expect(panel.y + panel.height).toBeLessThanOrEqual(viewport.height)
+    const last = settings.locator('.forest-panel-tile').last()
+    await last.scrollIntoViewIfNeeded()
+    const lastBox = await last.boundingBox()
+    expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(panel.y + panel.height)
+    await button.click()
     await expect(page.getByRole('dialog', { name: '보호자 로그인' })).toBeVisible()
   })
 }

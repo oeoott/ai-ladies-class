@@ -213,6 +213,21 @@
   white-space: nowrap;
   font-size: 13px;
 }
+/* A group of one tile (보호자 계정 alone): one low row across the panel, icon left, name over detail right. */
+.forest-panel .forest-panel-tile.is-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 72px;
+  padding: 10px 16px;
+  text-align: left;
+}
+.forest-panel .forest-panel-tile-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
 @media (hover: hover) {
   .forest-panel .forest-panel-tile:hover {
     background: #edf5e9;
@@ -472,18 +487,30 @@
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
 /* Settings, top: a device the server keeps no records from until a guardian signs in. */
+/* One line: the note on the left, a small 로그인 button on the right. */
 .forest-panel .forest-login-note {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  padding: 14px;
+  padding: 8px 8px 8px 14px;
   border: 1px solid var(--panel-border);
   border-radius: 15px;
   background: #f0f6eb;
 }
 .forest-panel .forest-login-note p {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 670;
+}
+.forest-panel .forest-login-note .forest-panel-primary {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 15px;
 }
 /* 개인정보·권한: one row per permission (name, one line about it, a switch), like the settings tiles. */
 .forest-panel .forest-permissions {

@@ -64,9 +64,17 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
     [/학습 대시보드/, '아직 없어요'], [/학습 리포트/, '아직 없어요'], [/스티커판/, '아직 없어요'],
     /* 학습 진단 전 */ [/학습 진단/, '아직 없어요'], [/숲 친구/, '사자'], [/표정 카드/, '남자아이'], [/보호자 계정/, '로그인 안 함'],
   ]) await expect(settings.getByRole('button', { name: tile }).locator('.forest-panel-row-detail')).toHaveText(detail)
-  // One tile size for all, the account tile included.
-  const sizes = await settings.locator('.forest-panel-tile').evaluateAll((tiles) => tiles.map((t) => `${t.offsetWidth}x${t.offsetHeight}`))
+  // One tile size for the two-column tiles; 보호자 계정 alone in its group is one low row across the panel,
+  // the icon left of the name and its line.
+  const sizes = await settings.locator('.forest-panel-tile:not(.is-wide)').evaluateAll((tiles) => tiles.map((t) => `${t.offsetWidth}x${t.offsetHeight}`))
   expect(new Set(sizes).size).toBe(1)
+  const account = settings.getByRole('button', { name: /보호자 계정/ })
+  await expect(account).toHaveClass(/is-wide/)
+  const [one, wide, icon, name] = await Promise.all([settings.getByRole('button', { name: /학습 대시보드/ }).boundingBox(), account.boundingBox(),
+    account.locator('.forest-panel-row-icon').boundingBox(), account.locator('.forest-panel-tile-title').boundingBox()])
+  expect(wide.width).toBeGreaterThan(one.width * 2)
+  expect(wide.height).toBeLessThan(one.height)
+  expect(icon.x + icon.width).toBeLessThanOrEqual(name.x)
 
   // ← back to the settings from each sub-screen; no '설정으로 돌아가기' left on 스티커판 and 학습 진단.
   for (const [tile, name] of [[/학습 리포트/, '학습 리포트'], [/스티커판/, '스티커판'], [/학습 진단/, '학습 진단을 다시 할까요?'],

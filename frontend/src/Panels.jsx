@@ -52,9 +52,7 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
       {accountEnabled && !guardian.token && guardian.loginNeeded && (
         <div className="forest-login-note">
           <p>로그인하면 학습 기록이 저장돼요</p>
-          <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>
-            로그인 <Icon name="next" size={18} />
-          </button>
+          <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>로그인</button>
         </div>
       )}
       {groups.map(([title, items]) => {
@@ -64,7 +62,9 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, lev
             <h3>{title}</h3>
             <div className="forest-panel-tiles">
               {shown.map((item) => (
-                <MenuTile key={item.name} icon={item.icon} detail={item.detail} onClick={() => onOpen(item.open)}>
+                // A group of one (보호자 계정 without 개인정보·권한) is one low row across the panel.
+                <MenuTile key={item.name} icon={item.icon} detail={item.detail} wide={shown.length === 1}
+                  onClick={() => onOpen(item.open)}>
                   {item.name}
                 </MenuTile>
               ))}
