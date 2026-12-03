@@ -263,7 +263,7 @@
   font-size: 15px;
   line-height: 1.65;
 }
-/* 학습 리포트: rows like the dashboard's feeling rows: date, the feeling as a chip, 완료. No bullets.
+/* 학습 리포트: rows like the dashboard's feeling rows: date and the feeling as a chip. No bullets.
    Chip colours are colours the app already uses (sticker gold, forest sky, leaf green, sand). */
 .report-walks {
   display: grid;

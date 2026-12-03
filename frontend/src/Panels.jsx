@@ -210,13 +210,12 @@ function LearningReport({ records, recipient, onOpen }) {
       {recent.length ? (
         <>
           <p className="forest-panel-note">최근 마친 산책 {recent.length}회의 기록이에요.</p>
-          {/* Like the dashboard rows: date, the feeling as a chip in its colour, 완료. */}
+          {/* Like the dashboard rows: date and the feeling as a chip in its colour. */}
           <ul className="report-walks">
             {recent.map((record, index) => (
               <li key={record.date + '-' + index} aria-label={rows[index]}>
                 <span className="report-date" aria-hidden="true">{shortDate(record.date)}</span>
                 <span className="report-chip" data-topic={topicIdOf(record.topic)} aria-hidden="true">{record.topic}</span>
-                <span className="report-done" aria-hidden="true">완료</span>
               </li>
             ))}
           </ul>
