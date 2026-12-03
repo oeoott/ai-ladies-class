@@ -16,6 +16,7 @@ const faces = {
     ink: '#794720',
     paw: 'M-5 330H56L62 349Q92 347 109 393Q120 416 144 430L160 475 155 502 119 519H-5Z',
     wrist: [142, 479],
+    neck: 420,
   },
   lion: {
     width: 590,
@@ -30,6 +31,7 @@ const faces = {
     ink: '#874d1f',
     paw: 'M35 349L72 348Q88 321 109 343Q130 325 155 349Q166 357 176 380L205 412 243 488 184 517 52 446Z',
     wrist: [207, 478],
+    neck: 430,
     browMarks: [
       [224, 235],
       [376, 230],
@@ -48,6 +50,7 @@ const faces = {
     ink: '#683c20',
     paw: 'M-5 254L61 274Q92 267 114 300Q130 338 158 356L173 413 141 444 80 428-5 384Z',
     wrist: [145, 410],
+    neck: 348,
   },
 }
 
@@ -252,6 +255,43 @@ function WavingPose({ imageId, face }) {
   )
 }
 
+// The head bowed a little, the body as it stands (the sad face in lesson 3). The picture is split at the
+// neck (face.neck: the top of the scarf, in picture pixels): above it, minus the raised paw (face.paw), is the
+// head, pressed down towards the neck by BOW of its height with its face and hat, the way a head tipped forward
+// looks from the front. The neck line itself does not move, so head and body still meet with no seam.
+// A still picture, so it stays bowed with reduced motion too.
+const BOW = 0.06
+
+function BowedFriend({ imageId, face, features, kind, charm, headwear }) {
+  const id = useId()
+  const big = 4000
+  return (
+    <>
+      <defs>
+        <mask id={id + '-head'} maskUnits="userSpaceOnUse" x={-big} y={-big} width={2 * big} height={2 * big}>
+          <rect x={-big} y={-big} width={2 * big} height={big + face.neck} fill="white" />
+          <path d={face.paw} fill="black" />
+        </mask>
+        <mask id={id + '-body'} maskUnits="userSpaceOnUse" x={-big} y={-big} width={2 * big} height={2 * big}>
+          <rect x={-big} y={face.neck} width={2 * big} height={big} fill="white" />
+          <path d={face.paw} fill="white" />
+        </mask>
+      </defs>
+      <g className="edu-character-bowed" transform={`translate(0 ${face.neck}) scale(1 ${1 - BOW}) translate(0 ${-face.neck})`}>
+        <g mask={'url(#' + id + '-head)'}>
+          <use href={'#' + imageId} />
+        </g>
+        {features}
+        <FriendCharm kind={kind} charm={null} headwear={headwear} />
+      </g>
+      <g mask={'url(#' + id + '-body)'}>
+        <use href={'#' + imageId} />
+      </g>
+      <FriendCharm kind={kind} charm={charm} headwear={null} />
+    </>
+  )
+}
+
 const DRAWN_FEELINGS = new Set(['neutral', 'joy', 'sad', 'surprise', 'anger'])
 
 export function PaintedFriend({
@@ -269,6 +309,7 @@ export function PaintedFriend({
   emote = null,
   emoteKey,
   emoteNow = false,
+  bow = false,
 }) {
   // Faces are drawn for these feelings only; a new emotion without a drawn face looks calm.
   if (!DRAWN_FEELINGS.has(feeling)) feeling = 'neutral'
@@ -282,6 +323,15 @@ export function PaintedFriend({
   const insetTop = 5
   const scale = 297 / face.height
   const insetLeft = 133 - (face.width * scale) / 2
+  // bow: lower the head when the face is sad (lesson 3 only; other lessons keep the friend upright).
+  const bowed = bow && feeling === 'sad' && face.neck !== undefined
+  const features = (
+    <>
+      <Eyes {...{ face, feeling, imageId, softEdge }} />
+      <Brows {...{ face, feeling, imageId, softEdge }} />
+      <Mouth {...{ face, feeling, imageId, softEdge }} />
+    </>
+  )
   return (
     <svg
       className={('edu-portrait ' + className).trim()}
@@ -305,16 +355,20 @@ export function PaintedFriend({
         data-emote-now={(emote && emoteNow) || undefined}>
       <g transform={cover ? undefined : `translate(${insetLeft} ${insetTop}) scale(${scale})`}>
         <g key={actionKey} data-gesture={gesture} data-feeling={feeling}>
-          <g className="edu-character-head">
-            {gesture === 'speak' ? (
-              <WavingPose imageId={imageId} face={face} />
+          <g className="edu-character-head" data-bowed={bowed || undefined}>
+            {bowed ? (
+              <BowedFriend {...{ imageId, face, features, kind, charm, headwear }} />
             ) : (
-              <use href={'#' + imageId} />
+              <>
+                {gesture === 'speak' ? (
+                  <WavingPose imageId={imageId} face={face} />
+                ) : (
+                  <use href={'#' + imageId} />
+                )}
+                {features}
+                <FriendCharm kind={kind} charm={charm} headwear={headwear} />
+              </>
             )}
-            <Eyes {...{ face, feeling, imageId, softEdge }} />
-            <Brows {...{ face, feeling, imageId, softEdge }} />
-            <Mouth {...{ face, feeling, imageId, softEdge }} />
-            <FriendCharm kind={kind} charm={charm} headwear={headwear} />
           </g>
         </g>
       </g>

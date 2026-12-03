@@ -214,7 +214,9 @@ export const replyButton = (page, text) => page.getByRole('group', { name: '친�
 export const friendLine = (page) => page.locator('.tale-speech')
 // Narration in the card (the ending of the talk).
 export const storyLine = (page) => page.locator('.edu-story[role="status"]')
-export const saidNote = (page) => page.locator('p.edu-note', { hasText: '내가 한 말' })
+// "내가 한 말" card: its label, then the child's words in quotation marks (saidText).
+export const saidNote = (page) => page.locator('p.edu-said')
+export const saidText = (words) => `내가 한 말“${words}”`
 export const voiceNote = (page) => page.locator('.edu-story-voice .edu-note')
 export const friendFace = (page) => page.locator('.tale-cast [data-feeling][data-gesture]')
 

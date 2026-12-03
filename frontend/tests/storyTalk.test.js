@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createApi } from '../src/api.js'
 import { emptySession, readSession } from '../src/session.js'
 import { forestTales } from '../src/forestTales.js'
-import { FACES, friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk } from '../src/storyTalk.js'
+import { FACES, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
 
 const date = '2026-11-22'
 const talk = forestTales.joy.talk
@@ -97,13 +97,13 @@ test('"내가 한 말" shows the tapped choice, and a spoken sentence only in me
   assert.equal(saidLine(state, 'reply', talk, { phase: 'ending', text: sentence }), null) // 다른 장면의 문장은 안 씀
 })
 
-test('friend face: listen while choosing, then each line\'s face with speak or nod', async () => {
+test('friend face: listen while choosing, then each line\'s face with nod', async () => {
   const sad = forestTales.sad.talk
   const fallback = 'joy' // the chosen action's expression
   assert.deepEqual(friendFace({}, 'question', sad, fallback), { expression: 'joy', gesture: 'listen' })
   assert.deepEqual(friendFace({}, 'extra', sad, fallback), { expression: 'joy', gesture: 'listen' })
   // script lines (no server): tales.json replyExpressions / endExpressions
-  assert.deepEqual(friendFace({ ...localReply(0, false) }, 'reply', sad, fallback), { expression: 'sad', gesture: 'speak' })
+  assert.deepEqual(friendFace({ ...localReply(0, false) }, 'reply', sad, fallback), { expression: 'sad', gesture: 'nod' })
   assert.deepEqual(friendFace({ ...localReply(1, true) }, 'ending', sad, fallback), { expression: 'neutral', gesture: 'nod' })
   // a talk without expressions (old data) keeps the action's expression
   assert.equal(friendFace({ ...localReply(0, false) }, 'reply', { replies: ['…'] }, fallback).expression, 'joy')
@@ -115,7 +115,7 @@ test('friend face: a server reply uses the server expression, unknown or missing
   const reply = (expression) => fakeServer(async () => ({ reply: '멀리 날아가면 좋겠다.', finished: false, fallback_to_picture: false, expression }))
   const surprise = await takeTurn(reply('surprise').api, { talkId: 'c1', phase: 'question', text: '비행기', inputMode: 'voice' }, { turns })
   const state = { phase: 'reply', ...surprise.patch }
-  assert.deepEqual(friendFace(state, 'reply', talk, 'joy'), { expression: 'surprise', gesture: 'speak' })
+  assert.deepEqual(friendFace(state, 'reply', talk, 'joy'), { expression: 'surprise', gesture: 'nod' })
   // saved and restored with the session like the reply itself
   const saved = { ...emptySession(date), page: 'lesson', step: 2, walkId: 'w1', activity: { step: 2, topic: 'joy', branch: 0, ...state } }
   assert.equal(friendFace(readSession(JSON.stringify(saved), date).activity, 'reply', talk, 'joy').expression, 'surprise')
@@ -183,4 +183,23 @@ test('the friend moves once when the face changes at a result, a reply or the en
     ['act', 'anger'], ['consequence', 'neutral']]), ['anger@book', 'neutral@consequence'])
   // opening at 상황 (page 3 skipped, e.g. after a reload): the movement happens there
   assert.deepEqual(walk([['situation', 'anger']]), ['anger@situation'])
+})
+
+test('the friend waves only when greeting: each tale\'s first page and 놀람 "작게 손을 흔들자." ending', () => {
+  for (const feeling of Object.keys(forestTales)) {
+    assert.equal(waves(feeling, 'book', 0), true)
+    assert.equal(waves(feeling, 'book', 1), false)
+    assert.equal(waves(feeling, 'book', 2), false)
+    for (const phase of ['situation', 'act', 'consequence', 'question', 'reply', 'extra']) assert.equal(waves(feeling, phase, 2, 0), false)
+  }
+  assert.equal(forestTales.surprise.talk.extra[0], '작게 손을 흔들자.')
+  assert.equal(waves('surprise', 'ending', 2, 0), true)
+  assert.equal(waves('surprise', 'ending', 2, 1), false)
+  for (const feeling of ['joy', 'sad', 'anger']) assert.equal(waves(feeling, 'ending', 2, 0), false)
+})
+
+test('the friend\'s quoted words in a question go to the speech bubble', () => {
+  assert.equal(quotedWords(forestTales.sad.talk.ask), '속상했어.')
+  for (const feeling of ['joy', 'surprise', 'anger']) assert.equal(quotedWords(forestTales[feeling].talk.ask), null)
+  assert.equal(quotedWords(undefined), null)
 })

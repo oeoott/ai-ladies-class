@@ -10,7 +10,7 @@ import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { api } from './api.js'
-import { friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk } from './storyTalk.js'
+import { friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
 // LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
@@ -111,7 +111,7 @@ function EmotionCard({ feeling, alt = FEELINGS[feeling].clue }) {
     />
   )
 }
-function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false }) {
+function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false }) {
   const kind = animalKind(friend)
   const clue = feeling === 'neutral' ? '편안하게 기다리고 있어요.' : FEELINGS[feeling].clue
   return (
@@ -121,7 +121,7 @@ function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = 
       kind={kind}
       src={friend?.image || import.meta.env.BASE_URL + 'art/' + kind + '.webp'}
       label={`${friend?.name || '숲속 친구'}의 얼굴. ${clue}`}
-      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow }}
+      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow, bow }}
     />
   )
 }
@@ -691,8 +691,11 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // Earlier sessions may have finished the exchange without selecting a line.
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
-  // result line and the friend's reply. The ending is narration and stays in the card.
+  // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is
+  // narration and stays in the card. The quoted words only while the chosen action left the friend with the
+  // tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
   const friendSays = phase === 'consequence' && outcome ? outcome.line
+    : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
     : phase === 'reply' && reply ? reply
     : null
   const [waiting, setWaiting] = useState(false)
@@ -746,10 +749,12 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   let expression = feeling
   if (phase === 'book' && page < 2) expression = 'neutral'
   if (afterChoice) expression = outcome.expression
-  let gesture = phase === 'act' ? 'listen' : phase === 'consequence' ? 'nod' : 'speak'
-  // Talk scenes: listen while the child chooses or speaks, then each line's face with speak (reply) or nod (ending).
+  // The paw stays still (listen or nod) but when greeting: the first page and a waving ending (storyTalk.waves).
+  let gesture = phase === 'act' ? 'listen' : 'nod'
+  // Talk scenes: listen while the child chooses or speaks, then each line's face with nod.
   const face = inDialogue && outcome ? friendFace(state, phase, conversation, outcome.expression) : null
   if (face) ({ expression, gesture } = face)
+  if (waves(feeling, phase, page, state.extraChoice)) gesture = 'speak'
   if (listening) gesture = 'listen'
   // One whole-body movement for the new face at page 3 / the scene, a result, the friend's reply or the
   // ending (storyTalk.nextEmote).
@@ -772,6 +777,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           feeling={feeling}
           page={page}
           branch={phase === 'consequence' || inDialogue ? chosen : null}
+          ending={isEnding && outcome ? state.extraChoice : null}
           active={active}
           speech={friendSays}
           speechLive={phase === 'reply'}
@@ -785,6 +791,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
             emote={emote?.feeling}
             emoteKey={emote?.key}
             emoteNow={emote?.phase === phase}
+            bow
           />
         </TaleScene>
       }
@@ -824,7 +831,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
             {outcome.event}
           </p>
           <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
-          <button type="button" className="edu-link" onClick={() => update({ phase: 'act' })}>
+          <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
             다른 방법 해 보기
           </button>
         </>
@@ -849,13 +856,19 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               {replyText}
             </p>
           )}
-          {said && <p className="edu-note edu-said">내가 한 말: {said}</p>}
+          {/* What the child said, as the child's own speech: a quote card on the right, body size. */}
+          {said && (
+            <p className="edu-said">
+              <span className="edu-said-label">내가 한 말</span>
+              <span>“{said}”</span>
+            </p>
+          )}
           <Action onClick={() => {
             if (phase === 'reply' && talkId) api.endTalk(talkId)
             onComplete()
           }}>산책 마무리하기</Action>
           {phase === 'reply' && (
-            <button type="button" className="edu-link" onClick={() => update({ phase: 'extra' })}>
+            <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
               조금 더 이야기하기
             </button>
           )}

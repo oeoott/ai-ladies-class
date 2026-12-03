@@ -38,7 +38,7 @@ export const FACES = ['joy', 'surprise', 'sad', 'anger', 'neutral']
 
 // Friend's face and pose in the talk scenes (existing faces and gestures only, no new animation):
 // - question / extra (the child is choosing or speaking): listen
-// - reply: the line's expression and speak; ending (narration of what happened): the line's expression and nod
+// - reply and ending: the line's expression and nod (the mouth moves while the line is read aloud)
 // A server reply uses the expression the server sent; a script line uses tales.json replyExpressions /
 // endExpressions. Without one it stays `fallback` (the chosen action's expression), as before.
 export function friendFace(state, phase, talk, fallback) {
@@ -49,7 +49,23 @@ export function friendFace(state, phase, talk, fallback) {
   const line = fromServer
     ? (ending ? state.endFace : state.replyFace)
     : talk?.[ending ? 'endExpressions' : 'replyExpressions']?.[ending ? state.extraChoice : state.choice]
-  return { expression: FACES.includes(line) ? line : fallback, gesture: ending ? 'nod' : 'speak' }
+  return { expression: FACES.includes(line) ? line : fallback, gesture: 'nod' }
+}
+
+// The friend waves (the 'speak' gesture moves the raised paw) only when greeting: the first page of every
+// tale, and the endings where the friend waves hello (GREETING_ENDS: tale → extra choice indexes).
+// Every other scene keeps the paw still and uses listen or nod.
+export const GREETING_ENDS = { surprise: [0] } // 놀람 "작게 손을 흔들자."
+
+export function waves(feeling, phase, page, extraChoice) {
+  if (phase === 'book') return page === 0
+  return phase === 'ending' && (GREETING_ENDS[feeling] || []).includes(extraChoice)
+}
+
+// The friend's own words in a talk question ("친구가 “속상했어.” 하고 말해요." → "속상했어."), shown in the
+// speech bubble too. null when the question quotes nothing.
+export function quotedWords(text) {
+  return typeof text === 'string' ? (text.match(/“([^”]+)”/)?.[1] ?? null) : null
 }
 
 export function talkReply(state, isEnding, lines) {

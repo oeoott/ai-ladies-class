@@ -165,7 +165,10 @@
 }
 
 /* 화남: 구름이 stands in front of the slide (it flies in on 2장) and steps
-   aside when the friend says it is their turn. 나뭇잎 차례표: both ginkgo leaves, 1 and 2, on the ground. */
+   aside when the friend says it is their turn. 나뭇잎 차례표: both ginkgo leaves, 1 and 2, on the ground.
+   The ending puts it where its sentence says, whichever action came before (data-ending, the '조금 더' choice):
+   ① '미끄럼틀 쪽으로 걸어갔어요' in front of the slide, ② '미끄럼틀로 갔어요' toward the steps (portrait: on them;
+   landscape: up the slide, the steps being behind the card). */
 .tale-cloud-friend {
   aspect-ratio: 1.37;
   background-image: url('./assets/tale-objects/cloud.webp');
@@ -224,6 +227,8 @@
 .tale-diorama[data-world='anger'] { --cast-x: 16.95%; --cast-y: 19.88%; }
 .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 40%; bottom: 36.59%; height: 12.93%; }
 .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 3.39%; bottom: 26.83%; height: 13.66%; }
+.tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { left: 40%; bottom: 36.59%; height: 12.93%; }
+.tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { left: 40%; bottom: 50%; height: 12.93%; }
 .tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 17.37%; bottom: 1.83%; height: 17.68%; }
 .tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 30.51%; bottom: 1.83%; height: 17.68%; }
 @media (orientation: portrait) {
@@ -257,6 +262,8 @@
   .tale-diorama[data-world='anger'] { --cast-x: 37.8%; --cast-y: 7.28%; }
   .tale-diorama[data-world='anger'] .tale-cloud-friend { left: 8.54%; bottom: 14.41%; height: 9.32%; }
   .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { left: 73.17%; bottom: 13.56%; height: 9.32%; }
+  .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { left: 8.54%; bottom: 14.41%; height: 9.32%; }
+  .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { left: 74.39%; bottom: 25.42%; height: 9.32%; }
   .tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 66.46%; bottom: 5.93%; height: 10.59%; }
   .tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 82.93%; bottom: 5.93%; height: 10.59%; }
 }
@@ -350,6 +357,38 @@
 }
 .edu-board:has(.tale-figure) .edu-choices {
   gap: 12px;
+}
+/* For the child's hands and eyes: choices in 18px letters, every choice and button at least 56px tall.
+   '다른 방법 해 보기' and '조금 더 이야기하기' are secondary buttons (the existing outline style). */
+.edu-board:has(.tale-figure) :is(.edu-reply, .edu-primary, .edu-secondary) {
+  min-height: 56px;
+}
+.edu-board:has(.tale-figure) .edu-reply {
+  padding: 12px 18px;
+  font-size: 1.125rem;
+}
+/* '내가 한 말': the child's own words as a quote card on the right, in the colours of a chosen answer
+   (.edu-choice.is-selected), body size, with a small tail at its lower right corner (from the child). */
+.edu-board:has(.tale-figure) .edu-paper .edu-said {
+  position: relative;
+  align-self: flex-end;
+  display: grid;
+  gap: 2px;
+  max-width: min(34em, 88%);
+  padding: 10px 20px 12px;
+  border: 1.5px solid var(--edu-green);
+  border-radius: var(--forest-card-radius);
+  border-bottom-right-radius: 6px;
+  background: #edf5ec;
+  color: var(--forest-ink);
+  font-size: var(--forest-body-size);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.edu-board:has(.tale-figure) .edu-said-label {
+  color: var(--forest-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 .edu-board:has(.tale-figure) .edu-story-voice {
   display: flex;

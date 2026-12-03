@@ -19,6 +19,8 @@ const SCENES = [
     [`친구 답 ${branch + 1}`, { phase: 'reply', branch, choice: 0 }],
     [`조금 더 ${branch + 1}`, { phase: 'extra', branch, choice: 0 }],
     [`마무리 ${branch + 1}`, { phase: 'ending', branch, choice: 0, extraChoice: 0 }],
+    // The other '조금 더' choice: its ending can place a prop elsewhere (화남 구름이 toward the steps).
+    [`마무리 ${branch + 1} 다른 말`, { phase: 'ending', branch, choice: 0, extraChoice: 1 }],
   ]),
 ]
 
@@ -130,8 +132,14 @@ for (const topicId of topicIds) {
       const offScreen = boxes.items.filter((item) => item.x < 0 || item.y < 0
         || item.x + item.width > screen.width || item.y + item.height > screen.height)
       expect(offScreen.map((item) => item.name), name).toEqual([])
-      const speaks = ['consequence', 'reply'].includes(activity.phase)
+      // A bubble for the result line and the reply, and for the friend's own words quoted in the question
+      // (슬픔 "속상했어.") after an action that keeps the tale's feeling (곁에서 쉴까?, not 함께 다시 쌓을까?);
+      // nowhere else.
+      const quotes = activity.phase === 'question' && tales[topicId].talk.ask.includes('“')
+        && tales[topicId].actions[activity.branch].expression === topicId
+      const speaks = ['consequence', 'reply'].includes(activity.phase) || quotes
       expect(boxes.items.some((item) => item.name === 'speech'), name).toBe(speaks)
+      if (quotes) await expect(page.locator('.tale-speech'), name).toHaveText('속상했어.')
       await context.close()
     }
   })
@@ -194,7 +202,7 @@ test.describe('감정 몸 움직임', () => {
     await expect(body).toHaveAttribute('data-emote', 'joy')
     await expect(body).not.toHaveAttribute('data-emote-now', /.*/) // listening: no new movement
     await page.getByRole('group', { name: '친구에게 보낼 말' }).getByRole('button', { name: talk.choices[0] }).click()
-    await expect(page.locator('.tale-cast [data-gesture="speak"]')).toHaveCount(1)
+    await expect(page.locator('.tale-cast [data-gesture="nod"]')).toHaveCount(1)
     await expect(body).not.toHaveAttribute('data-emote-now', /.*/) // still joy: not again
   })
 

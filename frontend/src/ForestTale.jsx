@@ -66,7 +66,8 @@ const scenery = {
 // speech: what the friend says in this scene (an action's result line, the friend's reply), shown in a
 // speech bubble above the friend's head (inside the friend's box, so it goes where the friend stands) instead
 // of in the card. speechLive announces it (a new reply).
-export function TaleScene({ feeling, page, branch, active, speech = null, speechLive = false, children }) {
+// ending: the '조금 더' choice of the ending scene (its sentence places a prop, e.g. 화남 구름이), else null.
+export function TaleScene({ feeling, page, branch, ending = null, active, speech = null, speechLive = false, children }) {
   // A new emotion without its own props shows the tale picture only (taleBackgrounds.js).
   const Props = scenery[feeling] || (() => null)
   return (
@@ -76,6 +77,7 @@ export function TaleScene({ feeling, page, branch, active, speech = null, speech
         data-world={feeling}
         data-page={page + 1}
         data-outcome={branch ?? undefined}
+        data-ending={ending ?? undefined}
         data-paused={!active || undefined}
       >
         <div className="tale-cast">

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 import { BACKEND, ONLINE } from './ports.js'
 import {
   STORAGE_KEY, friendFace, friendLine, storyLine, named, newDeviceId, planVoice, prepare, readStored, replyButton, replyButtons,
-  saidNote, seedSession, startWalk, tales, talkTitle, topicIds, voiceNote,
+  saidNote, saidText, seedSession, startWalk, tales, talkTitle, topicIds, voiceNote,
 } from './helpers.js'
 
 const topicId = topicIds[0]
@@ -45,9 +45,9 @@ test('보기를 누르면 서버로 턴을 보내고, 답을 친구 말풍선에
   const turns = await openTalk(page, request)
   await replyButton(page, talk.choices[1]).click()
   await expect(friendLine(page)).toHaveText(talk.replies[1])
-  await expect(saidNote(page)).toHaveText('내가 한 말: ' + talk.choices[1])
+  await expect(saidNote(page)).toHaveText(saidText(talk.choices[1]))
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
-  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'speak')
+  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
 
   await page.getByRole('button', { name: '조금 더 이야기하기' }).click()
   await replyButton(page, talk.extra[0]).click()
@@ -144,9 +144,9 @@ test('말로 답해 받은 서버 답은 새로고침 뒤에도 남고, 내가 �
   await planVoice(page, { transcript: HEARD })
   await page.getByRole('button', { name: '말로 답하기' }).click()
   await expect(friendLine(page)).toHaveText(SERVER_LINE)
-  await expect(saidNote(page)).toHaveText('내가 한 말: ' + HEARD)
+  await expect(saidNote(page)).toHaveText(saidText(HEARD))
   await expect(friendFace(page)).toHaveAttribute('data-feeling', 'surprise')
-  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'speak')
+  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
   expect(turns).toEqual([{ choice_index: null, text: HEARD, input_mode: 'voice' }])
 
   await page.reload()
