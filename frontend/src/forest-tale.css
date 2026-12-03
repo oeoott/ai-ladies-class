@@ -358,6 +358,38 @@
 .edu-board:has(.tale-figure) .edu-choices {
   gap: 12px;
 }
+/* For the child's hands and eyes: choices in 18px letters, every choice and button at least 56px tall.
+   '다른 방법 해 보기' and '조금 더 이야기하기' are secondary buttons (the existing outline style). */
+.edu-board:has(.tale-figure) :is(.edu-reply, .edu-primary, .edu-secondary) {
+  min-height: 56px;
+}
+.edu-board:has(.tale-figure) .edu-reply {
+  padding: 12px 18px;
+  font-size: 1.125rem;
+}
+/* '내가 한 말': the child's own words as a quote card on the right, in the colours of a chosen answer
+   (.edu-choice.is-selected), body size, with a small tail at its lower right corner (from the child). */
+.edu-board:has(.tale-figure) .edu-paper .edu-said {
+  position: relative;
+  align-self: flex-end;
+  display: grid;
+  gap: 2px;
+  max-width: min(34em, 88%);
+  padding: 10px 20px 12px;
+  border: 1.5px solid var(--edu-green);
+  border-radius: var(--forest-card-radius);
+  border-bottom-right-radius: 6px;
+  background: #edf5ec;
+  color: var(--forest-ink);
+  font-size: var(--forest-body-size);
+  font-weight: 700;
+  line-height: 1.6;
+}
+.edu-board:has(.tale-figure) .edu-said-label {
+  color: var(--forest-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
 .edu-board:has(.tale-figure) .edu-story-voice {
   display: flex;
   flex-direction: column;

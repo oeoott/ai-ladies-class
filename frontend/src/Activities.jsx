@@ -830,7 +830,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
             {outcome.event}
           </p>
           <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
-          <button type="button" className="edu-link" onClick={() => update({ phase: 'act' })}>
+          <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
             다른 방법 해 보기
           </button>
         </>
@@ -855,13 +855,19 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               {replyText}
             </p>
           )}
-          {said && <p className="edu-note edu-said">내가 한 말: {said}</p>}
+          {/* What the child said, as the child's own speech: a quote card on the right, body size. */}
+          {said && (
+            <p className="edu-said">
+              <span className="edu-said-label">내가 한 말</span>
+              <span>“{said}”</span>
+            </p>
+          )}
           <Action onClick={() => {
             if (phase === 'reply' && talkId) api.endTalk(talkId)
             onComplete()
           }}>산책 마무리하기</Action>
           {phase === 'reply' && (
-            <button type="button" className="edu-link" onClick={() => update({ phase: 'extra' })}>
+            <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
               조금 더 이야기하기
             </button>
           )}
