@@ -302,9 +302,21 @@ export async function taleBoxes(page) {
     const head = document.querySelector('.tale-cast .edu-character-head')
     const friendImage = document.querySelector('.tale-cast image')
     const { box } = await alphaBox(friendImage.href.baseVal)
-    const f = head.getBoundingClientRect()
-    items.push({ name: 'friend', x: f.left + box[0] * f.width, y: f.top + box[1] * f.height,
-      width: (box[2] - box[0]) * f.width, height: (box[3] - box[1]) * f.height })
+    // The friend's picture as drawn (with the bowed head pressed down): its copies in the friend's own svg, not
+    // the face patches (their own small svgs) or the raised paw (a clipped piece of it). The head group itself
+    // is no measure: it holds those patches, which reach past the picture.
+    const portrait = head.closest('svg')
+    const copies = [...head.querySelectorAll(`use[href="#${friendImage.id}"]`)]
+      .filter((use) => use.parentElement.closest('svg') === portrait && !use.closest('.edu-character-paw'))
+      .map((use) => use.getBoundingClientRect())
+    const f = { left: Math.min(...copies.map((r) => r.left)), top: Math.min(...copies.map((r) => r.top)) }
+    f.width = Math.max(...copies.map((r) => r.right)) - f.left
+    f.height = Math.max(...copies.map((r) => r.bottom)) - f.top
+    // Only what shows: the friend's svg clips its picture to the cast box.
+    const clip = portrait.getBoundingClientRect()
+    const fx0 = Math.max(clip.left, f.left + box[0] * f.width), fx1 = Math.min(clip.right, f.left + box[2] * f.width)
+    const fy0 = Math.max(clip.top, f.top + box[1] * f.height), fy1 = Math.min(clip.bottom, f.top + box[3] * f.height)
+    items.push({ name: 'friend', x: fx0, y: fy0, width: fx1 - fx0, height: fy1 - fy0 })
     for (const el of document.querySelectorAll('.tale-props > span')) {
       const cs = getComputedStyle(el)
       if (cs.display === 'none' || Number(cs.opacity) === 0 || el.offsetWidth === 0) continue
@@ -317,6 +329,59 @@ export async function taleBoxes(page) {
       items.push({ name: 'speech', x: r.left, y: r.top, width: r.width, height: r.height + 18 })
     }
     return { card: rect(document.querySelector('.edu-paper').getBoundingClientRect()), items }
+  })
+}
+
+// Screen point → the tale picture's own pixels (its 1536×1024 file), through object-fit: cover, object-position
+// and the mirror/zoom transform of .tale-landscape. For checking that a prop stays on its place in the picture.
+export async function toPicture(page, points) {
+  return page.evaluate((points) => {
+    const img = document.querySelector('.tale-landscape')
+    const cs = getComputedStyle(img)
+    const W = img.offsetWidth, H = img.offsetHeight, nw = img.naturalWidth, nh = img.naturalHeight
+    const s = Math.max(W / nw, H / nh)
+    const [px, py] = cs.objectPosition.split(' ').map((v) => parseFloat(v) / 100)
+    const ox = (W - nw * s) * px, oy = (H - nh * s) * py
+    const [cx, cy] = cs.transformOrigin.split(' ').map(parseFloat)
+    const m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform)
+    // Element-local point p maps to: offset + origin + m·(p − origin). Invert that.
+    const r = img.offsetParent ? img.offsetParent.getBoundingClientRect() : { left: 0, top: 0 }
+    const inv = m.inverse()
+    return points.map(([x, y]) => {
+      const lx = x - r.left - img.offsetLeft - cx, ly = y - r.top - img.offsetTop - cy
+      const p = inv.transformPoint(new DOMPoint(lx, ly))
+      return [(p.x + cx - ox) / s, (p.y + cy - oy) / s]
+    })
+  }, points)
+}
+
+// The friend and each shown prop as laid out (before tilts): its feet (middle of its bottom edge, screen px), its
+// own place in picture pixels (--u, --v, --h, aspect; the friend's --cast-*), the shift TaleScene gave it
+// (--shift-x/y: off the water or the screen, or away from the card) and the scene's --pic-k / --pic-ks.
+export async function taleAnchors(page) {
+  return page.evaluate(() => {
+    const scene = document.querySelector('.immersive-scene')
+    const sceneCss = getComputedStyle(scene)
+    const num = (css, name) => parseFloat(css.getPropertyValue(name)) || 0
+    const own = getComputedStyle(document.querySelector('.tale-diorama'))
+    const frame = { k: num(sceneCss, '--pic-k'), ks: num(sceneCss, '--pic-ks') }
+    const origin = scene.getBoundingClientRect()
+    const items = []
+    const cast = document.querySelector('.tale-cast')
+    const castCss = getComputedStyle(cast)
+    items.push({ name: 'friend', feet: [origin.left + cast.offsetLeft + cast.offsetWidth / 2, origin.top + cast.offsetTop + cast.offsetHeight],
+      u: num(own, '--cast-u'), v: num(own, '--cast-v'), h: num(own, '--cast-h'), aspect: 252 / 317,
+      shift: [num(castCss, '--shift-x'), num(castCss, '--shift-y')], height: cast.offsetHeight })
+    const props = document.querySelector('.tale-props')
+    for (const el of props.children) {
+      const css = getComputedStyle(el)
+      if (css.display === 'none' || Number(css.opacity) === 0 || el.offsetWidth === 0) continue
+      items.push({ name: [...el.classList].filter((c) => c !== 'tale-turn').join(' '),
+        feet: [origin.left + el.offsetLeft + el.offsetWidth / 2, origin.top + el.offsetTop + el.offsetHeight],
+        u: num(css, '--u'), v: num(css, '--v'), h: num(css, '--h'), aspect: parseFloat(css.aspectRatio) || 1,
+        shift: [num(css, '--shift-x'), num(css, '--shift-y')], height: el.offsetHeight })
+    }
+    return { ...frame, au: num(own, '--cast-u') + num(own, '--cast-h') * 252 / 317 / 2, av: num(own, '--cast-v'), items }
   })
 }
 

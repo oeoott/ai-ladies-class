@@ -1,5 +1,10 @@
-// Lesson 3 look, in every scene of every tale, landscape and portrait (server off):
-// - the friend is 80% of its first size and stands with its paws on the picture's ground (sand or earth);
+// Lesson 3 look, in every scene of every tale, at eight screen sizes (iPad landscape and portrait, other tablets,
+// a laptop and a phone held sideways; server off):
+// - the friend is 80% of its first size on the iPad and the picture's size elsewhere (never more than 1.2 times
+//   its iPad share of the height), and it and every standing prop have their feet on the picture's ground (sand
+//   or earth, not the water or the stepping stones) and are on the screen;
+// - the friend and every prop stay on their own place in the picture (taleLayout.js), moved only as TaleScene
+//   says (off the water or the screen, away from the card) and drawn smaller around the friend on a phone;
 // - every prop the story is about is at least as big as the friend's head (but the far-off letter, the acorn lamp,
 //   a little narrower than the top block, and the butterfly), the turn leaves' numbers are readable;
 // - nothing covers anything else: friend, props, speech bubble, card and the top bar (only the overlaps a scene
@@ -7,7 +12,17 @@
 // - the friend's one-time feeling movement follows the face (none with reduced motion).
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
-import { boxOverlap, prepare, propOverlaps, seedSession, taleBoxes, tales, topicIds } from './helpers.js'
+import { FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, STANDING, inPolygon } from '../src/taleLayout.js'
+import { boxOverlap, prepare, propOverlaps, seedSession, taleAnchors, taleBoxes, tales, toPicture, topicIds } from './helpers.js'
+
+// The screens: iPad landscape and portrait (where the layout was made), 4:3 tablets, iPad Pro, a laptop and a
+// phone held sideways.
+const SIZES = [[1180, 820], [820, 1180], [1024, 768], [768, 1024], [1366, 1024], [1024, 1366], [1280, 720], [932, 430]]
+const isReference = ([w, h]) => (w === 1180 && h === 820) || (w === 820 && h === 1180)
+// A standing prop (its feet on the ground), by its classes as taleBoxes / taleAnchors name it.
+const standing = (name) => name === 'friend' || name.split(' ').some((c) => STANDING.includes(c) || c.endsWith('-leaf'))
+// How far the friend or a prop may be moved from its own place in the picture, in its own heights.
+const MOST_MOVE = 1.5
 
 // Every lesson 3 scene: pages 1-3, the scene, choosing an action, then for each action its result and talk.
 const SCENES = [
@@ -62,14 +77,6 @@ function propSizes(topicId, activity, items) {
 // both boxes as laid out, before any tilt.
 const LAMP_TO_CAP = [0.8, 1]
 
-// Where the picture's ground is, as a share of the screen height from the top, at the friend's place: its paws
-// must be lower than this (on the sand or earth, not on the water, the stepping stones, the wall or the slide).
-// Read from each tale picture on the iPad screens.
-const GROUND = {
-  landscape: { joy: 0.6, sad: 0.86, surprise: 0.73, anger: 0.52 },
-  portrait: { joy: 0.77, sad: 0.79, surprise: 0.73, anger: 0.77 },
-}
-
 // The scene the seeded state should show (so every row below really checks its own scene).
 function expectedState(activity) {
   if (activity.phase === 'book') return { page: String(activity.bookPage + 1), outcome: null }
@@ -86,13 +93,15 @@ async function open(page, topicId, activity) {
   await page.waitForFunction(() => [...document.images].every((image) => image.complete && image.naturalWidth > 0))
 }
 
-for (const topicId of topicIds) {
-  test(`${topicId}: 친구는 80% 크기로 땅 위에 서고, 소품은 머리보다 크며, 친구·소품·말풍선·카드·위 막대가 어느 장면에서도 겹치지 않는다`, async ({ browser }, info) => {
-    test.setTimeout(240_000)
-    const orientation = info.project.name
+for (const size of SIZES) for (const topicId of topicIds) {
+  const [width, height] = size
+  test(`${topicId} ${width}×${height}: 친구는 땅 위에 제 크기로 서고, 소품은 제자리에 머리보다 크며, 친구·소품·말풍선·카드·위 막대가 어느 장면에서도 겹치지 않는다`, async ({ browser }, info) => {
+    test.skip(info.project.name !== 'landscape', 'the sizes are set here, once')
+    test.setTimeout(300_000)
+    const orientation = width > height ? 'landscape' : 'portrait'
     for (const [name, activity] of SCENES) {
       // A fresh context per scene: the seeded session is written only into empty storage.
-      const context = await browser.newContext({ ...info.project.use })
+      const context = await browser.newContext({ ...info.project.use, viewport: { width, height } })
       const page = await context.newPage()
       await open(page, topicId, activity)
       const diorama = page.locator('.tale-diorama')
@@ -104,11 +113,36 @@ for (const topicId of topicIds) {
 
       const screen = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
       const cast = await page.locator('.tale-cast').boundingBox()
-      expect(cast.height / screen.height, name).toBeCloseTo(FRIEND_HEIGHT[orientation], 2)
+      if (isReference(size)) expect(cast.height / screen.height, name).toBeCloseTo(FRIEND_HEIGHT[orientation], 2)
+      // Elsewhere the picture's size, at most MOST_FRIEND times the iPad share of the screen height.
+      const anchors = await taleAnchors(page)
+      const castH = anchors.items[0].h
+      expect(anchors.ks, name).toBeCloseTo(Math.min(anchors.k, (FRIEND_SHARE[orientation] * MOST_FRIEND * screen.height) / castH), 4)
+      expect(Math.abs(cast.height - castH * anchors.ks), `${name}: 친구 키`).toBeLessThan(1.5)
+
+      // Feet on the ground of the picture (the friend and the standing props), and on the screen.
+      const feet = await toPicture(page, anchors.items.map((item) => [item.feet[0] - item.shift[0], item.feet[1] - item.shift[1]]))
+      const moved = await toPicture(page, anchors.items.map((item) => item.feet))
+      const shown = ([u, v]) => [PICTURE[0] - u, v] // the picture is mirrored on screen
+      for (const [i, item] of anchors.items.entries()) {
+        const [u, v] = shown(moved[i])
+        if (standing(item.name)) expect(inPolygon([u, v], GROUND[topicId]), `${name}: ${item.name} 발이 땅 위에 (${Math.round(u)}, ${Math.round(v)})`).toBe(true)
+        expect(item.feet[0] >= 0 && item.feet[0] <= screen.width && item.feet[1] <= screen.height + 1, `${name}: ${item.name} 화면 안`).toBe(true)
+        // Its own place in the picture: where the layout puts it (smaller around the friend's feet when ks < k)…
+        const w = item.h * item.aspect
+        const ownU = item.name === 'friend' ? anchors.au : item.u + w / 2, ownV = item.v
+        const ratio = anchors.ks / anchors.k
+        const [eu, ev] = [anchors.au + (ownU - anchors.au) * ratio, anchors.av + (ownV - anchors.av) * ratio]
+        const [au, av] = shown(feet[i])
+        expect(Math.hypot(au - eu, av - ev), `${name}: ${item.name} 배경 기준점 (${Math.round(au)}, ${Math.round(av)}) / (${Math.round(eu)}, ${Math.round(ev)})`).toBeLessThan(4)
+        // …and any move TaleScene made (off the water or the screen, away from the card) stays near it: within
+        // MOST_MOVE of its own height, or of the friend's head for a small prop.
+        const reach = Math.max(item.h, HEAD * castH)
+        expect(Math.hypot(u - eu, v - ev) / reach, `${name}: ${item.name} 제자리에서 옮긴 거리`).toBeLessThan(MOST_MOVE)
+        if (isReference(size)) expect(item.shift, `${name}: ${item.name} iPad에서는 옮기지 않음`).toEqual([0, 0])
+      }
 
       const boxes = await taleBoxes(page)
-      const friend = boxes.items.find((item) => item.name === 'friend')
-      expect(friend.y + friend.height, `${name}: 발이 땅 위에`).toBeGreaterThan(GROUND[orientation][topicId] * screen.height)
       const head = HEAD * cast.height
       const small = propSizes(topicId, activity, boxes.items).filter(([, size]) => size < head)
       expect(small.map(([prop, size]) => `${prop} ${Math.round(size)}px < 머리 ${Math.round(head)}px`), name).toEqual([])
@@ -125,7 +159,11 @@ for (const topicId of topicIds) {
           expect(size, `${name}: 은행잎 숫자 크기`).toBeGreaterThanOrEqual(24)
       }
       expect(propOverlaps(boxes, allowedOverlap(topicId, activity)), name).toEqual([])
-      expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1).map((item) => item.name), name).toEqual([])
+      // Waiting for a decision: on a phone held sideways the 슬픔 tower (or its heap) has no room beside the card,
+      // so the card is drawn over it (never the other way round: the card's buttons stay in view).
+      const underCard = (item) => width === 932 && height === 430 && topicId === 'sad' && /tale-(block|beacon)/.test(item.name)
+      expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1 && !underCard(item)).map((item) => item.name), name).toEqual([])
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('.edu-paper')).zIndex), name).toBe('2')
       const bar = await page.evaluate(() => [...document.querySelectorAll('.journey-progress, .scene-tools')]
         .map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height } }))
       expect(boxes.items.filter((item) => bar.some((b) => boxOverlap(item, b) > 1)).map((item) => item.name), name).toEqual([])

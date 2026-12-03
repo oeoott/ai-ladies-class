@@ -119,14 +119,25 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
   })
   const words = parseFloat(await said.locator('span').last().evaluate((el) => getComputedStyle(el).fontSize))
   expect(words).toBeCloseTo(body, 0)
-  const [saidBox, paper] = await Promise.all([said.boundingBox(), page.locator('.edu-paper').boundingBox()])
-  expect(saidBox.x + saidBox.width).toBeGreaterThan(paper.x + paper.width * 0.6) // on the right of the card
+  // On the left of the card, as wide as its words, first in the card's task (the reply is in the bubble).
+  const [saidBox, paper, title] = await Promise.all([said.boundingBox(), page.locator('.edu-paper').boundingBox(),
+    page.locator('.edu-paper h1').boundingBox()])
+  expect(Math.abs(saidBox.x - title.x)).toBeLessThan(2)
+  expect(saidBox.width).toBeLessThan(paper.width * 0.8)
 
+  // The two buttons in one row at the bottom, the same height: 산책 마무리하기 (main), then 조금 더 이야기하기.
   const more = page.getByRole('button', { name: '조금 더 이야기하기' })
   const finish = page.getByRole('button', { name: '산책 마무리하기' })
   await expect(more).toHaveClass(/edu-secondary/)
   await expect(more).not.toHaveCSS('text-decoration-line', 'underline')
-  for (const button of [more, finish]) expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(56)
+  const [mainBox, moreBox] = [await finish.boundingBox(), await more.boundingBox()]
+  for (const box of [mainBox, moreBox]) expect(box.height).toBeGreaterThanOrEqual(56)
+  expect(Math.abs(mainBox.y - moreBox.y)).toBeLessThan(1)
+  expect(Math.abs(mainBox.height - moreBox.height)).toBeLessThan(1)
+  expect(moreBox.x).toBeGreaterThan(mainBox.x + mainBox.width)
+  expect(saidBox.y + saidBox.height).toBeLessThan(mainBox.y)
+  // Nothing left over under the buttons: the card ends with them.
+  expect(paper.y + paper.height - (mainBox.y + mainBox.height)).toBeLessThan(48)
   // The card stays on the screen.
   expect(paper.y + paper.height).toBeLessThanOrEqual(screen.height)
 
@@ -135,8 +146,40 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
   await open(again, 'joy', { phase: 'consequence', branch: 0 })
   const other = again.getByRole('button', { name: '다른 방법 해 보기' })
   await expect(other).toHaveClass(/edu-secondary/)
-  expect((await other.boundingBox()).height).toBeGreaterThanOrEqual(56)
+  // The result scene: the same row, 친구와 대화하기 then 다른 방법 해 보기.
+  const [talkBox, otherBox] = [await again.getByRole('button', { name: '친구와 대화하기' }).boundingBox(), await other.boundingBox()]
+  expect(otherBox.height).toBeGreaterThanOrEqual(56)
+  expect(Math.abs(talkBox.y - otherBox.y)).toBeLessThan(1)
+  expect(Math.abs(talkBox.height - otherBox.height)).toBeLessThan(1)
   await next.close()
+})
+
+test('버튼 하나인 마무리는 왼쪽 그대로, 좁은 카드(휴대폰 가로)에서는 두 버튼이 전체 폭으로 위아래, 카드 안에서 모두 보인다', async ({ browser }, info) => {
+  const [context, page] = await fresh(browser, info)
+  await open(page, 'joy', { phase: 'ending', branch: 0, choice: 0, extraChoice: 0 })
+  const finish = page.getByRole('button', { name: '산책 마무리하기' })
+  const [finishBox, title] = [await finish.boundingBox(), await page.locator('.edu-paper h1').boundingBox()]
+  expect(Math.abs(finishBox.x - title.x)).toBeLessThan(2)
+  await expect(page.locator('.edu-button-row')).toHaveCount(0)
+  await context.close()
+
+  const phone = await browser.newContext({ ...info.project.use, viewport: { width: 932, height: 430 } })
+  const small = await phone.newPage()
+  await open(small, 'sad', { phase: 'reply', branch: 0, choice: 0 })
+  const paper = small.locator('.edu-paper')
+  const [mainBox, moreBox, paperBox] = [await small.getByRole('button', { name: '산책 마무리하기' }).boundingBox(),
+    await small.getByRole('button', { name: '조금 더 이야기하기' }).boundingBox(), await paper.boundingBox()]
+  expect(moreBox.y).toBeGreaterThan(mainBox.y + mainBox.height) // one above the other
+  expect(Math.abs(mainBox.width - moreBox.width)).toBeLessThan(1) // both the full width
+  expect(paperBox.y + paperBox.height).toBeLessThanOrEqual(430) // the card stays on the screen
+  // Every button can be reached inside the card (it scrolls inside itself when too tall).
+  for (const name of ['산책 마무리하기', '조금 더 이야기하기']) {
+    const button = small.getByRole('button', { name })
+    await button.scrollIntoViewIfNeeded()
+    await expect(button).toBeInViewport()
+  }
+  expect(await small.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
+  await phone.close()
 })
 
 test('슬픔 질문의 "속상했어." 말풍선은 "곁에서 쉴까?" 쪽에만, "함께 다시 쌓을까?" 쪽에는 없다', async ({ browser }, info) => {
