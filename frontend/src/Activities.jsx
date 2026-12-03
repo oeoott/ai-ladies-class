@@ -774,6 +774,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           feeling={feeling}
           page={page}
           branch={phase === 'consequence' || inDialogue ? chosen : null}
+          ending={isEnding && outcome ? state.extraChoice : null}
           active={active}
           speech={friendSays}
           speechLive={phase === 'reply'}

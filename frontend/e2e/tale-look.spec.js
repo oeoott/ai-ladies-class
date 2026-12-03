@@ -19,6 +19,8 @@ const SCENES = [
     [`친구 답 ${branch + 1}`, { phase: 'reply', branch, choice: 0 }],
     [`조금 더 ${branch + 1}`, { phase: 'extra', branch, choice: 0 }],
     [`마무리 ${branch + 1}`, { phase: 'ending', branch, choice: 0, extraChoice: 0 }],
+    // The other '조금 더' choice: its ending can place a prop elsewhere (화남 구름이 toward the steps).
+    [`마무리 ${branch + 1} 다른 말`, { phase: 'ending', branch, choice: 0, extraChoice: 1 }],
   ]),
 ]
 
