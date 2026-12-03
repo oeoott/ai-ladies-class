@@ -336,6 +336,12 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--forest-ink) 24%, transparent), transparent);
 }
 
+/* The card is drawn above the friend and the props: where a prop has nowhere else to go (a phone held sideways), the
+   card covers it, never the other way round. */
+.edu-board:has(.tale-figure) .edu-paper {
+  position: relative;
+  z-index: 2;
+}
 /* The tale card: opaque card colour, ink text, body size with roomy lines (contrast 10:1, e2e tale-look).
    It holds the title, the question, '내가 한 말', the choices and the guidance; the friend's words are in
    the speech bubble below. */
@@ -438,6 +444,26 @@
   gap: 20px;
 }
 
+
+/* A phone held sideways (a low landscape screen): the card keeps every button in view. Smaller padding, title and
+   gaps (the choices and buttons keep their 56px for small hands); when it is still too tall, the card scrolls
+   inside itself instead of running off the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-board:has(.tale-figure) .edu-paper {
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding: 14px 20px;
+  }
+  .edu-board:has(.tale-figure) .edu-header h1 {
+    font-size: 1.45rem;
+  }
+  .edu-board:has(.tale-figure) .edu-paper .edu-header:not(:last-child) {
+    margin-bottom: 10px;
+  }
+  .edu-board:has(.tale-figure) .edu-task {
+    gap: 10px;
+  }
+}
 
 /* What the friend says: a speech bubble right above the friend's head, inside the friend's box, so it goes
    where the friend goes. Its centre is the centre of the head (the middle of the friend picture), its tail
