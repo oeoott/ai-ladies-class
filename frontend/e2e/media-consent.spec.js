@@ -120,6 +120,27 @@ for (const [allowed, title] of [[false, '꺼져 있으면 카메라·말하기 �
   })
 }
 
+for (const [camera, microphone, line] of [
+  [true, false, '마이크 동의가 꺼져 있어 일부 기록이 저장되지 않아요.'],
+  [false, true, '카메라 동의가 꺼져 있어 일부 기록이 저장되지 않아요.'],
+  [true, true, null],
+]) {
+  test(`대시보드 동의 안내: 카메라 ${camera ? '켬' : '끔'} · 마이크 ${microphone ? '켬' : '끔'}이면 ${line ? '꺼진 것만 적는다' : '숨긴다'}`, async ({ page }) => {
+    await signedIn(page)
+    await server(page, { camera, microphone })
+    await seedMirror(page)
+    await prepare(page)
+    await page.goto(ONLINE)
+    await page.getByRole('button', { name: '산책 이어가기' }).click()
+    await openMenu(page)
+    await page.getByRole('dialog', { name: '보호자 설정' }).getByRole('button', { name: /학습 대시보드/ }).click()
+    const dashboard = page.getByRole('dialog', { name: '학습 대시보드' })
+    await expect(dashboard.getByText('이 기간에는 기록이 없어요.')).toBeVisible()
+    if (line) await expect(dashboard.locator('.dashboard-media')).toHaveText(line)
+    else await expect(dashboard.locator('.dashboard-media')).toHaveCount(0)
+  })
+}
+
 test('설정의 "이번 주 N번": 로그인하면 대시보드와 같은 서버 값(기기 기록이 없어도)', async ({ page }) => {
   await signedIn(page, { required: false })
   await page.route('**/auth/consent', (route) => json(route, 200, { version: 'draft-v1', accepted: false, accepted_at: null, required: false }))
@@ -195,7 +216,8 @@ test('개인정보·권한: 스위치로 켜고 끄고, 동의 기록을 보고,
   const rows = history.getByRole('list', { name: '동의 기록' }).getByRole('listitem')
   await expect(rows).toHaveCount(2)
   await expect(rows.nth(0)).toContainText('카메라')
-  await expect(rows.nth(0)).toContainText('철회')
+  await expect(rows.nth(0)).toContainText('끔') // camera, microphone: 켬/끔
+  await expect(rows.nth(1)).toContainText('동의') // only the guardian consent: 동의/철회
   await expect(rows.nth(1)).toContainText('개인정보 수집·이용')
   await history.getByRole('button', { name: '뒤로 가기' }).click()
 

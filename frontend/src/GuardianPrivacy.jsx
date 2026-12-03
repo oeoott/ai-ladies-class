@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
 import { problem } from './GuardianAccount.jsx'
-import { consentRows } from './mediaAccess.js'
+import { consentRows, consentState } from './mediaAccess.js'
 
 // One line each, true to what the app does: camera video and voice never leave the device (CLAUDE.md);
 // with Azure speech recognition the voice is sent to Azure to become text.
@@ -132,7 +132,7 @@ export function GuardianConsentHistory({ guardian, onExpired }) {
         <li key={index}>
           <span className="report-date">{when(row.at)}</span>
           <span className="report-chip">{row.name}</span>
-          <span className="report-done">{row.accepted ? '동의' : '철회'}</span>
+          <span className="report-done">{consentState(row)}</span>
         </li>
       ))}
     </ul>

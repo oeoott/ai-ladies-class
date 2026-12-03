@@ -20,6 +20,16 @@ export function mediaSummary(media) {
   return `카메라 ${state(media.cameraEligible)} · 마이크 ${state(media.microphoneEligible)}`
 }
 
+// The dashboard's line about records not saved, naming only what is off. null when both are on (or unknown).
+export function mediaOffLine(media) {
+  if (!media) return null
+  const off = [!media.cameraEligible && '카메라', !media.microphoneEligible && '마이크'].filter(Boolean)
+  return off.length ? `${off.join('·')} 동의가 꺼져 있어 일부 기록이 저장되지 않아요.` : null
+}
+
+// Camera, microphone and speech are turned on and off (켬/끔); only the guardian consent is agreed or withdrawn.
+export const consentState = (row) => (row.scope === 'general' ? (row.accepted ? '동의' : '철회') : (row.accepted ? '켬' : '끔'))
+
 const NAMES = { general: '개인정보 수집·이용', camera: '카메라', microphone: '마이크', azure_speech: '음성 인식' }
 
 // Guardian consent and this child's camera/microphone/speech records together, newest first.

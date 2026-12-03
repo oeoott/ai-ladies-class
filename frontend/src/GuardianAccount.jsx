@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
 import { needsConsent } from './guardian.js'
+import { mediaOffLine } from './mediaAccess.js'
 import {
   PERIODS, barWidth, emotionRows, hasRecords, monthCalendar, monthChart, monthKey, monthTotals, periodFor, practiceEmotion,
   stickerDots, storyLine, walkLine,
@@ -553,9 +554,10 @@ export function GuardianDashboard({ guardian, onOpen, onExpired, onEnsureChild, 
       )}
       {r && !hasRecords(r) && <p className="forest-panel-note">이 기간에는 기록이 없어요.</p>}
       {r && hasRecords(r) && <DashboardParts period={period} report={r} months={state.months} />}
-      {/* Consent required and the camera or microphone off for this child: their records are not saved. */}
-      {guardian.consent?.required && media && !(media.cameraEligible && media.microphoneEligible) && (
-        <p className="dashboard-detail dashboard-media">카메라·마이크 동의가 꺼져 있어 일부 기록이 저장되지 않아요.</p>
+      {/* Consent required and the camera or microphone off for this child: their records are not saved.
+          Names only what is off; hidden when both are on. */}
+      {guardian.consent?.required && mediaOffLine(media) && (
+        <p className="dashboard-detail dashboard-media">{mediaOffLine(media)}</p>
       )}
     </div>
   )
