@@ -595,7 +595,7 @@ function DashboardParts({ period, report: r, months }) {
               {row.percent === null
                 ? <span className="dashboard-empty">기록 없음</span>
                 : <><Bar ratio={row.ratio} /><strong className="dashboard-value"
-                  aria-label={row.correct ? undefined : `${row.answers}번 중 0번 맞힘`}>{row.value}</strong></>}
+                  aria-label={`${row.answers}번 중 ${row.correct}번 맞힘`}>{row.value}</strong></>}
             </li>
           ))}
         </ul>

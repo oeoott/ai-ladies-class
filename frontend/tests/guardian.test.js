@@ -99,13 +99,15 @@ test('dashboard helpers', () => {
     { topicId: 'joy', label: '기쁨', answers: 1, correct: 0, accuracy: 0 },
     { topicId: 'sad', label: '슬픔', answers: 4, correct: 2, accuracy: 0.5 },
   ])
-  assert.equal(none.value, '0/1') // 시도했지만 맞힌 답이 없으면 맞힌 수/시도 수
+  assert.equal(none.value, '0/1') // 항상 맞힌 수/시도 수, 퍼센트 없음
   assert.equal(none.percent, 0)
-  assert.equal(half.value, '50%')
+  assert.equal(half.value, '2/4')
+  assert.equal(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 1, correct: 1, accuracy: 1 }])[0].value, '1/1')
   assert.equal(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 2, accuracy: 0 }])[0].value, '0/2') // correct 없는 응답
-  assert.deepEqual(storyLine({ conversations: 0, turns: 0, voiceTurns: 0, voiceRatio: null }), { count: '0번', voice: '0%' })
+  assert.deepEqual(storyLine({ conversations: 0, turns: 0, voiceTurns: 0, voiceRatio: null }), { count: '0번', voice: '0/0' })
   assert.deepEqual(storyLine({ conversations: 4, turns: 3, voiceTurns: 0, voiceRatio: 0 }), { count: '4번', voice: '0/3' })
-  assert.deepEqual(storyLine({ conversations: 2, turns: 2, voiceTurns: 1, voiceRatio: 0.5 }), { count: '2번', voice: '50%' })
+  assert.deepEqual(storyLine({ conversations: 2, turns: 2, voiceTurns: 1, voiceRatio: 0.5 }), { count: '2번', voice: '1/2' })
+  assert.deepEqual(storyLine({ conversations: 1, turns: 4, voiceRatio: 0.5 }), { count: '1번', voice: '2/4' }) // voiceTurns 없는 응답
 })
 
 // --- Requests made while this device's records are being linked ---

@@ -105,9 +105,9 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   await expect(dashboard.locator('.dashboard-line').first()).toHaveText('이번 주 1번 산책했어요')
   await expect(dashboard.getByLabel(`${month}월 ${day}일 스티커 받음`)).toBeVisible()
   const joyRow = dashboard.locator('.dashboard-rows li', { hasText: e.label })
-  await expect(joyRow).toContainText('100%')
+  await expect(joyRow.locator('.dashboard-value')).toHaveText('1/1') // right answers / tries, no percent
   await expect(dashboard.locator('.dashboard-rows li', { hasText: '기록 없음' })).toHaveCount(topicIds.length - 1)
-  await expect(dashboard.locator('.dashboard-line').last()).toHaveText('1번 이야기했어요·말로 답한 비율 50%')
+  await expect(dashboard.locator('.dashboard-line').last()).toHaveText('1번 이야기했어요·말로 답한 비율 1/2')
 
   await dashboard.getByRole('button', { name: '월간' }).click()
   await expect(dashboard.locator('.dashboard-stats div').first()).toHaveText('이번 달1번')

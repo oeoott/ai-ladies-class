@@ -96,11 +96,11 @@ export function monthChart(months, { width = 520, height = 78, side = 24, top = 
   return { width, height, points, line: points.map((pt) => `${pt.x},${pt.y}`).join(' ') }
 }
 
-// Right answers out of tries: "0/1" when nothing was right yet (a bare 0% reads like no record), else the percent.
-const share = (part, whole, ratio) => (whole && !part ? `0/${whole}` : `${percent(ratio) ?? 0}%`)
+// Always a count out of tries ("1/2"), never a percent, so 주간 and 월간 read the same way.
+const share = (part, whole) => `${part}/${whole}`
 
-// Name and percent for each feeling. percent is null when the feeling has no answers yet; value is what the
-// row shows ("75%", or "0/2" when tried without a right answer).
+// Name and numbers for each feeling. percent is null when the feeling has no answers yet (and is used only to
+// find the feeling to practise); value is what the row shows: right answers out of tries ("1/2").
 export function emotionRows(emotion) {
   return emotion.map((stat) => {
     const correct = stat.correct ?? Math.round((stat.accuracy ?? 0) * stat.answers)
@@ -109,7 +109,7 @@ export function emotionRows(emotion) {
       label: stat.label,
       ratio: stat.answers ? stat.accuracy : null,
       percent: stat.answers ? percent(stat.accuracy) : null,
-      value: stat.answers ? share(correct, stat.answers, stat.accuracy) : null,
+      value: stat.answers ? share(correct, stat.answers) : null,
       correct,
       answers: stat.answers,
     }
@@ -126,10 +126,12 @@ export function practiceEmotion(emotion) {
   return rows.filter((row) => row.percent === low).map((row) => row.label).join(', ')
 }
 
-// "4번 이야기했어요 · 말로 답한 비율 50%" as parts; the two numbers are drawn large.
-// Turns without a spoken one show "0/3" (spoken / all turns) instead of 0%.
+// "4번 이야기했어요 · 말로 답한 비율 1/2" as parts; the two numbers are drawn large.
+// Spoken turns out of all turns, like the feelings ("0/3", "1/2").
 export function storyLine(story) {
-  return { count: `${story.conversations}번`, voice: share(story.voiceTurns ?? 0, story.turns ?? 0, story.voiceRatio) }
+  const turns = story.turns ?? 0
+  const spoken = story.voiceTurns ?? Math.round((story.voiceRatio ?? 0) * turns)
+  return { count: `${story.conversations}번`, voice: share(spoken, turns) }
 }
 
 // Days with a sticker on this device this week (Monday to Sunday), for the settings tile.
