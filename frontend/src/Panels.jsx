@@ -2,36 +2,76 @@ import { useNarration } from './narration.js'
 import { GuidePortrait } from './PaintedFriend.jsx'
 import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
-import React, { useId, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { PawPrint, Sprout } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
-import { GuardianAccountInfo, GuardianDashboard, GuardianDeleteAccount, GuardianSignIn, PeriodToggle } from './GuardianAccount.jsx'
-import { dashboardTitle } from './dashboard.js'
+import {
+  GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
+  PeriodToggle,
+} from './GuardianAccount.jsx'
+import { periodFor, weekWalks } from './dashboard.js'
+import { api } from './api.js'
+import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
+import { mediaSummary } from './mediaAccess.js'
+import { topics } from './session.js'
 import './panels.css'
 
-// Guardian settings: groups with a heading and a two-column tile grid. Without a server address the
-// dashboard and account tiles are left out (and the account group with them); the rest fill the grid.
-function Guardian({ onOpen, cardPortrait, guardian, accountEnabled }) {
+// The report panel lists the latest walks only.
+const REPORT_WALKS = 5
+const LEVELS = { basic: '기본 과제', expand: '확장 과제' }
+const NOTHING_YET = '아직 없어요'
+const counted = (n, text) => (n ? text : NOTHING_YET)
+
+// Guardian settings: groups with a heading and a two-column tile grid; every tile has one small line under its
+// name ('아직 없어요' when there is nothing yet). Without a server address the dashboard and account tiles are
+// left out (and the account group with them).
+// This week's walks for the 학습 대시보드 tile: signed in, the server's count (the dashboard's own number);
+// signed out, the days with a sticker on this device. null while the server's count is coming (or failed).
+function useWeekWalks(guardian, records) {
+  const signedIn = Boolean(guardian.token && guardian.profileId)
+  const [server, setServer] = useState(null)
+  useEffect(() => {
+    if (!signedIn) return undefined
+    let alive = true
+    api.report(guardian.token, guardian.profileId, periodFor('week')).then((result) => {
+      if (alive) setServer(result.data?.walks?.completed ?? null)
+    })
+    return () => { alive = false }
+  }, [signedIn, guardian.token, guardian.profileId])
+  return signedIn ? server : weekWalks(records)
+}
+
+function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }) {
+  const week = useWeekWalks(accountEnabled ? guardian : {}, records)
+  const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
     ['아이 학습', [
-      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard',
-        detail: guardian.token && guardian.profileName ? guardian.profileName : undefined },
-      { icon: 'letter', name: '학습 리포트', open: 'report' },
-      { icon: 'sticker', name: '스티커판', open: 'records' },
-      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest' },
+      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard', detail: week === null ? null : counted(week, `이번 주 ${week}번`) },
+      { icon: 'letter', name: '학습 리포트', open: 'report', detail: counted(recent, `최근 ${recent}회`) },
+      { icon: 'sticker', name: '스티커판', open: 'records', detail: counted(records.length, `${records.length}장 모음`) },
+      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest', detail: LEVELS[level] || NOTHING_YET },
     ]],
     ['꾸미기', [
-      { icon: 'paw', name: '숲 친구', open: 'friends' },
+      { icon: 'paw', name: '숲 친구', open: 'friends', detail: friend.species || NOTHING_YET },
       { icon: 'faceCard', name: '표정 카드', open: 'portrait', detail: cardPortrait === 'girl' ? '여자아이' : '남자아이' },
     ]],
     ['계정', [
       accountEnabled && { icon: 'guardian', name: '보호자 계정', open: guardian.token ? 'guardianAccount' : 'login',
         detail: guardian.token ? guardian.email : '로그인 안 함' },
+      // Only on a server that requires consent (GET /auth/consent required).
+      accountEnabled && guardian.token && guardian.consent?.required && { icon: 'lock', name: '개인정보·권한', open: 'privacy',
+        detail: mediaSummary(media) || NOTHING_YET },
     ]],
   ]
   return (
     <div className="forest-panel-groups">
+      {accountEnabled && !guardian.token && guardian.loginNeeded && (
+        <div className="forest-login-note">
+          <p>로그인하면 학습 기록이 저장돼요</p>
+          <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>로그인</button>
+        </div>
+      )}
       {groups.map(([title, items]) => {
         const shown = items.filter(Boolean)
         return shown.length > 0 && (
@@ -39,7 +79,9 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled }) {
             <h3>{title}</h3>
             <div className="forest-panel-tiles">
               {shown.map((item) => (
-                <MenuTile key={item.name} icon={item.icon} detail={item.detail} onClick={() => onOpen(item.open)}>
+                // A group of one (보호자 계정 without 개인정보·권한) is one low row across the panel.
+                <MenuTile key={item.name} icon={item.icon} detail={item.detail} wide={shown.length === 1}
+                  onClick={() => onOpen(item.open)}>
                   {item.name}
                 </MenuTile>
               ))}
@@ -128,7 +170,7 @@ function shortDate(value) {
 // with round stickers (.stamp.filled), five a row, newest first, the date under each. The last row is filled
 // with empty paw slots. Many stickers scroll inside the board only.
 const BOARD_ROW = 5
-function RecordBook({ records, onOpen }) {
+function RecordBook({ records }) {
   const ordered = [...records].sort((a, b) => String(b.date).localeCompare(String(a.date)))
   const empty = Math.max(BOARD_ROW, Math.ceil(ordered.length / BOARD_ROW) * BOARD_ROW) - ordered.length
   return (
@@ -155,15 +197,14 @@ function RecordBook({ records, onOpen }) {
         </ul>
         {ordered.length === 0 && <p className="forest-sticker-empty">아직 모은 스티커가 없어요.</p>}
       </div>
-      <button className="forest-panel-secondary" type="button" onClick={() => onOpen('guardian')}>
-        설정으로 돌아가기
-      </button>
     </>
   )
 }
 
+const topicIdOf = (label) => topics.find((t) => t.label === label)?.id
+
 function LearningReport({ records, recipient, onOpen }) {
-  const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
+  const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, REPORT_WALKS)
   const title = '마음숲 학습 리포트'
   const rows = recent.map((record) => dateLabel(record.date) + ' · ' + record.topic + ' 산책 완료')
   const body = [
@@ -186,9 +227,13 @@ function LearningReport({ records, recipient, onOpen }) {
       {recent.length ? (
         <>
           <p className="forest-panel-note">최근 마친 산책 {recent.length}회의 기록이에요.</p>
+          {/* Like the dashboard rows: date and the feeling as a chip in its colour. */}
           <ul className="report-walks">
-            {rows.map((row) => (
-              <li key={row}>{row}</li>
+            {recent.map((record, index) => (
+              <li key={record.date + '-' + index} aria-label={rows[index]}>
+                <span className="report-date" aria-hidden="true">{shortDate(record.date)}</span>
+                <span className="report-chip" data-topic={topicIdOf(record.topic)} aria-hidden="true">{record.topic}</span>
+              </li>
             ))}
           </ul>
         </>
@@ -228,6 +273,12 @@ const titles = {
   rest: '잠깐 쉬어 가요',
   retest: '학습 진단을 다시 할까요?',
   login: '보호자 로그인',
+  forgotPassword: '비밀번호 재설정',
+  verifyEmail: '이메일 인증',
+  consent: '개인정보 수집·이용 동의',
+  privacy: '개인정보·권한',
+  consentHistory: '동의 기록',
+  withdraw: '개인정보 동의 철회',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
@@ -262,15 +313,23 @@ function PanelDialog({
   accountEnabled = false,
   linkNote,
   onSignedIn,
+  onVerify,
+  pendingAccount,
+  onVerified,
+  onConsented,
+  media,
+  onReloadMedia,
+  onWithdrawn,
   onEnsureChild,
   onSignOut,
   onExpired,
   onDeleted,
+  onBack,
+  level,
 }) {
   const [dashboardKind, setDashboardKind] = useState('week')
   const greeting = '안녕! 나는 ' + (friend.familiar || friend.name) + '야. 나랑 같이 놀자!'
   const title = mode === 'friendHello' ? greeting
-    : mode === 'dashboard' ? dashboardTitle(guardian.token ? guardian.profileName : '')
     : titles[mode]
   useNarration(mode === 'together' ? '반가워요! 지금 부모님과 함께 있나요?'
     : mode === 'bringParent' ? '괜찮아요. 부모님을 부르고, 함께 시작해요.'
@@ -326,6 +385,11 @@ function PanelDialog({
       }}
     >
       <div className="forest-panel-head">
+        {onBack && (
+          <button className="forest-panel-iconbtn forest-panel-back" type="button" onClick={onBack} aria-label="뒤로 가기">
+            <Icon name="back" />
+          </button>
+        )}
         <h2 ref={heading} id={titleId} tabIndex="-1">
           {title}
         </h2>
@@ -347,9 +411,13 @@ function PanelDialog({
         <div className="forest-portrait-choices">
           {['boy', 'girl'].map((portrait) => (
             <button type="button" className="forest-panel-secondary" key={portrait}
+              aria-pressed={(cardPortrait === 'girl' ? 'girl' : 'boy') === portrait}
               onClick={() => onCardPortrait(portrait)}>
               <img src={import.meta.env.BASE_URL + 'art/cards/' + (portrait === 'girl' ? 'girl-' : '') + 'joy.webp'} alt="" />
               <span>{portrait === 'girl' ? '여자아이' : '남자아이'}</span>
+              {(cardPortrait === 'girl' ? 'girl' : 'boy') === portrait && (
+                <span className="studio-choice-check" aria-hidden="true">✓</span>
+              )}
             </button>
           ))}
         </div>
@@ -392,14 +460,23 @@ function PanelDialog({
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
-      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled }} />}
+      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, records, level, friend, media }} />}
+      {mode === 'privacy' && (
+        <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia}
+          onOpen={onOpen} onExpired={onExpired} />
+      )}
+      {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
+      {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
-        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn}
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
+      {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}
+      {mode === 'verifyEmail' && <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />}
+      {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
       {mode === 'deleteAccount' && <GuardianDeleteAccount {...{ guardian, onOpen, onDeleted, onExpired }} />}
-      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild }} kind={dashboardKind} />}
+      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild, media }} kind={dashboardKind} />}
       {(mode === 'account' || mode === 'signup') && (
         <Account
           key={mode}
@@ -410,7 +487,7 @@ function PanelDialog({
         />
       )}
       {mode === 'report' && <LearningReport {...{ records, recipient, onOpen }} />}
-      {mode === 'records' && <RecordBook records={records} onOpen={onOpen} />}
+      {mode === 'records' && <RecordBook records={records} />}
       {mode === 'retest' && (
         <>
           <p className="forest-panel-note">
@@ -419,9 +496,6 @@ function PanelDialog({
           </p>
           <button className="forest-panel-primary" type="button" onClick={onRetest}>
             학습 진단 시작 <Icon name="next" size={18} />
-          </button>
-          <button className="forest-panel-link" type="button" onClick={() => onOpen('guardian')}>
-            설정으로 돌아가기
           </button>
         </>
       )}

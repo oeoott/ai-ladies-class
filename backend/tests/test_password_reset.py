@@ -127,6 +127,11 @@ def reset(
     )
 
 
+def wrong_code(code):
+    """받은 코드와 다른 6자리 코드."""
+    return f"{(int(code) + 1) % 1_000_000:06d}"
+
+
 def extract_token(mail):
     body = mail.call_args.kwargs["body"]
 
@@ -260,7 +265,7 @@ def test_invalid_and_expired_tokens_are_rejected(env):
 
     assert reset(
         client,
-        "x" * 43,
+        wrong_code(token),
     ).status_code == 400
 
     # 15분 경과

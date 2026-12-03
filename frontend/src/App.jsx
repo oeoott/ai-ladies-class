@@ -6,7 +6,8 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
-import { api, setLearner } from './api.js'
+import { api, onRefused, setLearner } from './api.js'
+import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
 import {
   childNickname,
@@ -17,6 +18,8 @@ import {
   learnerFor,
   linkedDevice,
   loadGuardian,
+  needsConsent,
+  readConsent,
   needsLink,
   saveGuardian,
   signOutDevice,
@@ -175,6 +178,14 @@ function Reward({ page, friend, topic, records, onBook, onFinish, nextTopic, onN
   )
 }
 
+
+// Where ← goes from each guardian sub-screen (the settings, or the screen it was opened from).
+const BACK = {
+  dashboard: 'guardian', report: 'guardian', records: 'guardian', retest: 'guardian', friends: 'guardian',
+  portrait: 'guardian', guardianAccount: 'guardian', login: 'guardian', signupAccount: 'guardian',
+  forgotPassword: 'login', verifyEmail: 'login', account: 'report',
+  privacy: 'guardian', consentHistory: 'privacy', withdraw: 'privacy',
+}
 function App() {
   const [session, setSession] = useState(startSession)
   const [hasEntered, setHasEntered] = useState(false)
@@ -199,7 +210,13 @@ function App() {
   }, [])
   useEffect(() => {
     setLearner(() => linkGate.current.learner())
-  }, [])
+    // Nothing on the child's screen: the settings say it to the guardian (Panels.jsx).
+    onRefused((code) => {
+      if (code === 'LOGIN_REQUIRED' && !guardianRef.current.token && !guardianRef.current.loginNeeded) {
+        setGuardian((g) => ({ ...g, loginNeeded: true }))
+      }
+    })
+  }, [setGuardian])
   const entry = useRef('welcome')
   const signupDraft = useRef(null)
   const history = useRef([])
@@ -462,16 +479,74 @@ function App() {
     setPanel('login')
   }, [setGuardian])
 
+  // X closes the whole menu; ← (guardian menu only) goes back one screen, to the settings or the screen before.
   function closePanel() {
-    if (entry.current === 'guardian' && panel !== 'guardian' && panel !== 'gate') {
-      setPanel('guardian')
-      return
-    }
     setPanel(null)
+  }
+  const backTo = entry.current === 'guardian' ? BACK[panel] : undefined
+  // Email verification: the email and password wait here, in memory only (never in storage), for the sign-in
+  // right after the code. Dropped when the code screen closes and as soon as that sign-in is done.
+  const pendingAccount = useRef(null)
+  useEffect(() => {
+    if (panel !== 'verifyEmail') pendingAccount.current = null
+  }, [panel])
+  const signInWith = (account, next) => {
+    pendingAccount.current = null
+    setGuardian((g) => signedIn(g, account))
+    setPanel(next)
+    settleChild()
+    askConsentIfNeeded(next)
+  }
+  // Consent (PRIVACY_CONSENT_REQUIRED): read from GET /auth/consent after sign-in and whenever the guardian
+  // menu opens, so a new document version asks again. Only the guardian sees the screen, never the child.
+  const checkConsent = useCallback(async () => {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token) return null
+    const result = await api.consent(g.token)
+    if (guardianRef.current.token !== g.token) return null
+    if (result.status === 401) {
+      setGuardian(expired)
+      return null
+    }
+    const consent = readConsent(result.data)
+    if (consent) setGuardian((current) => ({ ...current, consent }))
+    return consent
+  }, [setGuardian])
+  function askConsentIfNeeded(shown) {
+    checkConsent().then(() => {
+      if (needsConsent(guardianRef.current) && panelRef.current === shown) setPanel('consent')
+    })
+  }
+  // This child's camera/microphone/speech consent (GET /children/{id}/consent/media) and voice provider,
+  // only on a server that requires consent. null until loaded: the child screens then go without them.
+  const [media, setMedia] = useState(null)
+  const loadMedia = useCallback(async () => {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token || !g.profileId || !g.consent?.required) return
+    const [consent, settings] = await Promise.all([api.mediaConsent(g.token, g.profileId), api.childSettings(g.token, g.profileId)])
+    if (guardianRef.current.token !== g.token) return
+    if (consent.status === 401) return setGuardian(expired)
+    if (consent.data) setMedia({ ...consent.data, voiceProvider: settings.data?.settings?.voiceProvider ?? 'device' })
+  }, [setGuardian])
+  useEffect(() => {
+    if (!guardian.token) setMedia(null)
+    else loadMedia()
+  }, [guardian.token, guardian.profileId, guardian.consent?.required, guardian.consent?.accepted, loadMedia])
+  function withdrawn(status) {
+    setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
+    loadMedia()
+  }
+  function consented(status) {
+    setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
+    setPanel('guardian')
+    // Now the child profile can be made (or this device linked to it).
+    settleChild()
+    linkThisDevice()
   }
 
   return (
     <NarrationVoice.Provider value={friend.id}>
+      <MediaAccess.Provider value={mediaAccess(guardian.consent, media)}>
       {!showEntrance && (
         <a href="#main-content" className="skip-link">
           본문으로 가기
@@ -568,7 +643,11 @@ function App() {
           patch({ cardPortrait })
           setPanel(entry.current === 'onboarding' ? 'chooseFriend' : 'guardian')
         }}
-        onUnlock={() => setPanel(entry.current === 'onboarding' ? 'portrait' : 'guardian')}
+        onUnlock={() => {
+          if (entry.current === 'onboarding') return setPanel('portrait')
+          setPanel('guardian')
+          askConsentIfNeeded('guardian')
+        }}
         onChooseFirstFriend={chooseFirstFriend}
         onStartPlacement={startPlacement}
         onClose={closePanel}
@@ -585,16 +664,25 @@ function App() {
         accountEnabled={api.enabled}
         guardian={guardian}
         linkNote={linkNote}
-        onSignedIn={(account) => {
-          setGuardian((g) => signedIn(g, account))
-          setPanel('guardianAccount')
-          settleChild()
+        onSignedIn={(account) => signInWith(account, 'guardianAccount')}
+        onVerify={(account) => {
+          pendingAccount.current = account
+          setPanel('verifyEmail')
         }}
+        pendingAccount={pendingAccount.current}
+        onVerified={(account) => signInWith(account, 'guardian')}
+        onConsented={consented}
+        media={media}
+        onReloadMedia={loadMedia}
+        onWithdrawn={withdrawn}
         onEnsureChild={settleChild}
         onSignOut={signOut}
         onExpired={onExpired}
         onDeleted={forgetAccount}
+        onBack={backTo ? () => setPanel(backTo) : undefined}
+        level={session.onboarded ? session.level : null}
       />
+      </MediaAccess.Provider>
     </NarrationVoice.Provider>
   )
 }

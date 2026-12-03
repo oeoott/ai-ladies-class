@@ -1,5 +1,7 @@
 // Every learning call resolves to null when the server is unset, slow or failing; callers keep the local data.
-// Guardian calls resolve to { status, data }: status 0 means no server answer.
+// Guardian calls resolve to { status, data, error }: status 0 means no server answer (network, timeout), so only
+// then the screen says it cannot connect. An answer with an error status has data null and error
+// { code, message } from the server's detail ({code, message} or a plain sentence; code is null for a sentence).
 const TIMEOUT_MS = 5000
 
 const toCamel = (key) => key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())
@@ -13,11 +15,23 @@ function convertKeys(value, convert) {
 
 const deviceLearner = () => ({ childId: null, token: null })
 
-export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner } = {}) {
+// FastAPI detail: a sentence, { code, message }, or a list of field errors (422).
+function errorOf(data) {
+  const detail = data?.detail
+  if (typeof detail === 'string') return { code: null, message: detail }
+  if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+    return { code: detail.code ?? null, message: typeof detail.message === 'string' ? detail.message : null }
+  }
+  return { code: null, message: null }
+}
+
+// refused(code): told when the server turns a learning record down for a reason the guardian can fix
+// (401 LOGIN_REQUIRED: a server that requires consent keeps no records from a device that is not signed in).
+export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner, refused = () => {} } = {}) {
   const root = (base ?? '').trim().replace(/\/+$/, '')
 
   async function call(method, path, { body, token, limit = timeout } = {}) {
-    if (!root || typeof send !== 'function') return { status: 0, data: null }
+    if (!root || typeof send !== 'function') return { status: 0, data: null, error: null }
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), limit)
     const headers = {}
@@ -36,9 +50,11 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
       } catch {
         data = null
       }
-      return { status: response.status, data: response.ok ? data : null }
+      return response.ok
+        ? { status: response.status, data, error: null }
+        : { status: response.status, data: null, error: errorOf(data) }
     } catch {
-      return { status: 0, data: null }
+      return { status: 0, data: null, error: null }
     } finally {
       clearTimeout(timer)
     }
@@ -72,6 +88,7 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     if (!path) return null
     const limit = reply ? Math.max(0, timeout - (Date.now() - began)) : timeout
     const result = await call('POST', path, { body, token: who.token, limit })
+    if (result.status === 401 && !who.token && result.error?.code === 'LOGIN_REQUIRED') refused('LOGIN_REQUIRED')
     return result.data
   }
   const post = (path, body) => learn({ path, body })
@@ -108,6 +125,29 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 보호자 화면: 항상 보호자 토큰을 붙인다
     signup: (email, password) => call('POST', '/auth/signup', { body: { email, password } }),
     login: (email, password) => call('POST', '/auth/login', { body: { email, password } }),
+    // 이메일 인증 (EMAIL_VERIFICATION_REQUIRED): 가입하면 토큰 대신 { email, verificationRequired }가 오고,
+    // 인증 전 로그인은 403. 인증은 이메일·비밀번호·6자리 코드로 하고, 토큰은 그다음 로그인에서 받는다.
+    verifyEmail: (email, password, token) => call('POST', '/auth/verify-email', { body: { email, password, token } }),
+    resendVerification: (email, password) => call('POST', '/auth/resend-verification', { body: { email, password } }),
+    // 보호자 개인정보 동의: { version, accepted, acceptedAt, required }
+    consent: (token) => call('GET', '/auth/consent', { token }),
+    acceptConsent: (token, version) => call('POST', '/auth/consent', { body: { version, accepted: true }, token }),
+    withdrawConsent: (token) => call('POST', '/auth/consent/withdraw', { body: { confirm: true }, token }),
+    consentHistory: (token) => call('GET', '/auth/consent/history?limit=50', { token }),
+    // 아이별 카메라·마이크·음성 인식 동의. *Eligible = 동의 + 학습 설정(cameraEnabled 등)까지 켜진 상태.
+    mediaConsent: (token, childId) => call('GET', `/children/${id(childId)}/consent/media`, { token }),
+    setMediaConsent: (token, childId, scope, { version, accepted }) => (
+      call('PUT', `/children/${id(childId)}/consent/media/${id(scope)}`, { body: { version, accepted }, token })
+    ),
+    mediaHistory: (token, childId) => call('GET', `/children/${id(childId)}/consent/media/history?limit=50`, { token }),
+    // 학습 설정: { childId, settings: { voiceProvider, cameraEnabled, microphoneEnabled, ... } }. 보내는 값만 바뀐다.
+    childSettings: (token, childId) => call('GET', `/children/${id(childId)}/settings`, { token }),
+    patchChildSettings: (token, childId, patch) => call('PATCH', `/children/${id(childId)}/settings`, { body: patch, token }),
+    // 비밀번호 재설정: 메일로 코드를 받고(서버에 메일 설정이 없으면 503), 코드와 새 비밀번호를 보낸다(틀리면 400).
+    forgotPassword: (email) => call('POST', '/auth/forgot-password', { body: { email } }),
+    resetPassword: (email, token, newPassword) => (
+      call('POST', '/auth/reset-password', { body: { email, token, newPassword } })
+    ),
     me: (token) => call('GET', '/me', { token }),
     listChildren: (token) => call('GET', '/children', { token }),
     createChild: (token, { nickname, character }) => call('POST', '/children', { body: { nickname, character }, token }),
@@ -131,7 +171,16 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
 }
 
 let learnerSource = deviceLearner
-export const api = createApi(import.meta.env?.VITE_API_URL, { learner: () => learnerSource() })
+let refusedListener = () => {}
+export const api = createApi(import.meta.env?.VITE_API_URL, {
+  learner: () => learnerSource(),
+  refused: (code) => refusedListener(code),
+})
+
+// App listens once, to show the guardian (never the child) that signing in keeps the records.
+export function onRefused(listener) {
+  refusedListener = listener
+}
 
 // App sets this once so learning calls pick the device or profile id (guardian.js).
 export function setLearner(source) {

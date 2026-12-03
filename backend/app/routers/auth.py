@@ -206,6 +206,21 @@ def _send_verification(
         ) from None
 
 
+def _code_error(active: bool, kind: str) -> HTTPException:
+    """틀린 코드와, 다시 받아야 하는 코드(만료·시도 5회 초과·사용됨)를 나눠 알려 준다."""
+
+    if active:
+        return HTTPException(
+            400,
+            {"code": "INVALID_CODE", "message": f"{kind} 코드가 맞지 않아요."},
+        )
+
+    return HTTPException(
+        400,
+        {"code": "CODE_EXPIRED", "message": "코드를 다시 받아 주세요."},
+    )
+
+
 # ---------- 회원가입 ----------
 
 @router.post(
@@ -313,9 +328,13 @@ def verify_email(
         body.token,
     ):
 
-        raise HTTPException(
-            400,
-            "유효하지 않거나 만료된 인증 코드예요.",
+        raise _code_error(
+            email_verification.code_active(
+                store.get_guardian(guardian["id"]),
+                "email_token",
+                int(email_verification.time.time()),
+            ),
+            "인증",
         )
 
     return EmailVerificationOut(
@@ -530,9 +549,14 @@ def reset_password(
 
     if not success:
 
-        raise HTTPException(
-            400,
-            "유효하지 않거나 만료된 재설정 코드예요.",
+        raise _code_error(
+            guardian is not None
+            and email_verification.code_active(
+                store.get_guardian(guardian["id"]),
+                "reset_token",
+                password_reset._now(),
+            ),
+            "재설정",
         )
 
     return PasswordResetOut(
@@ -545,6 +569,14 @@ def reset_password(
 
 # ---------- 보호자 동의 관리 ----------
 
+def _consent_out(status: dict) -> GuardianConsentOut:
+    """동의 상태와 함께, 이 서버가 동의를 요구하는지(PRIVACY_CONSENT_REQUIRED)."""
+
+    return GuardianConsentOut(
+        **status,
+        required=config.settings.privacy_consent_required,
+    )
+
 @router.get(
     "/consent",
     response_model=GuardianConsentOut,
@@ -554,8 +586,8 @@ def get_consent(
 ):
     """현재 보호자의 개인정보 수집 및 이용 동의 상태."""
 
-    return GuardianConsentOut(
-        **consent.get_status(guardian)
+    return _consent_out(
+        consent.get_status(guardian)
     )
 
 
@@ -599,8 +631,8 @@ def create_consent(
             "다시 시도해 주세요.",
         )
 
-    return GuardianConsentOut(
-        **result
+    return _consent_out(
+        result
     )
 
 
@@ -637,8 +669,8 @@ def withdraw_guardian_consent(
             "다시 시도해 주세요.",
         )
 
-    return GuardianConsentOut(
-        **status
+    return _consent_out(
+        status
     )
 
 

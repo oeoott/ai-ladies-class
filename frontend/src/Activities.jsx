@@ -8,6 +8,7 @@ import { TaleActions, TaleScene } from './ForestTale.jsx'
 import { forestTales } from './forestTales.js'
 import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
+import { useMediaAccess } from './mediaAccess.js'
 import { api } from './api.js'
 import { friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk } from './storyTalk.js'
 
@@ -519,7 +520,9 @@ function useCamera(active) {
 }
 
 function MirrorActivity({ fact, feeling, friend, active, state, update, next, walkId }) {
-  const camera = useCamera(active)
+  // Without camera permission (mediaAccess.js) the child copies the pictures; the camera is never offered.
+  const allowed = useMediaAccess().camera
+  const camera = useCamera(active && allowed)
   const cameraUsed = useRef(false)
   useEffect(() => {
     if (camera.status === 'on') cameraUsed.current = true
@@ -590,7 +593,7 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
         </div>
       )}
       <div className="edu-mirror-actions">
-        {camera.status === 'on' || camera.status === 'waiting' ? (
+        {!allowed ? null : camera.status === 'on' || camera.status === 'waiting' ? (
           <button className="edu-secondary" type="button" onClick={camera.off}>
             {camera.status === 'waiting' ? '카메라 요청 취소' : '카메라 끄기'}
           </button>
@@ -627,6 +630,8 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
 // The choices are disabled while the reply is on its way.
 function StoryQuestion({ fact, isExtra, onReply, onHeard, onListening, waiting, active }) {
   const choices = isExtra ? fact.extra : fact.choices
+  // Without microphone permission (mediaAccess.js) the child taps the choices; 말로 답하기 is not offered.
+  const voice = useMediaAccess().microphone && voiceSupported()
   const [voiceLine, setVoiceLine] = useState('')
   const note = waiting ? '생각하고 있어요.' : voiceLine
   return (
@@ -639,14 +644,16 @@ function StoryQuestion({ fact, isExtra, onReply, onHeard, onListening, waiting, 
           </button>
         ))}
       </div>
-      {(voiceSupported() || note) && (
+      {(voice || note) && (
         <div className="edu-story-voice">
           <p role="status" className="edu-note">{note}</p>
-          <StoryVoice choices={choices} onReply={onReply} onHeard={onHeard} waiting={waiting} active={active}
-            onStatus={({ listening, message }) => {
-              setVoiceLine(message)
-              onListening(listening)
-            }} />
+          {voice && (
+            <StoryVoice choices={choices} onReply={onReply} onHeard={onHeard} waiting={waiting} active={active}
+              onStatus={({ listening, message }) => {
+                setVoiceLine(message)
+                onListening(listening)
+              }} />
+          )}
         </div>
       )}
     </>

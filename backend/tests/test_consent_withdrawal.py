@@ -89,6 +89,7 @@ def test_withdraw_consent(env):
         "version": VERSION,
         "accepted": False,
         "accepted_at": None,
+        "required": False,
     }
 
     assert status(
