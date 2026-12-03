@@ -127,6 +127,11 @@ for (const size of SIZES) for (const topicId of topicIds) {
       for (const [i, item] of anchors.items.entries()) {
         const [u, v] = shown(moved[i])
         if (standing(item.name)) expect(inPolygon([u, v], GROUND[topicId]), `${name}: ${item.name} 발이 땅 위에 (${Math.round(u)}, ${Math.round(v)})`).toBe(true)
+        // Set down on the ground in this scene (구름이 by the slide): moved away from the card it stays on the
+        // ground, not in the air or on the water.
+        else if (inPolygon(shown(feet[i]), GROUND[topicId])) {
+          expect(inPolygon([u, v], GROUND[topicId]), `${name}: ${item.name} 땅에 내려앉은 채로 (${Math.round(u)}, ${Math.round(v)})`).toBe(true)
+        }
         expect(item.feet[0] >= 0 && item.feet[0] <= screen.width && item.feet[1] <= screen.height + 1, `${name}: ${item.name} 화면 안`).toBe(true)
         // Its own place in the picture: where the layout puts it (smaller around the friend's feet when ks < k)…
         const w = item.h * item.aspect
