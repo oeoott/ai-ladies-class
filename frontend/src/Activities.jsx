@@ -762,6 +762,12 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   useLayoutEffect(() => {
     setEmote((previous) => nextEmote(previous, phase, expression, phase === 'book' ? page : null))
   }, [phase, expression, page])
+  const finish = (
+    <Action onClick={() => {
+      if (phase === 'reply' && talkId) api.endTalk(talkId)
+      onComplete()
+    }}>산책 마무리하기</Action>
+  )
   return (
     <Board
       title={title}
@@ -830,10 +836,12 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           <p className="edu-story">
             {outcome.event}
           </p>
-          <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
-          <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
-            다른 방법 해 보기
-          </button>
+          <div className="edu-button-row">
+            <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
+            <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
+              다른 방법 해 보기
+            </button>
+          </div>
         </>
       )}
       {(phase === 'question' || isExtra) && (
@@ -856,22 +864,22 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               {replyText}
             </p>
           )}
-          {/* What the child said, as the child's own speech: a quote card on the right, body size. */}
+          {/* What the child said, as the child's own speech: a quote card right under the story, body size. */}
           {said && (
             <p className="edu-said">
               <span className="edu-said-label">내가 한 말</span>
               <span>“{said}”</span>
             </p>
           )}
-          <Action onClick={() => {
-            if (phase === 'reply' && talkId) api.endTalk(talkId)
-            onComplete()
-          }}>산책 마무리하기</Action>
-          {phase === 'reply' && (
-            <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
-              조금 더 이야기하기
-            </button>
-          )}
+          {/* The reply: one row at the bottom, the main button then '조금 더 이야기하기'. The ending: the main button only. */}
+          {phase === 'reply' ? (
+            <div className="edu-button-row">
+              {finish}
+              <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
+                조금 더 이야기하기
+              </button>
+            </div>
+          ) : finish}
         </>
       )}
     </Board>

@@ -388,23 +388,43 @@
   padding: 12px 18px;
   font-size: 1.125rem;
 }
-/* '내가 한 말': the child's own words as a quote card on the right, in the colours of a chosen answer
-   (.edu-choice.is-selected), body size, with a small tail at its lower right corner (from the child). */
+/* '내가 한 말': the child's own words as a quote card right under the story, on the left and as wide as its words,
+   in the colours of a chosen answer (.edu-choice.is-selected), body size, with a small tail at its lower left
+   corner (from the child). */
 .edu-board:has(.tale-figure) .edu-paper .edu-said {
   position: relative;
-  align-self: flex-end;
+  align-self: flex-start;
   display: grid;
   gap: 2px;
   max-width: min(34em, 88%);
   padding: 10px 20px 12px;
   border: 1.5px solid var(--edu-green);
   border-radius: var(--forest-card-radius);
-  border-bottom-right-radius: 6px;
+  border-bottom-left-radius: 6px;
   background: #edf5ec;
   color: var(--forest-ink);
   font-size: var(--forest-body-size);
   font-weight: 700;
   line-height: 1.6;
+}
+/* Two buttons at the bottom of the card ('산책 마무리하기' or '친구와 대화하기', then the secondary one): one row,
+   the same height. Where the card is too narrow for both, each takes the full width, one above the other. A
+   single button stays on the left as before. */
+.edu-board:has(.tale-figure) .edu-task {
+  container-type: inline-size;
+}
+.edu-board:has(.tale-figure) .edu-button-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.edu-board:has(.tale-figure) .edu-button-row > button {
+  align-self: stretch;
+}
+@container (max-width: 420px) {
+  .edu-board:has(.tale-figure) .edu-button-row {
+    flex-direction: column;
+  }
 }
 .edu-board:has(.tale-figure) .edu-said-label {
   color: var(--forest-muted);
