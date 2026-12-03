@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createApi } from '../src/api.js'
 import { emptySession, readSession } from '../src/session.js'
 import { forestTales } from '../src/forestTales.js'
-import { FACES, friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
+import { FACES, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
 
 const date = '2026-11-22'
 const talk = forestTales.joy.talk
@@ -196,4 +196,10 @@ test('the friend waves only when greeting: each tale\'s first page and 놀람 "�
   assert.equal(waves('surprise', 'ending', 2, 0), true)
   assert.equal(waves('surprise', 'ending', 2, 1), false)
   for (const feeling of ['joy', 'sad', 'anger']) assert.equal(waves(feeling, 'ending', 2, 0), false)
+})
+
+test('the friend\'s quoted words in a question go to the speech bubble', () => {
+  assert.equal(quotedWords(forestTales.sad.talk.ask), '속상했어.')
+  for (const feeling of ['joy', 'surprise', 'anger']) assert.equal(quotedWords(forestTales[feeling].talk.ask), null)
+  assert.equal(quotedWords(undefined), null)
 })

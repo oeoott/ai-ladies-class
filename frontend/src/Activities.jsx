@@ -10,7 +10,7 @@ import { emotions, tales } from './content.js'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { api } from './api.js'
-import { friendFace, localReply, namedTalk, nextEmote, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
+import { friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
 // LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
@@ -691,8 +691,10 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // Earlier sessions may have finished the exchange without selecting a line.
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
-  // result line and the friend's reply. The ending is narration and stays in the card.
+  // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is
+  // narration and stays in the card.
   const friendSays = phase === 'consequence' && outcome ? outcome.line
+    : phase === 'question' && outcome ? quotedWords(conversation.ask)
     : phase === 'reply' && reply ? reply
     : null
   const [waiting, setWaiting] = useState(false)

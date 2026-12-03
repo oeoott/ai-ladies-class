@@ -62,6 +62,12 @@ export function waves(feeling, phase, page, extraChoice) {
   return phase === 'ending' && (GREETING_ENDS[feeling] || []).includes(extraChoice)
 }
 
+// The friend's own words in a talk question ("친구가 “속상했어.” 하고 말해요." → "속상했어."), shown in the
+// speech bubble too. null when the question quotes nothing.
+export function quotedWords(text) {
+  return typeof text === 'string' ? (text.match(/“([^”]+)”/)?.[1] ?? null) : null
+}
+
 export function talkReply(state, isEnding, lines) {
   const server = isEnding ? state.serverEnd : state.serverReply
   return server || lines[isEnding ? state.extraChoice : state.choice]

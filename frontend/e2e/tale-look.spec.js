@@ -132,8 +132,12 @@ for (const topicId of topicIds) {
       const offScreen = boxes.items.filter((item) => item.x < 0 || item.y < 0
         || item.x + item.width > screen.width || item.y + item.height > screen.height)
       expect(offScreen.map((item) => item.name), name).toEqual([])
-      const speaks = ['consequence', 'reply'].includes(activity.phase)
+      // A bubble for the result line and the reply, and for the friend's own words quoted in the question
+      // (슬픔 "속상했어."); nowhere else.
+      const quotes = activity.phase === 'question' && tales[topicId].talk.ask.includes('“')
+      const speaks = ['consequence', 'reply'].includes(activity.phase) || quotes
       expect(boxes.items.some((item) => item.name === 'speech'), name).toBe(speaks)
+      if (quotes) await expect(page.locator('.tale-speech'), name).toHaveText('속상했어.')
       await context.close()
     }
   })
