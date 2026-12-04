@@ -10,9 +10,9 @@ const CHILD = 'child-e2e'
 async function openMenu(page) {
   await page.getByRole('button', { name: '보호자', exact: true }).click()
   const gate = page.getByRole('dialog', { name: '보호자 비밀번호' })
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
+  await gate.getByLabel('비밀번호 입력 (숫자 4자리)').fill(PIN)
+  await gate.getByLabel('비밀번호 확인').fill(PIN)
+  await gate.getByRole('button', { name: '저장', exact: true }).click()
   await expect(page.getByRole('dialog', { name: '보호자 설정' })).toBeVisible()
 }
 const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })

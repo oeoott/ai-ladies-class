@@ -131,9 +131,9 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
   const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
+  await gate.getByLabel('비밀번호 입력 (숫자 4자리)').fill(PIN)
+  await gate.getByLabel('비밀번호 확인').fill(PIN)
+  await gate.getByRole('button', { name: '저장', exact: true }).click()
   await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
   await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
@@ -168,10 +168,12 @@ export async function emotionLesson(page, topicId, level) {
     await button(page, '선택 확인하기').click()
   } else {
     await button(page, e.opposite).click()
-    await expect(page.locator('.edu-feedback')).toHaveText(e.clue)
+    await expect(heading(page, '한 번 더 시도해 볼까요?')).toBeVisible()
+    await expect(page.getByText(e.clue, { exact: true })).toBeVisible()
+    await button(page, '다시 고르기').click()
     await button(page, e.word).click()
   }
-  await expect(heading(page, '감정 탐색을 마쳤어요')).toBeVisible()
+  await expect(heading(page, '참 잘했어요!')).toBeVisible()
   await button(page, '다음 학습 시작').click()
 }
 

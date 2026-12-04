@@ -11,9 +11,9 @@ const refuse = (route) => route.fulfill({ status: 401, contentType: 'application
 async function openMenu(page) {
   await page.getByRole('button', { name: '보호자', exact: true }).click()
   const gate = page.getByRole('dialog', { name: '보호자 비밀번호' })
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
+  await gate.getByLabel('비밀번호 입력 (숫자 4자리)').fill(PIN)
+  await gate.getByLabel('비밀번호 확인').fill(PIN)
+  await gate.getByRole('button', { name: '저장', exact: true }).click()
   const settings = page.getByRole('dialog', { name: '보호자 설정' })
   await expect(settings).toBeVisible()
   return settings

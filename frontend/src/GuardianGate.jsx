@@ -42,14 +42,15 @@ export function GuardianGate({ onUnlock }) {
   const inputProps = { type: 'password', inputMode: 'numeric', pattern: '[0-9]{4}', maxLength: 4, required: true }
   return (
     <form className="forest-account-form" onSubmit={submit}>
-      <label htmlFor="guardian-pin">{setup ? '새 비밀번호 (숫자 4자리)' : '비밀번호 (숫자 4자리)'}</label>
+      {setup && <p className="forest-panel-note">설정한 비밀번호는 보호자 전용 메뉴에 들어갈 때 사용돼요.</p>}
+      <label htmlFor="guardian-pin">{setup ? '비밀번호 입력 (숫자 4자리)' : '비밀번호 (숫자 4자리)'}</label>
       <input {...inputProps} id="guardian-pin" name="pin" autoComplete={setup ? 'new-password' : 'current-password'} />
       {setup && <>
-        <label htmlFor="guardian-confirm">비밀번호 한 번 더</label>
+        <label htmlFor="guardian-confirm">비밀번호 확인</label>
         <input {...inputProps} id="guardian-confirm" name="confirm" autoComplete="new-password" />
       </>}
       {error && <p role="alert" className="forest-field-error">{error}</p>}
-      <button className="forest-panel-primary" type="submit" disabled={busy}>{setup ? '비밀번호 저장' : '열기'}</button>
+      <button className="forest-panel-primary" type="submit" disabled={busy}>{setup ? '저장' : '열기'}</button>
     </form>
   )
 }

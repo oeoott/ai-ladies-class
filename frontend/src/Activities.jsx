@@ -352,6 +352,20 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
       <EmotionCard feeling={feeling} />
     </figure>
   )
+  if (phase === 'retry') {
+    const title = '한 번 더 시도해 볼까요?'
+    return (
+      <Board
+        title={title}
+        description={fact.clue}
+        voiceLine={`${title} ${fact.clue}`}
+        illustration={card}
+        guide={<GuidePortrait friend={friend} active={active} />}
+      >
+        <Action onClick={() => update({ practicePhase: 'words', selected: [] })}>다시 고르기</Action>
+      </Board>
+    )
+  }
   if (phase === 'intro') {
     return (
       <EmotionIntroduction
@@ -430,7 +444,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     if (done) return
     if (!expanded) record([word])
     if (!expanded && word === fact.word) return next()
-    if (!expanded) return update({ selected: [word], feedback: fact.clue, hinted: true })
+    if (!expanded) return update({ practicePhase: 'retry', hinted: true })
     const current = selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word]
     update({ selected: current, feedback: '' })
   }
@@ -439,7 +453,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     const correct =
       selected.length > 0 && selected.every((word) => word === fact.word || word === fact.kin)
     if (correct) return next()
-    update({ feedback: '그림을 다시 볼까요? ' + fact.clue, hinted: true })
+    update({ practicePhase: 'retry', hinted: true })
   }
   return (
     <Board
@@ -944,8 +958,14 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
     update({ completed: true })
   }
   if (state.completed) {
+    const emotionCompleted = step === 0
     return (
-      <Board title={step === 0 ? '감정 탐색을 마쳤어요' : '표정 거울을 마쳤어요'} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="neutral" active={active} /></figure>}>
+      <Board
+        title={emotionCompleted ? '참 잘했어요!' : '표정 거울을 마쳤어요'}
+        description={emotionCompleted ? '표정을 보고 마음 낱말을 찾아냈어요.' : undefined}
+        voiceLine={emotionCompleted ? '참 잘했어요! 표정을 보고 마음 낱말을 찾아냈어요.' : undefined}
+        illustration={<figure className="edu-figure"><Portrait friend={friend} feeling={emotionCompleted ? 'joy' : 'neutral'} active={active} /></figure>}
+      >
         <Action onClick={() => onUpdate({ step: step + 1, activity: null })}>다음 학습 시작</Action>
       </Board>
     )

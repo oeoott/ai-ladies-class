@@ -9,9 +9,10 @@ const back = (page) => page.getByRole('dialog').getByRole('button', { name: '뒤
 
 async function savePin(page) {
   const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
+  await expect(gate.getByText('설정한 비밀번호는 보호자 전용 메뉴에 들어갈 때 사용돼요.')).toBeVisible()
+  await gate.getByLabel('비밀번호 입력 (숫자 4자리)').fill(PIN)
+  await gate.getByLabel('비밀번호 확인').fill(PIN)
+  await gate.getByRole('button', { name: '저장', exact: true }).click()
 }
 
 test('첫 방문: 둘째 화면부터 ← 로 한 단계씩 돌아가고, 첫 질문에는 X만 있다 (서버 없음)', async ({ page }) => {
