@@ -331,7 +331,7 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
         friend={friend}
         active={active}
         onContinue={advance}
-        nextLabel={idx === 0 ? '다음 얼굴 보기' : '준비 산책 마치기'}
+        nextLabel={idx === 0 ? '다음 얼굴 보기' : '준비 놀이 마치기'}
       />
     )
   }
