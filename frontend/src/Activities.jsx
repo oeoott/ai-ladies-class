@@ -182,6 +182,31 @@ function FaceDetail({ feeling }) {
     </div>
   )
 }
+function ChoiceFeedback({ correct, message, action, onContinue }) {
+  const dialog = useRef(null)
+  const titleId = useId()
+  const messageId = useId()
+  const title = correct ? '참 잘했어요!' : '한 번 더 시도해 볼까요?'
+  useNarration(message ? `${title} ${message}` : title)
+  useLayoutEffect(() => {
+    const element = dialog.current
+    const trigger = document.activeElement
+    if (!element.open) element.showModal()
+    return () => {
+      element.close()
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
+  }, [])
+  return (
+    <dialog ref={dialog} className="edu-choice-feedback" aria-labelledby={titleId} aria-describedby={messageId}
+      onCancel={(event) => { event.preventDefault(); onContinue() }}>
+      <span className="edu-choice-feedback-icon" aria-hidden="true">{correct ? '✓' : '↻'}</span>
+      <h2 id={titleId}>{title}</h2>
+      <p id={messageId}>{message}</p>
+      <button type="button" className="edu-primary" autoFocus onClick={onContinue}>{action}</button>
+    </dialog>
+  )
+}
 function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title }) {
   useNarration(voiceLine)
   const heading = useRef(null)
@@ -276,7 +301,7 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
   const solved = state.choice === item.target
   function choose(value) {
     if (solved) return
-    if (value === item.target) return advance()
+    if (value === item.target) return onUpdate({ placement: { ...state, index: idx, choice: value } })
     onUpdate({
       placement: {
         ...state,
@@ -307,7 +332,7 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
     )
   }
   return (
-    <Board title={item.prompt} voiceLine={state.choice && !solved ? item.hint : item.prompt}>
+    <Board title={item.prompt} voiceLine={state.choice ? '' : item.prompt}>
       <div className="edu-placement-prompt">
         <div className="edu-placement">
           {item.alternatives.map((key) => (
@@ -316,7 +341,6 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
               key={key}
               aria-pressed={state.choice === key}
               aria-label={FEELINGS[key].clue}
-              disabled={solved}
               className={'edu-picture-choice' + (state.choice === key ? ' is-selected' : '')}
               onClick={() => choose(key)}
             >
@@ -331,14 +355,11 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
         </div>
         <GuidePortrait friend={friend} className="edu-placement-guide" active={active} />
       </div>
-      <div className="edu-action-row">
-        <p role="status">
-          {solved ? '찾았어요! ' + FEELINGS[item.target].clue : state.choice ? item.hint : ''}
-        </p>
-        {solved && (
-          <Action onClick={advance}>{idx === 0 ? '다음 얼굴 보기' : '학습 시작하기'}</Action>
-        )}
-      </div>
+      {state.choice && (
+        <ChoiceFeedback correct={solved} message={solved ? FEELINGS[item.target].clue : item.hint}
+          action={solved ? (idx === 0 ? '다음 얼굴 보기' : '계속하기') : '다시 고르기'}
+          onContinue={solved ? advance : () => onUpdate({ placement: { ...state, choice: null } })} />
+      )}
     </Board>
   )
 }
@@ -352,20 +373,6 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
       <EmotionCard feeling={feeling} />
     </figure>
   )
-  if (phase === 'retry') {
-    const title = '한 번 더 시도해 볼까요?'
-    return (
-      <Board
-        title={title}
-        description={fact.clue}
-        voiceLine={`${title} ${fact.clue}`}
-        illustration={card}
-        guide={<GuidePortrait friend={friend} active={active} />}
-      >
-        <Action onClick={() => update({ practicePhase: 'words', selected: [] })}>다시 고르기</Action>
-      </Board>
-    )
-  }
   if (phase === 'intro') {
     return (
       <EmotionIntroduction
@@ -384,7 +391,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
       <Board
         title={revealed ? practice.afterTitle : practice.beforeTitle}
         description={revealed ? practice.reaction : practice.before}
-        voiceLine={revealed ? practice.reaction + ' ' + practice.cueQuestion : practice.before}
+        voiceLine={revealed ? (state.cue ? '' : practice.reaction + ' ' + practice.cueQuestion) : practice.before}
         guide={revealed && <GuidePortrait friend={friend} active={active} />}
         illustration={
           <div className="edu-figure practice-field">
@@ -411,18 +418,16 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
                 <Choice
                   key={cue}
                   selected={state.cue === cue}
-                  disabled={cueFound}
-                  onClick={() => update(cue === practice.target ? { cue, practicePhase: 'words' } : { cue })}
+                  onClick={() => update({ cue })}
                 >
                   {cue}
                 </Choice>
               ))}
             </div>
-            <p className="edu-feedback" role="status">
-              {cueFound ? fact.clue : state.cue ? practice.cueHint : ''}
-            </p>
-            {cueFound && (
-              <Action onClick={() => update({ practicePhase: 'words' })}>마음 낱말 고르기</Action>
+            {state.cue && (
+              <ChoiceFeedback correct={cueFound} message={cueFound ? fact.clue : practice.cueHint}
+                action={cueFound ? '마음 낱말 고르기' : '다시 고르기'}
+                onContinue={() => update(cueFound ? { practicePhase: 'words' } : { cue: null })} />
             )}
           </>
         )}
@@ -443,8 +448,8 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   function pick(word) {
     if (done) return
     if (!expanded) record([word])
-    if (!expanded && word === fact.word) return next()
-    if (!expanded) return update({ practicePhase: 'retry', hinted: true })
+    if (!expanded && word === fact.word) return update({ selected: [word], solved: true })
+    if (!expanded) return update({ practicePhase: 'retry', selected: [word], hinted: true })
     const current = selected.includes(word) ? selected.filter((x) => x !== word) : [...selected, word]
     update({ selected: current, feedback: '' })
   }
@@ -452,13 +457,14 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     record(selected)
     const correct =
       selected.length > 0 && selected.every((word) => word === fact.word || word === fact.kin)
-    if (correct) return next()
+    if (correct) return update({ solved: true })
     update({ practicePhase: 'retry', hinted: true })
   }
   return (
     <Board
       title="어떤 마음일까요?"
       className="edu-word-choice"
+      voiceLine={done || phase === 'retry' ? '' : undefined}
       description={
         expanded
           ? '맞는 말을 하나나 두 개 골라요.'
@@ -473,20 +479,20 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         aria-label="마음 낱말"
       >
         {words.map((w) => (
-          <Choice key={w} selected={selected.includes(w)} disabled={done} onClick={() => pick(w)}>
+          <Choice key={w} selected={selected.includes(w)} onClick={() => pick(w)}>
             {w}
           </Choice>
         ))}
       </div>
-      <p role="status" className="edu-feedback">
-        {state.feedback}
-      </p>
-      {done ? (
-        <Action onClick={next}>표정 연습으로</Action>
-      ) : (
-        expanded && <Action onClick={submit} disabled={selected.length === 0}>
+      {expanded && (
+        <Action onClick={submit} disabled={selected.length === 0}>
           선택 확인하기
         </Action>
+      )}
+      {(done || phase === 'retry') && (
+        <ChoiceFeedback correct={done} message={done ? '표정을 보고 마음 낱말을 찾아냈어요.' : fact.clue}
+          action={done ? '다음 학습 시작' : '다시 고르기'}
+          onContinue={done ? next : () => update({ practicePhase: 'words', selected: [], feedback: '' })} />
       )}
     </Board>
   )
@@ -980,7 +986,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
         update={update}
         expanded={progress.level === 'expand'}
         active={active}
-        next={next}
+        next={() => onUpdate({ step: 1, activity: null })}
         walkId={progress.walkId}
       />
     )

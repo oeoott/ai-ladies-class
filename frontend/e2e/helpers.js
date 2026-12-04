@@ -141,14 +141,19 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
 
 // Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
 export async function placement(page, { hint = false } = {}) {
+  const retry = dialog(page, '한 번 더 시도해 볼까요?')
+  const praise = dialog(page, '참 잘했어요!')
   await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   if (hint) {
     await button(page, emotions.sad.clue).click()
-    await expect(page.getByRole('status').filter({ hasText: '입꼬리' })).toBeVisible()
+    await expect(retry.getByText(/입꼬리/)).toBeVisible()
+    await button(retry, '다시 고르기').click()
   }
   await button(page, emotions.joy.clue).click()
+  await button(praise, '다음 얼굴 보기').click()
   await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   await button(page, emotions.surprise.clue).click()
+  await button(praise, '계속하기').click()
   await expect(heading(page, '학습 진단을 마쳤어요')).toBeVisible()
   await button(page, '학습 시작하기').click()
 }
@@ -157,10 +162,18 @@ export async function placement(page, { hint = false } = {}) {
 export async function emotionLesson(page, topicId, level) {
   const e = emotions[topicId]
   const p = e.practice
+  const retry = dialog(page, '한 번 더 시도해 볼까요?')
+  const praise = dialog(page, '참 잘했어요!')
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
   await button(page, p.action).click()
   await expect(heading(page, p.afterTitle)).toBeVisible()
+  if (level === 'basic') {
+    await button(page, p.cues.find((cue) => cue !== p.target)).click()
+    await expect(retry.getByText(p.cueHint, { exact: true })).toBeVisible()
+    await button(retry, '다시 고르기').click()
+  }
   await button(page, p.target).click()
+  await button(praise, '마음 낱말 고르기').click()
   await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
   if (level === 'expand') {
     await button(page, e.word).click()
@@ -168,11 +181,11 @@ export async function emotionLesson(page, topicId, level) {
     await button(page, '선택 확인하기').click()
   } else {
     await button(page, e.opposite).click()
-    await expect(page.locator('.edu-feedback')).toHaveText(e.clue)
+    await expect(retry.getByText(e.clue, { exact: true })).toBeVisible()
+    await button(retry, '다시 고르기').click()
     await button(page, e.word).click()
   }
-  await expect(heading(page, '감정 탐색을 마쳤어요')).toBeVisible()
-  await button(page, '다음 학습 시작').click()
+  await button(praise, '다음 학습 시작').click()
 }
 
 // Lesson 2. camera: turn the fake camera on before finishing.

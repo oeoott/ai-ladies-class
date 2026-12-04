@@ -1,13 +1,13 @@
 .journey-progress {
   --journey-travel: var(--forest-travel);
-  --trail-height: 1.55rem;
+  --trail-height: 1.8rem;
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(100%, 18.5rem);
+  width: min(100%, 22.5rem);
   min-width: 0;
   color: #415747;
-  font-size: 0.875rem;
+  font-size: 1.025rem;
 }
 
 .journey-progress::before {
@@ -26,7 +26,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
-  padding: var(--trail-height) 0 0.48rem;
+  padding: var(--trail-height) 0 0.55rem;
   list-style: none;
 }
 
@@ -66,7 +66,7 @@
 
 .journey-stop-label {
   display: inline-flex;
-  gap: 0.22rem;
+  gap: 0.28rem;
   align-items: baseline;
   justify-content: center;
   max-width: 100%;
@@ -76,7 +76,7 @@
 .journey-marker {
   color: #4d6347;
   font:
-    650 0.72rem/1 system-ui,
+    750 1.15rem/1 system-ui,
     sans-serif;
 }
 
@@ -103,8 +103,8 @@
 }
 
 .journey-walker .friend-look {
-  width: 2rem;
-  height: 2rem;
+  width: 2.2rem;
+  height: 2.2rem;
   object-fit: contain;
   object-position: center bottom;
   transform-origin: center bottom;
@@ -127,6 +127,7 @@
 @container (max-width: 16rem) {
   .journey-stop-label {
     padding-inline: 2px;
+    font-size: 0.875rem;
   }
 
   .journey-stop:not(.is-complete) .journey-marker {
