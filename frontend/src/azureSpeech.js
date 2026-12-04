@@ -10,6 +10,8 @@
 // Late results after cancel() or a newer listen/speak are ignored. Listening stops any playback first so the
 // friend's voice is not heard by the microphone (echo).
 
+import { voiceSsml } from './voiceSsml.js'
+
 export const LANGUAGE = 'ko-KR'
 const MARGIN_MS = 30_000 // ask for a new token this long before it expires
 
@@ -94,7 +96,9 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     }
   }
 
-  function speak(text, { onStart, onEnd, onError } = {}) {
+  // voice: { name, rate, pitch, style } (voices.json) reads with that voice through SSML; without it the server's
+  // default voice reads the plain text.
+  function speak(text, { onStart, onEnd, onError, voice } = {}) {
     stopSpeaking()
     if (listening) return { stop() {} } // never talk over the open microphone
     const turn = { synthesizer: null, player: null, done: null }
@@ -117,7 +121,9 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
         }
         const synthesizer = new sdk.SpeechSynthesizer(speechConfig, sdk.AudioConfig.fromSpeakerOutput(player))
         turn.synthesizer = synthesizer
-        synthesizer.speakTextAsync(text, (r) => {
+        const say = voice?.name ? (ok, fail) => synthesizer.speakSsmlAsync(voiceSsml(text, voice), ok, fail)
+          : (ok, fail) => synthesizer.speakTextAsync(text, ok, fail)
+        say((r) => {
           if (speaking === turn && r?.reason !== sdk.ResultReason.SynthesizingAudioCompleted) {
             speaking = null
             onError?.()

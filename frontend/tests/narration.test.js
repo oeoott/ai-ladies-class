@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { statSync } from 'node:fs'
 import test from 'node:test'
-import { narrate, stopNarration } from '../src/narration.js'
+import { narrate, stopNarration, voiceFor } from '../src/narration.js'
 import raonAudio from '../src/raon-audio.js'
 import storyNarratorAudio from '../src/story-narrator-audio.js'
 import { tales } from '../src/content.js'
@@ -101,7 +101,7 @@ test('a recorded line animates the guide and falls back if playback is blocked',
     },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text } },
     speechSynthesis: {
-      getVoices: () => [],
+      getVoices: () => [{ lang: 'ko-KR', name: 'fake', localService: true }], // the voice list is loaded
       speak: (line) => spoken.push(line),
       cancel() {},
     },
@@ -126,4 +126,23 @@ test('a recorded line animates the guide and falls back if playback is blocked',
   narrate('안녕!', { recording: clip.url })
   await Promise.resolve()
   assert.equal(spoken[0].text, '안녕!')
+})
+
+test('a tale page without a recording is read with the friend name the screen shows', () => {
+  const page = '{친구}가 미끄럼틀 앞에 섰어요.'
+  const key = page.replaceAll('{친구}', '숲 친구')
+  for (const name of ['라온이', '보리', '별이']) {
+    const { recording, speak } = voiceFor(key, { narrator: true, voice: 'lion', spoken: page.replaceAll('{친구}', name) })
+    assert.equal(recording, undefined)
+    assert.equal(speak, name + '가 미끄럼틀 앞에 섰어요.')
+    assert.doesNotMatch(speak, /숲 ?친구/)
+  }
+})
+
+test('a recorded tale page still plays its clip, and a failed clip falls back to the named line', () => {
+  const [key] = Object.entries(storyNarratorAudio).find(([line]) => line.includes('숲 친구'))
+  const spoken = key.replaceAll('숲 친구', '라온이')
+  const { recording, speak } = voiceFor(key, { narrator: true, spoken })
+  assert.match(recording, /audio\/narrator\/[\w-]+\.mp3$/)
+  assert.equal(speak, spoken)
 })

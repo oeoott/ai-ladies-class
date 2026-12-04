@@ -233,9 +233,12 @@ function App() {
     api.speechStatus?.().then((status) => { if (live) setSpeechServer(Boolean(status?.available)) })
     return () => { live = false }
   }, [])
+  // Reading aloud uses Azure whenever the server has it (only the app's own sentences go out), so lines without a
+  // recording are read in the friend's / narrator's voice (voices.json). Listening uses Azure only when the
+  // guardian chose it (the child's voice goes to Azure); otherwise on-device recognition.
   useEffect(() => {
-    const engine = speech.provider === 'azure' && speechServer ? createAzureSpeech({ getToken: () => api.speechToken() }) : null
-    setAzureSpeech(engine)
+    const engine = speechServer ? createAzureSpeech({ getToken: () => api.speechToken() }) : null
+    setAzureSpeech(engine && speech.provider === 'azure' ? engine : null)
     setSpeechProvider(engine && { speak: engine.speak, stopSpeaking: engine.stopSpeaking })
     return () => engine?.cancelListening()
   }, [speech, speechServer])

@@ -564,6 +564,9 @@ function SpeechChoice({ speech, available, onSpeech }) {
       <p className="forest-panel-note">
         동화 대화에서 ‘말로 답하기’를 누르면 마이크를 써요. 어디에서 말을 글자로 바꿀지 골라 주세요.
       </p>
+      <p className="forest-panel-note">
+        읽어 주기는 서버에 Azure 음성이 있으면 늘 Azure 목소리로 해요. 앱의 안내와 동화 문장만 보내요.
+      </p>
       <section className="forest-panel-group" aria-label="이 기기에서 인식">
         <h3>이 기기에서 인식{!azure && ' (사용 중)'}</h3>
         <p className="forest-panel-note">
@@ -578,8 +581,8 @@ function SpeechChoice({ speech, available, onSpeech }) {
       <section className="forest-panel-group" aria-label="Azure 음성 인식과 읽어 주기">
         <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
         <p className="forest-panel-note">
-          ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요. 안내와 동화도 Azure 목소리로
-          읽어 줘요. 목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
+          ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요.
+          목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
           가린 뒤 대화 기록에 남아요.
         </p>
         <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>
