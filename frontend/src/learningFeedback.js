@@ -3,6 +3,11 @@ export const surpriseContexts = [
   ['나비가 또 가까이 올까요?', '“또 가까이 올까 봐 걱정돼.” 하는 마음은 두려움일 수 있어요.'],
 ]
 
+// 동화 놀이에서 켜고 끄는 learning-feedback 기능. 코드는 그대로 두고 여기서만 끈다.
+// transfer: 마무리 화면의 '다른 상황에서도 해 보기' 버튼과 그 화면.
+// observeHint: 결과 화면 버튼 위 관찰 힌트 문장(observe).
+export const taleFeedbackOptions = { transfer: false, observeHint: false }
+
 // Local practice examples. The shared story, dialogue choices and recorded actions keep their original indexes.
 export const taleClues = {
   joy: {

@@ -34,7 +34,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   await storyToTalk(page, topicId, 0)
   await expect.poll(async () => (await readStored(page, STORAGE_KEY)).activity.talkId).toBeTruthy()
 
-  // First line by voice (recognised as a choice), the second by tapping.
+  // First line by voice (a choice's words, still sent as what was said: the friend answers it), the second by tapping.
   await planVoice(page, { transcript: talk.choices[0] })
   await page.getByRole('button', { name: '말로 답하기' }).click()
   await expect(friendLine(page)).toHaveText(talk.replies[0])
@@ -66,7 +66,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   expect(body(`/lessons/story/walks/${walkId}/action`)).toEqual({ action_index: 0 })
   const turns = sent.filter((s) => /^\/conversations\/[^/]+\/turn$/.test(s.path)).map((s) => s.body)
   expect(turns).toEqual([
-    { choice_index: 0, text: null, input_mode: 'voice' },
+    { choice_index: null, text: talk.choices[0], input_mode: 'voice' },
     { choice_index: 0, text: null, input_mode: 'picture' },
   ])
 

@@ -241,17 +241,18 @@ export const replyButton = (page, text) => page.getByRole('group', { name: '친�
 export const friendLine = (page) => page.locator('.tale-speech')
 // Narration in the card (the ending of the talk).
 export const storyLine = (page) => page.locator('.edu-story[role="status"]')
-// "내가 한 말" card: its label, then the child's words in quotation marks (saidText).
-export const saidNote = (page) => page.locator('p.edu-said')
-export const saidText = (words) => `내가 한 말“${words}”`
-export const voiceNote = (page) => page.locator('.edu-story-voice .edu-note')
+// My bubble at the bottom of the talk card: the child's words as said (saidText), one turn at a time.
+export const saidNote = (page) => page.locator('.edu-talk-mine:not(.is-empty) .edu-talk-words')
+export const saidText = (words) => words
+// The talk's note under my bubble (생각하고 있어요, what to do after a failed answer).
+export const voiceNote = (page) => page.locator('.edu-talk-note')
 export const friendFace = (page) => page.locator('.tale-cast [data-feeling][data-gesture]')
 
 // After the talk's first reply: one more line, then the ending and the sticker board.
 // atEnding: steps on the ending screen before 동화 놀이 마치기 (e.g. 다른 상황에서도 해 보기).
 export async function finishTalk(page, topicId, extraChoice = 0, atEnding = null) {
   const talk = tales[topicId].talk
-  await button(page, '조금 더 이야기하기').click()
+  // The friend's reply is read, then the next question follows on the same screen.
   await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
   await replyButton(page, talk.extra[extraChoice]).click()
   await expect(heading(page, '이야기를 마쳤어요')).toBeVisible()

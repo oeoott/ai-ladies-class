@@ -8,12 +8,13 @@ import { GuidePortrait, PaintedFriend } from './PaintedFriend.jsx'
 import './activities.css'
 import { TaleActions, TaleScene } from './ForestTale.jsx'
 import { forestTales } from './forestTales.js'
-import { surpriseContexts, taleClues } from './learningFeedback.js'
+import { surpriseContexts, taleClues, taleFeedbackOptions } from './learningFeedback.js'
 import { emotions, tales } from './content.js'
-import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
+import { StoryVoice, VOICE_LINES, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
+import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
-import { connectServerTalk, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
+import { connectServerTalk, friendFace, heardLocally, localReply, namedTalk, nextEmote, quotedWords, saidLine, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
 // LEGACY_TALK keeps the conversation that sessions saved before the picture books still use;
@@ -190,8 +191,8 @@ function FaceDetail({ feeling }) {
   )
 }
 // onVoiceDone: called once the line has been read (and its short hold), e.g. to read the next line.
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false, onVoiceDone }) {
-  useNarration(voiceLine, onVoiceDone, narrator)
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, spokenLine, voiceHold, focusKey = title, narrator = false, onVoiceDone }) {
+  useNarration(voiceLine, onVoiceDone, narrator, { spoken: spokenLine, hold: voiceHold })
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -794,35 +795,70 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
 }
 // One note right under the choices holds both the voice guidance and the waiting line, on every device.
 // The choices are disabled while the reply is on its way.
-function StoryQuestion({ fact, isExtra, onReply, onHeard, onListening, waiting, active }) {
-  const choices = isExtra ? fact.extra : fact.choices
-  // Without microphone permission (mediaAccess.js) the child taps the choices; 말로 답하기 is not offered.
-  const voice = useMediaAccess().microphone && voiceSupported()
-  const [voiceLine, setVoiceLine] = useState('')
-  const note = waiting ? '생각하고 있어요.' : voiceLine
+// The friend asks again, gently, when a spoken answer went off the story (or got no reply): then the choices.
+export const TALK_REASK = '다시 물어볼게. 이 중에서 골라 줄래?'
+// After the question is read, the child gets this long to start speaking before the choices come up (with the
+// narration's own 2-second hold that makes about 5 seconds after the voice).
+const TALK_HELP_DELAY = 3000
+// While the friend's answer is on its way (the AI can take a few seconds), the friend thinks aloud in its bubble.
+export const TALK_THINKING = '음…'
+
+// Lesson 3 talk, one screen for the whole conversation (question → my answer → friend's reply → next question →
+// ending). One turn at a time: the friend's line is in the bubble over the friend (TaleScene), mine in the big
+// bubble at the bottom of the card; past turns are not shown. Whose turn it is: the label by the dots and the
+// highlighted bubble. Speaking comes first: '말로 답하기' alone, the choices after '도움', 5 seconds of silence, a
+// failed or off-story answer, or at once where the device cannot listen.
+function StoryTalk({ conversation, phase, said, friendName, turn, total, voice, showChoices, onHelp, onReply, onHeard,
+  onVoiceStatus, waiting, active, note, finish, onStop, story, listening = false }) {
+  const myTurn = phase === 'question' || phase === 'extra'
+  const ending = phase === 'ending'
+  const choices = phase === 'extra' ? conversation.extra : conversation.choices
+  const turnLabel = ending ? null : myTurn ? '내 차례' : friendName + ' 차례'
   return (
-    <>
-      <p className="edu-prompt">{isExtra ? fact.again : fact.ask}</p>
-      <div className="edu-choices" role="group" aria-label="친구에게 보낼 말">
-        {choices.map((text, index) => (
-          <button key={text} type="button" className="edu-reply" disabled={waiting} onClick={() => onReply(index)}>
-            {text}
-          </button>
-        ))}
+    <div className="edu-talk" data-turn={ending ? 'end' : myTurn ? 'me' : 'friend'}>
+      <div className="edu-talk-progress">
+        <span className="edu-talk-dots" role="img" aria-label={`대화 ${total}번 중 ${turn + 1}번째`}>
+          {Array.from({ length: total }, (_, index) => (
+            <span key={index} className={index <= turn ? 'is-done' : undefined} />
+          ))}
+        </span>
+        {turnLabel && <span className="edu-talk-turn" role="status">{turnLabel}</span>}
       </div>
-      {(voice || note) && (
-        <div className="edu-story-voice">
-          <p role="status" className="edu-note">{note}</p>
-          {voice && (
-            <StoryVoice choices={choices} onReply={onReply} onHeard={onHeard} waiting={waiting} active={active}
-              onStatus={({ listening, message }) => {
-                setVoiceLine(message)
-                onListening(listening)
-              }} />
-          )}
+      {myTurn && <p className="edu-prompt">{phase === 'extra' ? conversation.again : conversation.ask}</p>}
+      {story && <p className="edu-story" role="status">{story}</p>}
+      {myTurn && !listening && (showChoices ? (
+        <div className="edu-choices edu-talk-choices" role="group" aria-label="친구에게 보낼 말">
+          {choices.map((text, index) => (
+            <button key={text} type="button" className="edu-reply" disabled={waiting} onClick={() => onReply(index)}>
+              {text}
+            </button>
+          ))}
         </div>
-      )}
-    </>
+      ) : (
+        <button type="button" className="edu-secondary edu-talk-help" onClick={onHelp}>도움</button>
+      ))}
+      {/* While listening: '듣고 있어요' and the words heard so far, live. */}
+      <p className={'edu-talk-mine' + (said || listening ? '' : ' is-empty') + (myTurn ? ' is-turn' : '')}
+        aria-live={listening ? 'polite' : undefined}>
+        <span className="edu-talk-face" aria-hidden="true"><Icon name="child" size={30} /></span>
+        <span className="edu-talk-words">
+          {listening && <span className="edu-talk-listening">듣고 있어요</span>}
+          {said}
+        </span>
+      </p>
+      {note && <p role="status" className="edu-note edu-talk-note">{note}</p>}
+      <div className="edu-button-row edu-talk-actions">
+        {ending ? finish : (
+          <>
+            {voice && (
+              <StoryVoice key={phase} primary choices={choices} onReply={onReply} onHeard={onHeard} waiting={waiting || !myTurn}
+                active={active} onStatus={onVoiceStatus} />
+            )}
+            <button type="button" className="edu-secondary" onClick={onStop}>그만할래요</button>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -868,7 +904,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const isEnding = phase === 'ending'
   const practice = taleClues[feeling]
   const signal = practice?.signals[state.signal]
-  const transfer = isEnding && practice && state.transfer === true
+  const transfer = isEnding && practice && taleFeedbackOptions.transfer && state.transfer === true
   const transferFeedback = transfer ? practice.feedback[state.transferChoice] : null
   const lines = isEnding ? conversation.ends : conversation.replies
   const reply = talkReply(state, isEnding, lines)
@@ -877,14 +913,44 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
   // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is narration and stays in the card. The quoted words only while the chosen action
   // left the friend with the tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
-  const friendSays = phase === 'consequence' && outcome ? outcome.line
-    : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
-    : phase === 'reply' && reply ? reply
-    : null
   const [waiting, setWaiting] = useState(false)
   const [listening, setListening] = useState(false)
   // A sentence the child said that got a reply. Memory only: never in session.js, so a reload drops it.
   const [spoken, setSpoken] = useState(null)
+  // The talk (StoryTalk), all per turn (turnKey): talkHelp = '도움' opened the choices or the 5 seconds passed;
+  // offTopic = a spoken answer got no reply, so the friend asks again with the choices; askRead = the question
+  // has been read (the wait for speech starts); pendingSaid = my words while the reply is on its way.
+  const myTurn = phase === 'question' || isExtra
+  const turnKey = phase + '|' + chosen
+  const [talkHelp, setTalkHelp] = useState(null)
+  const [offTopic, setOffTopic] = useState(null)
+  const [askRead, setAskRead] = useState(null)
+  const [voiceNote, setVoiceNote] = useState('')
+  const [liveWords, setLiveWords] = useState('')
+  const [pendingSaid, setPendingSaid] = useState(null)
+  // Without microphone permission (mediaAccess.js) or recognition on this device: the choices from the start.
+  const voice = useMediaAccess().microphone && voiceSupported()
+  const reAsking = myTurn && offTopic === turnKey
+  const showChoices = !voice || talkHelp === turnKey || reAsking
+  useEffect(() => {
+    // Only while the child has said nothing yet this turn (never while listening or after speaking).
+    const spokeThisTurn = pendingSaid?.key === turnKey || Boolean(liveWords)
+    if (!myTurn || showChoices || listening || spokeThisTurn || waiting || askRead !== turnKey || !active) return
+    const timer = window.setTimeout(() => setTalkHelp(turnKey), TALK_HELP_DELAY)
+    return () => window.clearTimeout(timer)
+  }, [myTurn, showChoices, listening, liveWords, pendingSaid, waiting, askRead, turnKey, active])
+  // The friend's own words at the end (the AI's reply or the default line) go in the bubble in the friend's
+  // voice; the tale's ending sentence is narration and stays in the card.
+  // Only after a spoken answer (no tapped choice): a tapped choice's ending is the tale's narration, even from the server.
+  const endByFriend = isEnding && Boolean(state.serverEnd) && !Number.isInteger(state.extraChoice)
+  const thinking = waiting && myTurn && pendingSaid?.key === turnKey
+  const friendSays = thinking ? TALK_THINKING
+    : phase === 'consequence' && outcome ? outcome.line
+    : reAsking ? TALK_REASK
+    : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
+    : phase === 'reply' && reply ? reply
+    : endByFriend ? reply
+    : null
   const latest = useRef(null)
   latest.current = { state, update, walkId, active }
   const mounted = useRef(true)
@@ -928,6 +994,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   }
   async function chooseReply(choice, inputMode = 'picture') {
     if (waiting) return
+    setPendingSaid({ key: turnKey, text: (isExtra ? conversation.extra : conversation.choices)?.[choice] })
     setWaiting(true)
     // Wait for an in-flight first connection rather than silently abandoning server talk on a fast tap.
     const id = talkId || (phase === 'question' ? await connectTalk() : null)
@@ -938,19 +1005,44 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     }
     await sendTurn({ choice, inputMode }, id)
   }
+  // A spoken answer always gets the friend's reply and the talk goes on: the AI's reply when the server has one;
+  // when the AI says the words are off the story, the friend asks again once (reAsking) and the next answer is
+  // taken whatever it is; otherwise (no server, no key, a failed call) the closest choice's line or the tale's
+  // default line (storyTalk.heardLocally). Resolves true: the child is never sent to the choices for speaking.
   async function sayReply(text) {
-    if (waiting) return false
+    if (waiting) return true
+    setPendingSaid({ key: turnKey, text })
     setWaiting(true)
+    const next = isExtra ? 'ending' : 'reply'
+    const firstMode = !isExtra ? { firstReplyMode: 'voice' } : {}
     // This also restores a missing conversation at the second question using the actual first choice.
     const id = talkId || await connectTalk()
     if (!stillHere()) { setWaiting(false); return true }
-    if (!id) { setWaiting(false); return false }
-    const next = isExtra ? 'ending' : 'reply'
-    const answer = await sendTurn({ text, inputMode: 'voice' }, id)
-    if (answer?.answered) setSpoken({ phase: next, text })
-    return !answer || answer.answered
+    let keep = {}
+    if (id) {
+      const isCurrent = () => stillHere() && (!latest.current.state.talkId || latest.current.state.talkId === id)
+      const answer = await takeTurn(api, { talkId: id, phase, text, inputMode: 'voice' }, { isCurrent })
+      if (!answer) { setWaiting(false); return true } // the scene moved on
+      if (answer.answered) {
+        setWaiting(false)
+        setSpoken({ phase: next, text })
+        latest.current.update({ ...answer.patch, ...firstMode })
+        return true
+      }
+      if (answer.offTopic && offTopic !== turnKey) {
+        setWaiting(false)
+        if (answer.patch) latest.current.update(answer.patch)
+        setOffTopic(turnKey)
+        return true
+      }
+      keep = answer.patch || {}
+    }
+    setWaiting(false)
+    setSpoken({ phase: next, text })
+    latest.current.update({ ...keep, ...heardLocally(conversation, text, isExtra), ...firstMode })
+    return true
   }
-  const said = saidLine(state, phase, conversation, spoken)
+  const said = myTurn ? (pendingSaid?.key === turnKey ? pendingSaid.text : null) : saidLine(state, phase, conversation, spoken)
   let title = tale.title
   if (phase === 'situation') title = tale.situation
   if (phase === 'act') title = '이때 어떻게 할까요?'
@@ -969,6 +1061,8 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   if (face) ({ expression, gesture } = face)
   if (waves(feeling, phase, page, state.extraChoice)) gesture = 'speak'
   if (listening) gesture = 'listen'
+  // Thinking about the child's words: a calm face, listening.
+  if (thinking) ({ expression, gesture } = { expression: 'neutral', gesture: 'listen' })
   // One whole-body movement for the new face at page 3 / the scene, a result, the friend's reply or the
   // ending (storyTalk.nextEmote).
   const [emote, setEmote] = useState(null)
@@ -986,15 +1080,24 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       title={title}
       className={isConsequence || inDialogue ? 'edu-tale-dialogue' : undefined}
       // The result: the narrator reads what happened, then the friend's line in the bubble follows.
-      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome) && !lineTurn) || isEnding}
-      onVoiceDone={phase === 'consequence' && outcome && !lineTurn ? () => setLineDone(chosen) : undefined}
+      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome) && !lineTurn) || (isEnding && !endByFriend)}
+      // The talk: a question read → the wait for speech starts; the friend's reply read → 1 second, then the next
+      // question on the same screen.
+      onVoiceDone={phase === 'consequence' && outcome && !lineTurn ? () => setLineDone(chosen)
+        : myTurn && !reAsking ? () => setAskRead(turnKey)
+        : phase === 'reply' && !transfer ? () => update({ phase: 'extra' })
+        : undefined}
+      voiceHold={phase === 'reply' ? 1000 : undefined}
       voiceLine={transfer ? transferFeedback || practice.scene
         : phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
         : phase === 'situation' ? signal || tale.explanation
         : isConsequence && outcome ? (lineTurn ? outcome.line : outcome.event)
+        : reAsking ? TALK_REASK
         : phase === 'question' ? conversation.ask
         : isExtra ? conversation.again
         : phase === 'reply' || isEnding ? replyText : title}
+      // Recordings were made with '숲 친구'; without one the machine voice reads the page as shown.
+      spokenLine={!transfer && phase === 'book' ? bookText.replaceAll('{친구}', friend?.familiar || friendName) : undefined}
       focusKey={transfer ? title : sceneKey}
       illustration={
         <TaleScene
@@ -1004,6 +1107,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           ending={isEnding && outcome ? state.extraChoice : null}
           active={active}
           speech={transfer ? null : friendSays}
+          speechTurn={!inDialogue || reAsking ? undefined : thinking || phase === 'reply' || endByFriend ? 'friend' : 'me'}
           speechLive={!transfer && phase === 'reply'}
         >
           <Portrait
@@ -1061,7 +1165,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       {phase === 'consequence' && outcome && (
         <>
           <p className="edu-story">{outcome.event}</p>
-          {practice && <p className="edu-note">{practice.observe[chosen]}</p>}
+          {practice && taleFeedbackOptions.observeHint && <p className="edu-note">{practice.observe[chosen]}</p>}
           <div className="edu-button-row">
             <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>
             <button type="button" className="edu-secondary" onClick={() => update({ phase: 'act' })}>
@@ -1069,17 +1173,6 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
             </button>
           </div>
         </>
-      )}
-      {(phase === 'question' || isExtra) && (
-        <StoryQuestion
-          fact={conversation}
-          isExtra={isExtra}
-          active={active}
-          waiting={waiting}
-          onReply={chooseReply}
-          onHeard={sayReply}
-          onListening={setListening}
-        />
       )}
       {transfer && (
         <>
@@ -1095,41 +1188,45 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           )}
         </>
       )}
-      {!transfer && (phase === 'reply' || isEnding) && (
-        <>
-          {/* The friend's reply is in the speech bubble; the ending (what happened) stays here, first,
-              with '내가 한 말' under it. */}
-          {!(phase === 'reply' && friendSays) && (
-            <p className="edu-story" role="status">
-              {replyText}
-            </p>
-          )}
-          {/* What the child said, as the child's own speech: a quote card right under the story, body size. */}
-          {said && (
-            <p className="edu-said">
-              <span className="edu-said-label">내가 한 말</span>
-              <span>“{said}”</span>
-            </p>
-          )}
-          {/* One row at the bottom: the reply, the main button then '조금 더 이야기하기'; the ending, the main button then
-              '다른 상황에서도 해 보기' (only the main button when the tale has no practice). */}
-          {phase === 'reply' ? (
-            <div className="edu-button-row">
-              {finish}
-              <button type="button" className="edu-secondary" onClick={() => update({ phase: 'extra' })}>
-                조금 더 이야기하기
-              </button>
-            </div>
-          ) : practice ? (
-            // The ending: the same one row, the main button then 다른 상황에서도 해 보기 (learning-feedback).
-            <div className="edu-button-row">
+      {!transfer && inDialogue && (
+        <StoryTalk
+          conversation={conversation}
+          phase={phase}
+          said={myTurn && listening ? liveWords : said}
+          friendName={friendName}
+          turn={phase === 'question' || phase === 'reply' ? 0 : 1}
+          total={conversation.extra?.length ? 2 : 1}
+          voice={voice}
+          showChoices={showChoices}
+          onHelp={() => setTalkHelp(turnKey)}
+          onReply={chooseReply}
+          onHeard={sayReply}
+          listening={listening}
+          onVoiceStatus={({ listening: on, message, words }) => {
+            setListening(on)
+            setLiveWords(words || '')
+            // Nothing was heard (or the microphone failed): the choices, as when 5 seconds pass.
+            if (message === VOICE_LINES.useChoices || message === VOICE_LINES.heardUseChoices) setTalkHelp(turnKey)
+            setVoiceNote(on ? '' : message)
+          }}
+          waiting={waiting}
+          active={active}
+          note={waiting ? '생각하고 있어요.' : myTurn ? voiceNote : ''}
+          story={isEnding && !endByFriend ? replyText : null}
+          onStop={() => {
+            if (talkId) api.endTalk(talkId)
+            onComplete()
+          }}
+          finish={practice && taleFeedbackOptions.transfer ? (
+            // learning-feedback: 다른 상황에서도 해 보기 next to the main button (off: taleFeedbackOptions).
+            <>
               {finish}
               <button type="button" className="edu-secondary" onClick={() => update({ transfer: true, transferChoice: null })}>
                 다른 상황에서도 해 보기
               </button>
-            </div>
+            </>
           ) : finish}
-        </>
+        />
       )}
     </Board>
   )

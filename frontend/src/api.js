@@ -3,6 +3,8 @@
 // then the screen says it cannot connect. An answer with an error status has data null and error
 // { code, message } from the server's detail ({code, message} or a plain sentence; code is null for a sentence).
 const TIMEOUT_MS = 5000
+// The talk (start and each turn) waits longer: the AI's first answer can be slow. The server's own limit is shorter.
+export const TALK_TIMEOUT_MS = 8000
 
 const toCamel = (key) => key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())
 const toSnake = (key) => key.replace(/[A-Z]/g, (letter) => '_' + letter.toLowerCase())
@@ -26,8 +28,10 @@ function errorOf(data) {
 }
 
 // refused(code): told when the server turns a learning record down for a reason the guardian can fix
-// (401 LOGIN_REQUIRED: a server that requires consent keeps no records from a device that is not signed in).
-export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, learner = deviceLearner, refused = () => {} } = {}) {
+// (401 LOGIN_REQUIRED: a server that requires consent keeps no records from a device that is not signed in;
+// LOGIN_EXPIRED: the saved sign-in is no longer valid on the server, e.g. a token from before a server reset).
+export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS, talkTimeout = TALK_TIMEOUT_MS,
+  learner = deviceLearner, refused = () => {} } = {}) {
   const root = (base ?? '').trim().replace(/\/+$/, '')
 
   async function call(method, path, { body, token, limit = timeout } = {}) {
@@ -80,15 +84,16 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
 
   // reply: the screen waits for the answer (talk), so waiting for the link counts toward the same timeout
   // and the request is dropped if the link is not done in time. Other calls are records nobody waits for.
-  async function learn(request, { reply = false } = {}) {
+  async function learn(request, { reply = false, wait = timeout } = {}) {
     const began = Date.now()
-    const who = await whoFor(reply ? timeout : undefined)
+    const who = await whoFor(reply ? wait : undefined)
     if (!who || who === LATE) return null
     const { path, body = {} } = typeof request === 'function' ? request(who) : request
     if (!path) return null
-    const limit = reply ? Math.max(0, timeout - (Date.now() - began)) : timeout
+    const limit = reply ? Math.max(0, wait - (Date.now() - began)) : wait
     const result = await call('POST', path, { body, token: who.token, limit })
     if (result.status === 401 && !who.token && result.error?.code === 'LOGIN_REQUIRED') refused('LOGIN_REQUIRED')
+    else if (result.status === 401 && who.token) refused('LOGIN_EXPIRED', who.token)
     return result.data
   }
   const post = (path, body) => learn({ path, body })
@@ -132,10 +137,10 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
       learn({
         path: `/lessons/story/walks/${id(walkId)}/talk`,
         body: { ...(character ? { character } : {}), ...(Number.isInteger(actionIndex) ? { actionIndex } : {}) },
-      }, { reply: true })
+      }, { reply: true, wait: talkTimeout })
     ),
     sendTalkTurn: (conversationId, { choiceIndex = null, text = null, inputMode = 'picture' }) => (
-      learn({ path: `/conversations/${id(conversationId)}/turn`, body: { choiceIndex, text, inputMode } }, { reply: true })
+      learn({ path: `/conversations/${id(conversationId)}/turn`, body: { choiceIndex, text, inputMode } }, { reply: true, wait: talkTimeout })
     ),
     endTalk: (conversationId) => post(`/conversations/${id(conversationId)}/end`),
     // Azure Speech: 서버에 설정이 있는지, 그리고 10분짜리 토큰 (키는 서버에만). 실패하면 null → 기존 방식으로
@@ -194,7 +199,7 @@ let learnerSource = deviceLearner
 let refusedListener = () => {}
 export const api = createApi(import.meta.env?.VITE_API_URL, {
   learner: () => learnerSource(),
-  refused: (code) => refusedListener(code),
+  refused: (code, token) => refusedListener(code, token),
 })
 
 // App listens once, to show the guardian (never the child) that signing in keeps the records.

@@ -152,7 +152,7 @@ def talk_turn(
         if not store.update_conversation(conv):
             raise HTTPException(409, CONFLICT)
         return TalkTurnOut(reply="그림으로 골라 볼까요?", finished=False, choices=result["choices"],
-                           fallback_to_picture=True)
+                           fallback_to_picture=True, off_topic=bool(result.get("off_topic")), resolved_by="fallback")
 
     # 마스킹된 문장만 저장
     turn = {"said": result["said"], "reply": result["reply"], "input_mode": body.input_mode,
@@ -168,10 +168,12 @@ def talk_turn(
     if not store.update_conversation(conv):
         raise HTTPException(409, CONFLICT)
     if finished:
-        return TalkTurnOut(reply=result["reply"], finished=True, expression=result.get("expression"))
+        return TalkTurnOut(reply=result["reply"], finished=True, expression=result.get("expression"),
+                           resolved_by=result["resolved_by"])
     talk = tales()[conv["topic_id"]]["talk"]
     return TalkTurnOut(reply=result["reply"], finished=False, ask=named(talk["again"], conv.get("friend")),
-                       choices=talk["extra"], expression=result.get("expression"))
+                       choices=talk["extra"], expression=result.get("expression"),
+                       resolved_by=result["resolved_by"])
 
 
 # ---------- 대화 종료 ----------

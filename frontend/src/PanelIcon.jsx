@@ -34,6 +34,15 @@ const paths = {
       <path d="M5 20v-1a7 7 0 0 1 14 0v1" />
     </>
   ),
+  // 학습 3 대화의 내 말풍선: a child's face (round face, two eyes, a smile, a bit of hair).
+  child: (
+    <>
+      <circle cx="12" cy="12.5" r="8.5" />
+      <path d="M8.8 15.2c1.7 1.6 4.7 1.6 6.4 0M9 4.6c1.5 1.6 4.2 2 6.4 1" />
+      <circle cx="9.2" cy="11.4" r=".6" fill="currentColor" />
+      <circle cx="14.8" cy="11.4" r=".6" fill="currentColor" />
+    </>
+  ),
   check: <path d="m5 12 4.4 4.4L19 7" />,
   // 개인정보·권한: a lock.
   lock: (

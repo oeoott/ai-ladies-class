@@ -79,7 +79,8 @@ def test_choices_and_words_matching_a_choice_still_get_script_replies(store, lim
     spoken = say(c, talk(c), talk_lines["choices"][0])
     assert spoken["reply"] == talk_lines["replies"][0] and not spoken["fallback_to_picture"]
     assert openai_calls(fake) == 2
-    assert story_report(store).generation_limited == 0
+    # 말로 한 보기 문장은 모델에게 먼저 물으려다 제한에 걸리고(1번), 그 보기의 대본 답으로 이어 간다
+    assert story_report(store).generation_limited == 1
 
 
 def test_each_child_has_its_own_limit(store, limit_two, fake):

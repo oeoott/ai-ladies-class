@@ -214,6 +214,15 @@ test('동화 카드와 말풍선: 불투명한 카드색 바탕에 본문 글자
       speechBg: css(speech).backgroundColor, speechColor: css(speech).color,
       speechBorder: css(speech).borderTopColor, cardBorder: css(card).borderTopColor,
       speechText: speech.textContent,
+      // The friend's turn: its bubble has the action colour's edge (who speaks now).
+      action: (() => {
+        const probe = document.createElement('i')
+        probe.style.color = 'var(--forest-action)'
+        card.append(probe)
+        const color = css(probe).color
+        probe.remove()
+        return color
+      })(),
     }
   })
   expect(look.cardImage).toBe('none') // plain, opaque card colour
@@ -223,7 +232,8 @@ test('동화 카드와 말풍선: 불투명한 카드색 바탕에 본문 글자
     if (tag !== 'H1') expect(parseFloat(lineHeight) / parseFloat(fontSize), text).toBeGreaterThanOrEqual(1.6) // body text; the title keeps its own
   }
   expect(contrast(look.speechColor, look.speechBg)).toBeGreaterThanOrEqual(4.5)
-  expect([look.speechBg, look.speechBorder]).toEqual([look.cardBg, look.cardBorder]) // same tokens as the card
+  expect(look.speechBg).toBe(look.cardBg) // the card's colour
+  expect(look.speechBorder).toBe(look.action) // its edge: the friend's turn
   expect(look.speechText).toBe(tales.joy.talk.replies[0]) // no quotation marks
   await expect(page.locator('.edu-paper')).not.toContainText(tales.joy.talk.replies[0]) // not in the card
 })

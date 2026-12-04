@@ -99,10 +99,11 @@ test('a learning record refused until a guardian signs in is reported once per c
   const device = () => ({ childId: 'device-1', token: null })
   assert.equal(await answer(401, { code: 'LOGIN_REQUIRED', message: '보호자 로그인이 필요해요.' }, device).completeWalk('w1'), null)
   assert.deepEqual(refused, ['LOGIN_REQUIRED'])
-  // Other refusals, or a signed-in request whose token expired, are not this case.
+  // Other refusals are not reported; a signed-in request whose token no longer works is LOGIN_EXPIRED.
   await answer(403, { code: 'CAMERA_CONSENT_REQUIRED', message: 'x' }, device).completeWalk('w1')
-  await answer(401, '다시 로그인해 주세요.', () => ({ childId: 'c1', token: 't' })).completeWalk('w1')
   assert.deepEqual(refused, ['LOGIN_REQUIRED'])
+  assert.equal(await answer(401, '다시 로그인해 주세요.', () => ({ childId: 'c1', token: 't' })).completeWalk('w1'), null)
+  assert.deepEqual(refused, ['LOGIN_REQUIRED', 'LOGIN_EXPIRED'])
 })
 
 test('walk lookup keeps missing, forbidden and offline distinct and uses the current learner token', async () => {

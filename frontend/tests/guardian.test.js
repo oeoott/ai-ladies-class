@@ -117,7 +117,7 @@ function linkingApi({ timeout } = {}) {
   let guardian = choseProfile(signedIn(emptyGuardian(), { token: 't1', email: 'p@example.com' }), PROFILE)
   const gate = createLinkGate(() => learnerFor(guardian, DEVICE))
   const { calls, send } = recorder(200, { id: 'w1', conversationId: 'k1', reply: '좋아.' })
-  const online = createApi('http://server', { send, learner: gate.learner, ...(timeout ? { timeout } : {}) })
+  const online = createApi('http://server', { send, learner: gate.learner, ...(timeout ? { timeout, talkTimeout: timeout } : {}) })
   return { gate, calls, online, link: (ok) => { if (ok) guardian = linkedDevice(guardian, DEVICE); gate.finish() } }
 }
 

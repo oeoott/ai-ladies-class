@@ -251,10 +251,12 @@ function App() {
   useEffect(() => {
     setLearner(() => linkGate.current.learner())
     // Nothing on the child's screen: the settings say it to the guardian (Panels.jsx).
-    onRefused((code) => {
+    onRefused((code, token) => {
       if (code === 'LOGIN_REQUIRED' && !guardianRef.current.token && !guardianRef.current.loginNeeded) {
         setGuardian((g) => ({ ...g, loginNeeded: true }))
       }
+      // The saved sign-in no longer works on the server: forget it, as the guardian screens do on 401.
+      if (code === 'LOGIN_EXPIRED' && token && guardianRef.current.token === token) setGuardian(expired)
     })
   }, [setGuardian])
   const entry = useRef('welcome')

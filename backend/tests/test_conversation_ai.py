@@ -123,7 +123,8 @@ def test_model_reply_runs_in_order_and_sends_the_json_request(monkeypatch, with_
     conv_id = talk(c)
     out = say(c, conv_id)
     assert out == {"reply": GENERATED, "finished": False, "ask": JOY["again"], "choices": JOY["extra"],
-                   "fallback_to_picture": False, "expression": "neutral"}
+                   "fallback_to_picture": False, "off_topic": False, "expression": "neutral",
+                   "resolved_by": "llm"}
     assert fake.calls == ["language", "safety", "openai", "safety"]
     assert fake.bodies[3]["text"] == GENERATED  # 모델이 만든 말만 출력 검사
     request = fake.bodies[2]
@@ -168,8 +169,24 @@ def test_response_schema_is_strict():
 
 # ---------- match · offTopic · reply ----------
 @pytest.mark.parametrize("turn_index", [0, 1])
-def test_match_uses_the_script_line_and_its_face(monkeypatch, with_keys, turn_index):
-    fake = use(monkeypatch, FakeAzure(reply=llm(reply="모델 말", match=1, expression="anger")))
+def test_match_with_its_own_reply_uses_the_model_words_and_face(monkeypatch, with_keys, turn_index):
+    # 보기와 같은 뜻이어도 아이 말에 맞춘 모델의 답을 쓰고, 그 말은 출력 검사를 한다
+    fake = use(monkeypatch, FakeAzure(reply=llm(reply="같이 있어 줘서 고마워.", match=1, expression="sad")))
+    store = MemoryStore()
+    c = client(store)
+    conv_id = talk(c, "sad")
+    if turn_index == 1:
+        c.post(f"/conversations/{conv_id}/turn", json={"choice_index": 0})
+    out = say(c, conv_id, "음 같이 있고 싶어")
+    assert (out["reply"], out["expression"], out["resolved_by"]) == ("같이 있어 줘서 고마워.", "sad", "llm")
+    assert fake.calls[-3:] == ["safety", "openai", "safety"]
+    turn = store.conversations[conv_id]["turns"][-1]
+    assert turn == {"said": "음 같이 있고 싶어", "reply": "같이 있어 줘서 고마워.", "input_mode": "voice", "resolved_by": "llm"}
+
+
+@pytest.mark.parametrize("turn_index", [0, 1])
+def test_match_without_a_reply_uses_the_script_line_and_its_face(monkeypatch, with_keys, turn_index):
+    fake = use(monkeypatch, FakeAzure(reply=llm(reply=None, match=1, expression="anger")))
     store = MemoryStore()
     c = client(store)
     conv_id = talk(c, "sad")
@@ -178,24 +195,26 @@ def test_match_uses_the_script_line_and_its_face(monkeypatch, with_keys, turn_in
         c.post(f"/conversations/{conv_id}/turn", json={"choice_index": 0})
     out = say(c, conv_id, "음 같이 있고 싶어")
     lines, faces = (sad["replies"], sad["replyExpressions"]) if turn_index == 0 else (sad["ends"], sad["endExpressions"])
-    assert (out["reply"], out["expression"]) == (lines[1], faces[1])  # 모델 말·표정이 아니라 대본
+    assert (out["reply"], out["expression"]) == (lines[1], faces[1])  # 모델 표정이 아니라 대본
     assert fake.calls[-2:] == ["safety", "openai"]  # 대본 답은 출력 검사를 하지 않음
     turn = store.conversations[conv_id]["turns"][-1]
     assert turn == {"said": "음 같이 있고 싶어", "reply": lines[1], "input_mode": "voice", "resolved_by": "llm"}
 
 
-@pytest.mark.parametrize("output", [
-    llm(reply=None, off_topic=True),  # 이야기 밖
-    llm(reply="그건 잘 모르겠어.", off_topic=True),  # 이야기 밖이면 reply가 있어도 쓰지 않음
-    llm(reply=None),  # match도 reply도 없음
+@pytest.mark.parametrize("output, off_topic", [
+    (llm(reply=None, off_topic=True), True),  # 이야기 밖
+    (llm(reply="그건 잘 모르겠어.", off_topic=True), True),  # 이야기 밖이면 reply가 있어도 쓰지 않음
+    (llm(reply=None), False),  # match도 reply도 없음: 모델이 이야기 밖이라고 한 것은 아니다
 ])
-def test_off_topic_or_empty_answer_falls_back_without_storing_words(monkeypatch, with_keys, output):
+def test_off_topic_or_empty_answer_falls_back_without_storing_words(monkeypatch, with_keys, output, off_topic):
     use(monkeypatch, FakeAzure(reply=output))
     store = MemoryStore()
     c = client(store)
     conv_id = talk(c)
     out = say(c, conv_id, "오늘 저녁은 뭐 먹어")
     assert out["fallback_to_picture"] and out["expression"] is None
+    # 화면이 한 번 다시 묻는 것은 모델이 이야기 밖이라고 판단했을 때만
+    assert out["off_topic"] is off_topic
     conv = store.conversations[conv_id]
     assert conv["turns"] == [fallback_turn()] and conv["turn"] == 0
     assert "저녁" not in json.dumps(conv, ensure_ascii=False)
@@ -276,16 +295,34 @@ def test_slow_generation_hits_turn_time_limit(monkeypatch):
 
 # ---------- 보기와 같은 말, 보기 버튼 ----------
 @pytest.mark.parametrize("text", [JOY["choices"][1], JOY["choices"][1].replace(" ", ""), JOY["choices"][1] + "!!"])
-def test_words_same_as_a_choice_use_the_script_without_the_model(monkeypatch, with_keys, text):
-    fake = use(monkeypatch, FakeAzure())
+def test_words_same_as_a_choice_still_go_to_the_model(monkeypatch, with_keys, text):
+    # 말로 답하면 보기와 글자가 같아도 모델이 아이 말에 맞춰 답한다 (보기 버튼만 대본)
+    fake = use(monkeypatch, FakeAzure(reply=llm(reply="좋아, 우체통으로 보내자!", match=1, expression="joy")))
     store = MemoryStore()
     c = client(store)
     conv_id = talk(c)
     out = say(c, conv_id, text)
-    assert (out["reply"], out["expression"]) == (JOY["replies"][1], JOY["replyExpressions"][1])
-    assert "openai" not in fake.calls
-    assert store.conversations[conv_id]["turns"][0] == {"said": JOY["choices"][1], "reply": JOY["replies"][1],
-                                                        "input_mode": "voice", "resolved_by": "exact"}
+    assert (out["reply"], out["resolved_by"]) == ("좋아, 우체통으로 보내자!", "llm")
+    assert "openai" in fake.calls
+
+
+@pytest.mark.parametrize("text", [JOY["choices"][1], JOY["choices"][1] + "!!"])
+def test_words_same_as_a_choice_use_the_script_when_the_model_fails_or_is_off(monkeypatch, with_keys, text):
+    use(monkeypatch, FakeAzure(reply="형식이 아님"))
+    store = MemoryStore()
+    c = client(store)
+    conv_id = talk(c)
+    out = say(c, conv_id, text)
+    assert (out["reply"], out["expression"], out["resolved_by"]) == (JOY["replies"][1], JOY["replyExpressions"][1], "exact")
+    assert store.conversations[conv_id]["turns"][0]["resolved_by"] == "exact"
+
+
+def test_words_same_as_a_choice_use_the_script_without_model_keys():
+    store = MemoryStore()
+    c = client(store)
+    conv_id = talk(c)
+    out = say(c, conv_id, JOY["choices"][1])
+    assert (out["reply"], out["resolved_by"]) == (JOY["replies"][1], "exact")
 
 
 def test_choice_index_is_button_when_tapped_and_exact_when_heard():

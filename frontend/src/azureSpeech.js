@@ -4,8 +4,8 @@
 // Audio goes from the browser to Azure directly; the app stores no audio and no recognised text.
 //
 // createAzureSpeech({ getToken, loadSdk })
-//   listen({ onStart }) → { result: Promise<string|null>, cancel() }   the microphone is opened only here
-//   speak(text, { onStart, onEnd }) → { stop() }                       resolves silently on failure (onError)
+//   listen({ onStart, onPartial }) → { result: Promise<string|null>, finish(), cancel() }   the microphone opens only here
+//   speak(text, { onStart, onEnd, voice }) → { stop() }                resolves silently on failure (onError)
 //   stopSpeaking()
 // Late results after cancel() or a newer listen/speak are ignored. Listening stops any playback first so the
 // friend's voice is not heard by the microphone (echo).
@@ -56,12 +56,14 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     try { current.recognizer?.close() } catch { /* already closed */ }
   }
 
-  function listen({ onStart } = {}) {
+  // Continuous: Azure keeps listening through pauses until finish() (StoryVoice stops after 2 s of quiet or
+  // 10 s), with the words so far in onPartial. result: everything heard, or null when nothing was.
+  function listen({ onStart, onPartial } = {}) {
     cancelListening()
     stopSpeaking() // no playback while the microphone is open
     let settle
     const result = new Promise((resolve) => { settle = resolve })
-    const request = { recognizer: null, settle: (v) => { if (request.done) return; request.done = true; settle(v) } }
+    const request = { recognizer: null, finish: null, settle: (v) => { if (request.done) return; request.done = true; settle(v) } }
     listening = request
     ;(async () => {
       try {
@@ -71,13 +73,34 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
         if (!speechConfig) return request.settle(null)
         const recognizer = new sdk.SpeechRecognizer(speechConfig, sdk.AudioConfig.fromDefaultMicrophoneInput())
         request.recognizer = recognizer
-        recognizer.sessionStarted = () => { if (listening === request) onStart?.() }
-        recognizer.recognizeOnceAsync((r) => {
-          const text = r?.reason === sdk.ResultReason.RecognizedSpeech ? (r.text || '').trim() : ''
+        const finals = []
+        let interim = ''
+        const heard = () => [...finals, interim].join(' ').replace(/\s+/g, ' ').trim()
+        const done = () => {
           if (listening === request) listening = null
-          request.settle(text || null)
+          request.settle(heard() || null)
           try { recognizer.close() } catch { /* closed */ }
-        }, () => {
+        }
+        recognizer.sessionStarted = () => { if (listening === request) onStart?.() }
+        recognizer.recognizing = (_, event) => {
+          if (listening !== request) return
+          interim = event?.result?.text || ''
+          onPartial?.(heard())
+        }
+        recognizer.recognized = (_, event) => {
+          if (listening !== request) return
+          const text = event?.result?.reason === sdk.ResultReason.RecognizedSpeech ? (event.result.text || '').trim() : ''
+          if (text) finals.push(text)
+          interim = ''
+          onPartial?.(heard())
+        }
+        recognizer.canceled = () => done()
+        request.finish = () => {
+          if (request.stopping) return
+          request.stopping = true
+          try { recognizer.stopContinuousRecognitionAsync(done, done) } catch { done() }
+        }
+        recognizer.startContinuousRecognitionAsync(() => {}, () => {
           if (listening === request) listening = null
           request.settle(null)
           try { recognizer.close() } catch { /* closed */ }
@@ -89,6 +112,11 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     })()
     return {
       result,
+      // Stop listening and keep what was heard.
+      finish() {
+        if (request.finish) request.finish()
+        else if (listening === request) cancelListening()
+      },
       cancel() {
         if (listening === request) cancelListening()
         else request.settle(null)

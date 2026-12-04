@@ -163,7 +163,9 @@ class TalkTurnOut(BaseModel):
     ask: str | None = None  # 다음 질문 (추가 대화)
     choices: list[str] | None = None
     fallback_to_picture: bool = False  # 인식 실패·차단 시 그림 선택으로 돌아감
+    off_topic: bool = False  # 그림으로 돌아간 까닭이 모델의 '이야기 밖' 판단일 때만 true (화면이 한 번만 다시 묻는다)
     expression: str | None = None  # 친구 표정 (joy·surprise·sad·anger·neutral·fear·disgust). 없으면 화면이 정함
+    resolved_by: str | None = None  # 친구 답을 정한 방법 (button·exact·llm·fallback). 화면 확인·기록용
 
 
 

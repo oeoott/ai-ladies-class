@@ -50,7 +50,7 @@ test('다른 마무리와 기쁨 "같이 놀자!" 답에서는 손을 흔들지 
   await page.getByRole('button', { name: '같이 놀자!' }).click()
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod')
   await expect(page.locator('.tale-cast .edu-character-paw')).toHaveCount(0)
-  await page.getByRole('button', { name: '조금 더 이야기하기' }).click()
+  // The next question follows by itself after the reply.
   await page.getByRole('button', { name: tales.joy.talk.extra[0] }).click()
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod')
 })
@@ -94,7 +94,7 @@ test('화남 마무리: 구름이는 앞의 선택과 상관없이 마무리 문
   expect(places['0-0']).not.toEqual(places['0-1'])
 })
 
-test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선택지는 18px 이상, 선택지·버튼은 56px 이상', async ({ browser }, info) => {
+test('내 말풍선은 카드 아래쪽에 본문 크기 이상으로, 선택지는 18px 이상, 선택지·버튼은 56px 이상', async ({ browser }, info) => {
   const [context, page] = await fresh(browser, info)
   await open(page, 'sad', { phase: 'question', branch: 0 })
   const screen = page.viewportSize()
@@ -106,41 +106,23 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
     expect((await choice.boundingBox()).height).toBeGreaterThanOrEqual(56)
   }
   await expect(page.getByRole('button', { name: '말로 답하기' })).toHaveCSS('min-height', '56px')
+  // Before answering: my bubble waits empty, dashed.
+  await expect(page.locator('.edu-talk-mine.is-empty')).toHaveCount(1)
   await choices.first().click()
 
-  const said = page.locator('.edu-said')
-  await expect(said).toHaveText(`내가 한 말“${tales.sad.talk.choices[0]}”`)
-  // The words in body size (the tale's --forest-body-size), the label smaller above them.
-  const body = await page.evaluate(() => {
-    const probe = document.createElement('p')
-    probe.style.fontSize = 'var(--forest-body-size)'
-    document.querySelector('.edu-paper').append(probe)
-    const size = parseFloat(getComputedStyle(probe).fontSize)
-    probe.remove()
-    return size
-  })
-  const words = parseFloat(await said.locator('span').last().evaluate((el) => getComputedStyle(el).fontSize))
-  expect(words).toBeCloseTo(body, 0)
-  // On the left of the card, as wide as its words, first in the card's task (the reply is in the bubble).
-  const [saidBox, paper, title] = await Promise.all([said.boundingBox(), page.locator('.edu-paper').boundingBox(),
-    page.locator('.edu-paper h1').boundingBox()])
-  expect(Math.abs(saidBox.x - title.x)).toBeLessThan(2)
-  expect(saidBox.width).toBeLessThan(paper.width * 0.8)
-
-  // The two buttons in one row at the bottom, the same height: 동화 놀이 마치기 (main), then 조금 더 이야기하기.
-  const more = page.getByRole('button', { name: '조금 더 이야기하기' })
-  const finish = page.getByRole('button', { name: '동화 놀이 마치기' })
-  await expect(more).toHaveClass(/edu-secondary/)
-  await expect(more).not.toHaveCSS('text-decoration-line', 'underline')
-  const [mainBox, moreBox] = [await finish.boundingBox(), await more.boundingBox()]
-  for (const box of [mainBox, moreBox]) expect(box.height).toBeGreaterThanOrEqual(56)
-  expect(Math.abs(mainBox.y - moreBox.y)).toBeLessThan(1)
-  expect(Math.abs(mainBox.height - moreBox.height)).toBeLessThan(1)
-  expect(moreBox.x).toBeGreaterThan(mainBox.x + mainBox.width)
-  expect(saidBox.y + saidBox.height).toBeLessThan(mainBox.y)
-  // Nothing left over under the buttons: the card ends with them.
-  expect(paper.y + paper.height - (mainBox.y + mainBox.height)).toBeLessThan(48)
-  // The card stays on the screen.
+  // My words in my bubble (with the child's face), at least 18px; the friend's reply in the friend's bubble.
+  const said = page.locator('.edu-talk-mine')
+  await expect(said.locator('.edu-talk-words')).toHaveText(tales.sad.talk.choices[0])
+  expect(parseFloat(await said.locator('.edu-talk-words').evaluate((el) => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18)
+  const [saidBox, paper] = await Promise.all([said.boundingBox(), page.locator('.edu-paper').boundingBox()])
+  // The buttons below it in one row, at least 56px: 말로 답하기 (main) and 그만할래요.
+  const stop = page.getByRole('button', { name: '그만할래요' })
+  await expect(stop).toHaveClass(/edu-secondary/)
+  const stopBox = await stop.boundingBox()
+  expect(stopBox.height).toBeGreaterThanOrEqual(56)
+  expect(saidBox.y + saidBox.height).toBeLessThanOrEqual(stopBox.y)
+  // Nothing left over under the buttons: the card ends with them, on the screen.
+  expect(paper.y + paper.height - (stopBox.y + stopBox.height)).toBeLessThan(48)
   expect(paper.y + paper.height).toBeLessThanOrEqual(screen.height)
 
   await context.close()
@@ -156,33 +138,30 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
   await next.close()
 })
 
-test('마무리는 동화 놀이 마치기(왼쪽) 옆에 다른 상황에서도 해 보기, 좁은 카드(휴대폰 가로)에서는 두 버튼이 전체 폭으로 위아래, 카드 안에서 모두 보인다', async ({ browser }, info) => {
+test('마무리는 동화 놀이 마치기 하나(다른 상황에서도 해 보기는 꺼 둠), 좁은 카드(휴대폰 가로)에서는 대화 버튼 둘이 한 줄로 카드 안에서 모두 보인다', async ({ browser }, info) => {
   const [context, page] = await fresh(browser, info)
   await open(page, 'joy', { phase: 'ending', branch: 0, choice: 0, extraChoice: 0 })
   const finish = page.getByRole('button', { name: '동화 놀이 마치기' })
-  const transfer = page.getByRole('button', { name: '다른 상황에서도 해 보기' })
-  const [finishBox, transferBox, title, endCard] = [await finish.boundingBox(), await transfer.boundingBox(),
+  await expect(page.getByRole('button', { name: '다른 상황에서도 해 보기' })).toHaveCount(0)
+  const [finishBox, title, endCard] = [await finish.boundingBox(),
     await page.locator('.edu-paper h1').boundingBox(), await page.locator('.edu-paper').boundingBox()]
   expect(Math.abs(finishBox.x - title.x)).toBeLessThan(2)
-  // The same one-row rule as the reply: same line, same height, the main button first.
-  await expect(transfer).toHaveClass(/edu-secondary/)
-  expect(Math.abs(finishBox.y - transferBox.y)).toBeLessThan(1)
-  expect(Math.abs(finishBox.height - transferBox.height)).toBeLessThan(1)
-  expect(transferBox.x).toBeGreaterThan(finishBox.x + finishBox.width)
+  expect(finishBox.height).toBeGreaterThanOrEqual(56)
   expect(endCard.y + endCard.height - (finishBox.y + finishBox.height)).toBeLessThan(48)
   await context.close()
 
+  // A phone held sideways: the talk's two buttons side by side in one row, inside the card on the screen.
   const phone = await browser.newContext({ ...info.project.use, viewport: { width: 932, height: 430 } })
   const small = await phone.newPage()
-  await open(small, 'sad', { phase: 'reply', branch: 0, choice: 0 })
+  await open(small, 'sad', { phase: 'question', branch: 0 })
   const paper = small.locator('.edu-paper')
-  const [mainBox, moreBox, paperBox] = [await small.getByRole('button', { name: '동화 놀이 마치기' }).boundingBox(),
-    await small.getByRole('button', { name: '조금 더 이야기하기' }).boundingBox(), await paper.boundingBox()]
-  expect(moreBox.y).toBeGreaterThan(mainBox.y + mainBox.height) // one above the other
-  expect(Math.abs(mainBox.width - moreBox.width)).toBeLessThan(1) // both the full width
+  const [mainBox, stopBox, paperBox] = [await small.getByRole('button', { name: '말로 답하기' }).boundingBox(),
+    await small.getByRole('button', { name: '그만할래요' }).boundingBox(), await paper.boundingBox()]
+  expect(Math.abs(mainBox.y - stopBox.y)).toBeLessThan(1) // one row
+  expect(stopBox.x).toBeGreaterThan(mainBox.x + mainBox.width)
   expect(paperBox.y + paperBox.height).toBeLessThanOrEqual(430) // the card stays on the screen
   // Every button can be reached inside the card (it scrolls inside itself when too tall).
-  for (const name of ['동화 놀이 마치기', '조금 더 이야기하기']) {
+  for (const name of ['말로 답하기', '그만할래요']) {
     const button = small.getByRole('button', { name })
     await button.scrollIntoViewIfNeeded()
     await expect(button).toBeInViewport()

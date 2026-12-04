@@ -22,7 +22,7 @@ def test_parse_rejects_match_that_is_not_integer_0_or_1(match):
 
 def test_float_match_is_asked_again_instead_of_crashing(monkeypatch, with_keys):
     bad = json.dumps({"match": 0.0, "offTopic": False, "reply": None, "expression": "joy"})
-    fake = use(monkeypatch, FakeAzure(replies=[bad, llm(match=0)]))
+    fake = use(monkeypatch, FakeAzure(replies=[bad, llm(reply=None, match=0)]))
     c = client()
     wid = start(c)["id"]
     conv_id = c.post(f"/lessons/story/walks/{wid}/talk").json()["conversation_id"]

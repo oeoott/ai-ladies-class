@@ -12,6 +12,7 @@ const tale = tales[topicId]
 const talk = tale.talk
 const TURN = BACKEND + '/conversations/*/turn'
 const THINKING = '생각하고 있어요.'
+const HMM = '음…' // the friend thinking aloud in its bubble while the answer is on its way
 // Lines the child "says" and the server "answers" in these tests. They are test data, not the tale script.
 const HEARD = '하늘에 무지개가 떴어'
 const SERVER_LINE = '서버에서 온 답이야.'
@@ -49,7 +50,8 @@ test('보기를 누르면 서버로 턴을 보내고, 답을 친구 말풍선에
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
 
-  await page.getByRole('button', { name: '조금 더 이야기하기' }).click()
+  // The next question follows by itself after the friend's reply.
+  await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
   await replyButton(page, talk.extra[0]).click()
   await expect(storyLine(page)).toHaveText(talk.ends[0])
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.endExpressions[0])
@@ -60,28 +62,29 @@ test('보기를 누르면 서버로 턴을 보내고, 답을 친구 말풍선에
   ])
 })
 
-test('서버 답이 6초 늦으면 생각하고 있어요를 보이다가 5초 뒤 대본으로 이어 간다', async ({ page, request }) => {
+test('서버 답이 9초 늦으면 생각하고 있어요와 친구의 음…을 보이다가 8초 뒤 대본으로 이어 간다', async ({ page, request }) => {
   const turns = await openTalk(page, request)
   await page.route(TURN, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 6000))
-    // Too late: the app stopped waiting at 5 seconds, so this answer must not appear.
+    await new Promise((resolve) => setTimeout(resolve, 9000))
+    // Too late: the app stopped waiting at 8 seconds, so this answer must not appear.
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: SERVER_LINE, finished: false }) })
       .catch(() => {})
   })
   const started = Date.now()
   await replyButton(page, talk.choices[0]).click()
   await expect(voiceNote(page)).toHaveText(THINKING)
+  await expect(friendLine(page)).toHaveText(HMM)
+  await expect(friendFace(page)).toHaveAttribute('data-gesture', 'listen')
   for (const choice of await replyButtons(page).all()) await expect(choice).toBeDisabled()
   await expect(page.getByRole('button', { name: '말로 답하기' })).toBeDisabled()
 
-  await expect(friendLine(page)).toHaveText(talk.replies[0], { timeout: 8000 })
-  expect(Date.now() - started).toBeGreaterThan(4500)
-  await page.waitForTimeout(1500) // past the late answer at 6 seconds
-  await expect(friendLine(page)).toHaveText(talk.replies[0])
+  await expect(friendLine(page)).toHaveText(talk.replies[0], { timeout: 11000 })
+  expect(Date.now() - started).toBeGreaterThan(7500)
+  await page.waitForTimeout(1500) // past the late answer at 9 seconds
   await expect(page.getByText(THINKING)).toHaveCount(0)
 
   // The rest of the talk stays on the script: no second turn is sent.
-  await page.getByRole('button', { name: '조금 더 이야기하기' }).click()
+  await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
   await replyButton(page, talk.extra[1]).click()
   await expect(storyLine(page)).toHaveText(talk.ends[1])
   expect(turns).toHaveLength(1)
@@ -95,30 +98,38 @@ test('보기를 눌렀는데 fallbackToPicture가 오면 대본의 답으로 이
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
 })
 
-test('말로 답했는데 fallbackToPicture가 오면 보기 버튼으로 돌아가고, 누르면 서버 답을 받는다', async ({ page, request }) => {
+test('말로 답했는데 서버가 fallbackToPicture를 주면 보기로 보내지 않고 친구의 기본 답으로 이어 간다', async ({ page, request }) => {
   const turns = await openTalk(page, request)
   await page.route(TURN, (route) => route.fulfill(fallback()))
   await planVoice(page, { transcript: HEARD })
   await page.getByRole('button', { name: '말로 답하기' }).click()
-  await expect(voiceNote(page)).toHaveText('잘 들었어요. 이번에는 하고 싶은 말을 눌러 보아요.')
-  await expect(page.getByRole('heading', { name: talkTitle() })).toBeVisible()
-  await expect(page.locator('.edu-prompt')).toHaveText(named(talk.ask))
-  await expect(replyButtons(page)).toHaveCount(talk.choices.length)
-  for (const choice of await replyButtons(page).all()) await expect(choice).toBeEnabled()
+  // The words match no choice: the tale's default line for spoken answers, in the friend's bubble.
+  await expect(friendLine(page)).toHaveText(talk.heard)
+  await expect(saidNote(page)).toHaveText(saidText(HEARD))
+  await expect(replyButtons(page)).toHaveCount(0)
   expect(turns[0]).toEqual({ choice_index: null, text: HEARD, input_mode: 'voice' })
+  // The talk goes on: the next question.
+  await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
+})
 
-  await page.unroute(TURN)
-  await replyButton(page, talk.choices[0]).click()
-  await expect(friendLine(page)).toHaveText(talk.replies[0])
-  expect(turns).toHaveLength(2)
+test('말로 답하면 보기와 같은 말이어도 들은 문장을 서버로 보내고, 서버 답(AI)을 말풍선에 보인다', async ({ page, request }) => {
+  const turns = await openTalk(page, request)
+  await page.route(TURN, (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ reply: SERVER_LINE, finished: false, ask: talk.again, choices: talk.extra, resolved_by: 'llm' }),
+  }))
+  await planVoice(page, { transcript: talk.choices[1] })
+  await page.getByRole('button', { name: '말로 답하기' }).click()
+  await expect(friendLine(page)).toHaveText(SERVER_LINE)
+  expect(turns).toEqual([{ choice_index: null, text: talk.choices[1], input_mode: 'voice' }])
 })
 
 test('듣는 동안 안내와 듣기 몸짓을 보이고, 인식이 실패하면 보기를 누르라고 안내한다', async ({ page, request }) => {
   const turns = await openTalk(page, request)
   await planVoice(page, { error: 'no-speech', delay: 1200 })
   await page.getByRole('button', { name: '말로 답하기' }).click()
-  await expect(voiceNote(page)).toHaveText('듣고 있어요. 친구에게 하고 싶은 말을 해 보아요.')
-  await expect(page.getByRole('button', { name: '듣기 멈추기' })).toBeVisible()
+  await expect(page.locator('.edu-talk-listening')).toHaveText('듣고 있어요')
+  await expect(page.getByRole('button', { name: '다 말했어요' })).toBeVisible()
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'listen')
 
   await expect(voiceNote(page)).toHaveText('화면에서 하고 싶은 말을 눌러 보아요.')

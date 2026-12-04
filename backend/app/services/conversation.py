@@ -4,11 +4,11 @@
 - 보기 버튼(choice_index, input_mode picture)                      → 대본 답 (button)
 - 기기에서 알아들은 말이 보기와 같음(choice_index, input_mode voice) → 대본 답 (exact)
 - 말·글(text): 명확한 욕설·단독 불명확 발화는 그림 선택, 위협은 안전 서비스와 모델이 문맥으로 판단, 그 밖은 mask_pii → safety.check(입력 기준)
-    → 보기와 글자가 같으면 대본 답 (exact)
+    → 보기와 글자가 같으면: 모델이 없을 때만 바로 대본 답 (exact). 모델이 있으면 모델에게 묻고, 실패하면 대본 답
     → PII 정책 확인(_may_send): AI_SAFETY_REQUIRED인데 Azure PII로 가리지 못했으면 그림 선택
-    → 하루 호출 예약(store.reserve_generation) → Azure OpenAI(JSON) → prompts.parse (형식이 틀리면 4초 안에서 한 번 다시)
+    → 하루 호출 예약(store.reserve_generation) → Azure OpenAI(JSON) → prompts.parse (형식이 틀리면 TURN_TIMEOUT 안에서 한 번 다시)
       모델 문맥: 고른 행동과 결과(conv["actions"]), 이전 턴의 마스킹된 말과 답(conv["turns"])
-      → prompts.resolve: match면 그 보기의 대본 답·표정, 아니면 모델 말 → safety.check(출력 기준) (llm)
+      → prompts.resolve: 모델이 아이 말에 맞춰 쓴 답(보기와 같은 뜻이어도), 없으면 그 보기의 대본 답 → 모델 말은 safety.check(출력 기준) (llm)
 - 중간에 막히거나 실패하면 그림 선택으로 돌아간다 (fallback). 한 턴의 외부 호출 전체는 TURN_TIMEOUT초.
 - 저장·로그에는 마스킹된 문장만 남긴다. 그림으로 돌아간 턴은 문장 없이 resolved_by만 남긴다.
 - Content Safety에 막히면 conv["safety"]에 차단 여부와 범주만 남긴다.
@@ -23,7 +23,7 @@ from . import azure, prompts, safety
 log = logging.getLogger("maeum.conversation")
 
 MAX_TURNS = 2  # 기본 대화 1회 + 추가 대화 1회 (프론트 흐름과 동일)
-TURN_TIMEOUT = 4.0  # 한 턴의 외부 호출 전체 제한 (프론트 제한 5초보다 짧게)
+TURN_TIMEOUT = 7.0  # 한 턴의 외부 호출 전체 제한 (프론트 대화 제한 8초보다 짧게, 첫 호출 지연 감안)
 FORMAT_TRIES = 2  # 형식이 틀리면 한 번 다시 (마감 안에서만)
 # Azure OpenAI v1 API: {리소스 루트}/openai/v1/chat/completions, 본문의 model = 배포 이름. 날짜형 api-version은 붙이지 않는다.
 CHAT_PATH = "/openai/v1/chat/completions"
@@ -166,7 +166,8 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
               day: str = "", generated_today: int = 0, reserve=None) -> dict:
     """day: 오늘(한국 날짜), generated_today: 그 아이가 오늘 이미 모델을 부른 수 (generated_on, reserve가 없을 때만).
     reserve: 모델을 한 번 부를 때마다 하루 제한을 확인하고 세는 함수 (store.reserve_generation을 묶은 것).
-    돌려주는 값: {"reply", "expression", "said", "resolved_by"} 또는 {"fallback": True, "choices", "resolved_by": "fallback"}."""
+    돌려주는 값: {"reply", "expression", "said", "resolved_by"} 또는 {"fallback": True, "choices", "resolved_by": "fallback"}
+    (+ "off_topic": 모델이 이야기 밖이라고 판단했을 때 True)."""
     turn = conv["turn"]
     talk = tales()[conv["topic_id"]]["talk"]
     choices, lines, expressions = _script(talk, turn)
@@ -195,19 +196,24 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
     masked, pii_by_azure = safety.mask_pii_checked(text, deadline)  # 이후로는 마스킹된 문장만 쓴다
     if not _safe(conv, masked, prompts.INPUT_MAX_SEVERITY, deadline):
         return fallback()
+    # 보기와 글자가 같은 말: 모델이 없을 때만 바로 대본 답. 모델이 있으면 아이 말에 맞춘 답을 모델에게 받는다.
     index = _match_text(masked, choices)
-    if index is not None:
+    if index is not None and not config.settings.openai_enabled:
         return script(index, "exact")
     if not _may_send(pii_by_azure):
-        return fallback()
+        return script(index, "exact") if index is not None else fallback()
 
     output = _ask_model(conv, turn, masked, deadline, day, generated_today, reserve)
     resolved = prompts.resolve(tales()[conv["topic_id"]], turn, output)
+    if resolved is not None and resolved["generated"] and not _safe(conv, resolved["reply"], prompts.OUTPUT_MAX_SEVERITY, deadline):
+        resolved = None
     if resolved is None:
         if output is not None:
             log.info("모델 응답으로 답을 정하지 못함 (이야기 밖이거나 검사 불통과)")
-        return fallback()
-    if resolved["match"] is None and not _safe(conv, resolved["reply"], prompts.OUTPUT_MAX_SEVERITY, deadline):
-        return fallback()
+        off_topic = bool(output and output.get("offTopic"))
+        if index is not None and not off_topic:  # 모델이 실패해도 보기와 글자가 같은 말은 그 대본 답
+            return script(index, "exact")
+        # 모델이 분명히 '이야기 밖'이라고 한 때만 표시한다. 화면은 이때만 한 번 다시 묻고, 나머지는 대본으로 받아 준다.
+        return {**fallback(), "off_topic": off_topic}
     return {"reply": resolved["reply"], "expression": resolved["expression"], "said": masked, "resolved_by": "llm",
-            "prompt_version": prompts.PROMPT_VERSION, "generated": resolved["match"] is None}
+            "prompt_version": prompts.PROMPT_VERSION, "generated": resolved["generated"]}

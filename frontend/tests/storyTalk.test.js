@@ -3,7 +3,8 @@ import test from 'node:test'
 import { createApi } from '../src/api.js'
 import { emptySession, readSession } from '../src/session.js'
 import { forestTales } from '../src/forestTales.js'
-import { connectServerTalk, FACES, friendFace, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
+import { tales } from '../src/content.js'
+import { closestChoice, connectServerTalk, FACES, friendFace, HEARD_DEFAULT, heardLocally, localReply, namedTalk, nextEmote, quotedWords, saidLine, startServerTalk, takeTurn, talkReply, usableTalk, waves } from '../src/storyTalk.js'
 
 const date = '2026-11-22'
 const talk = forestTales.joy.talk
@@ -60,7 +61,7 @@ test('fallbackToPicture keeps the choices and the conversation', async () => {
   const turns = new Map([['c1', 0]])
   const { api, sent } = fakeServer(async () => ({ reply: '그림으로 골라 볼까요?', finished: false, fallback_to_picture: true }))
   const answer = await takeTurn(api, { talkId: 'c1', phase: 'question', text: '배고파', inputMode: 'voice' }, { turns })
-  assert.deepEqual(answer, { patch: null, answered: false })
+  assert.deepEqual(answer, { patch: null, answered: false, offTopic: false })
   assert.deepEqual(sent[0].body, { choice_index: null, text: '배고파', input_mode: 'voice' })
   assert.equal(usableTalk({ phase: 'question', talkId: 'c1' }, 'question', true, turns), 'c1')
 })
@@ -251,4 +252,25 @@ test('reconnection never invents a previous free answer and stops if first-turn 
   assert.equal(starts, 0)
   assert.equal(await connectServerTalk(api, 'w', { phase: 'extra', choice: 0 }), null)
   assert.equal(starts, 1)
+})
+
+test('the AI’s own off-story judgement is passed on (the screen asks again once)', async () => {
+  const { api } = fakeServer(async () => ({ reply: '그림으로 골라 볼까요?', finished: false, fallback_to_picture: true, off_topic: true }))
+  const answer = await takeTurn(api, { talkId: 'c1', phase: 'question', text: '바나나 먹고 싶어', inputMode: 'voice' }, { turns: new Map([['c1', 0]]) })
+  assert.equal(answer.offTopic, true)
+  assert.equal(answer.answered, false)
+})
+
+test('without the AI a spoken answer gets the closest choice’s line, or the tale’s default line, and goes on', () => {
+  for (const [id, tale] of Object.entries(tales)) {
+    const t = tale.talk
+    assert.ok(t.heard && t.heard.length <= 30, id + ' has its default line')
+    assert.deepEqual(heardLocally(t, t.choices[1] + ' 정말', false), localReply(1, false))
+    assert.deepEqual(heardLocally(t, t.extra[0], true), localReply(0, true))
+    assert.deepEqual(heardLocally(t, '바나나 먹고 싶어', false), { phase: 'reply', choice: null, serverReply: t.heard, replyFace: null })
+    assert.deepEqual(heardLocally(t, '바나나 먹고 싶어', true), { phase: 'ending', extraChoice: null, serverEnd: t.heard, endFace: null })
+  }
+  assert.equal(closestChoice('같이 놀고 싶어', ['같이 놀자!', '초대장 보내서 기뻐.']), 0)
+  assert.equal(closestChoice('놀자', ['놀자 가', '놀자 나']), null) // a tie: no guess
+  assert.equal(heardLocally({ choices: ['가'], extra: ['나'] }, '바나나', false).serverReply, HEARD_DEFAULT)
 })

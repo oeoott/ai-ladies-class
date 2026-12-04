@@ -2,7 +2,7 @@
 // the guardian is seeded as signed in and the consent, media consent, settings and report routes answer the
 // way the server does with it on (backend/app/routers/auth.py, children.py). Screen flow only.
 import { expect, test } from '@playwright/test'
-import { ONLINE } from './ports.js'
+import { BACKEND, ONLINE } from './ports.js'
 import { DEVICE_KEY, GUARDIAN_KEY, PIN, STORAGE_KEY, newDeviceId, prepare, seedSession, tales, today } from './helpers.js'
 
 const CHILD = 'child-e2e'
@@ -19,6 +19,13 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
 
 // A signed-in guardian whose device is linked to CHILD, on a server that requires consent (agreed).
 async function signedIn(page, { required = true, device = newDeviceId() } = {}) {
+  // The e2e server does not know the seeded token: what the routes below do not answer would come back 401 and the
+  // app would forget the sign-in (LOGIN_EXPIRED). Here those answers stand for a server that is not reachable.
+  await page.route(`${BACKEND}/**`, async (route) => {
+    const response = await route.fetch()
+    if (response.status() === 401) return route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
+    return route.fulfill({ response })
+  })
   await page.addInitScript(({ key, value, deviceKey, device }) => {
     if (localStorage.getItem(key)) return
     localStorage.setItem(key, value)

@@ -445,6 +445,158 @@
 }
 
 
+/* Lesson 3 talk on one screen (StoryTalk): one turn at a time. Dots for how many talks there are and which one
+   this is, with whose turn it is ('내 차례' / '라온 차례'); my words in the big bubble at the bottom of the card
+   (a child's face on its left, dashed and empty until I answer), the choices right above it, then
+   '말로 답하기' and '그만할래요' in the same place every turn. Whose turn: a stronger edge on that bubble and the
+   other one a little paler. No blinking, no movement; a short fade only when motion is welcome. */
+.edu-board:has(.tale-figure) .edu-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.edu-board:has(.tale-figure) .edu-talk-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.edu-board:has(.tale-figure) .edu-talk-dots {
+  display: flex;
+  gap: 8px;
+}
+.edu-board:has(.tale-figure) .edu-talk-dots > span {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--edu-green);
+  border-radius: var(--forest-pill-radius);
+}
+.edu-board:has(.tale-figure) .edu-talk-dots > span.is-done {
+  background: var(--edu-green);
+}
+.edu-board:has(.tale-figure) .edu-talk-turn {
+  padding: 4px 16px;
+  border: 2px solid var(--edu-green);
+  border-radius: var(--forest-pill-radius);
+  background: #edf5ec;
+  color: var(--edu-green);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* 18px or more for everything the child reads or taps in the talk. */
+.edu-board:has(.tale-figure) .edu-talk .edu-prompt {
+  margin: 0;
+  font-size: max(1.125rem, var(--forest-prompt-size));
+}
+.edu-board:has(.tale-figure) .edu-talk button {
+  font-size: 1.125rem;
+}
+.edu-board:has(.tale-figure) .edu-talk-help {
+  align-self: flex-start;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 72px;
+  margin: 0;
+  padding: 12px 22px 12px 16px;
+  border: 2px solid var(--edu-line);
+  border-radius: var(--forest-card-radius);
+  border-bottom-left-radius: 6px;
+  background: #edf5ec;
+  color: var(--forest-ink);
+  font-size: var(--forest-prompt-size);
+  font-weight: 700;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-turn {
+  border: 3px solid var(--edu-green);
+  opacity: 1;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-turn.is-empty {
+  border-style: dashed;
+}
+.edu-board:has(.tale-figure) .edu-talk[data-turn='end'] .edu-talk-mine {
+  opacity: 1;
+}
+.edu-board:has(.tale-figure) .edu-talk-words {
+  display: grid;
+  gap: 2px;
+}
+.edu-board:has(.tale-figure) .edu-talk-listening {
+  color: var(--edu-green);
+  font-size: 1.125rem;
+}
+.edu-board:has(.tale-figure) .edu-talk-face {
+  display: grid;
+  flex: none;
+  color: var(--edu-green);
+}
+.edu-board:has(.tale-figure) .edu-talk-note {
+  margin: 0;
+  font-size: 1.125rem;
+}
+.tale-speech.is-turn {
+  border-color: var(--forest-action);
+  box-shadow: 0 0 0 1px var(--forest-action);
+}
+.tale-speech.is-turn::before {
+  border-top-color: var(--forest-action);
+}
+.tale-speech.is-rest {
+  opacity: 0.72;
+}
+/* A phone held sideways: the talk keeps its bottom buttons on the screen (tighter gaps, a lower bubble, the two
+   choices side by side). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-board:has(.tale-figure) .edu-talk {
+    gap: 6px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-mine {
+    min-height: 48px;
+    padding-block: 6px;
+    font-size: 1.125rem;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-choices {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-choices > button {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding-inline: 12px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-actions {
+    flex-direction: row;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-actions > button {
+    flex: 1 1 auto;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-turn {
+    padding-block: 0;
+  }
+  .edu-board:has(.tale-figure) .edu-talk .edu-prompt {
+    font-size: 1.125rem;
+    line-height: 1.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-board:has(.tale-figure) .edu-talk-mine,
+  .tale-speech {
+    transition: opacity 200ms ease, border-color 200ms ease;
+  }
+}
+
 /* A phone held sideways (a low landscape screen): the card keeps every button in view. Smaller padding, title and
    gaps (the choices and buttons keep their 56px for small hands); when it is still too tall, the card scrolls
    inside itself instead of running off the screen. */

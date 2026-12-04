@@ -45,6 +45,46 @@ export async function connectServerTalk(api, walkId, { phase, choice, inputMode 
   return id
 }
 
+// Without an AI answer: the choice most like what the child said (shared two-letter pieces, ignoring spaces and
+// punctuation), or null when neither is close enough or both are equally close.
+const plain = (text) => String(text ?? '').normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase()
+const pairs = (text) => Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2))
+export function similarity(a, b) {
+  const [x, y] = [plain(a), plain(b)]
+  if (!x || !y) return 0
+  if (x === y) return 1
+  const left = pairs(x)
+  const right = pairs(y)
+  if (!left.length || !right.length) return 0
+  const pool = [...right]
+  let shared = 0
+  for (const pair of left) {
+    const at = pool.indexOf(pair)
+    if (at >= 0) { shared += 1; pool.splice(at, 1) }
+  }
+  return (2 * shared) / (left.length + right.length)
+}
+export const CLOSE_ENOUGH = 0.4
+export function closestChoice(text, choices = []) {
+  const scores = choices.map((choice) => similarity(text, choice))
+  const best = Math.max(0, ...scores)
+  if (best < CLOSE_ENOUGH || scores.filter((score) => score === best).length > 1) return null
+  return scores.indexOf(best)
+}
+export const HEARD_DEFAULT = '말해 줘서 고마워.'
+
+// A spoken answer the friend answers without the AI (no server, no key, a failed call, or the second answer
+// after asking again): the closest choice's script line, otherwise the tale's own default line (talk.heard).
+// The talk always goes on; the child who spoke is never sent to the choices.
+export function heardLocally(talk, text, isExtra) {
+  const index = closestChoice(text, isExtra ? talk?.extra : talk?.choices)
+  if (index != null) return localReply(index, isExtra)
+  const line = talk?.heard || HEARD_DEFAULT
+  return isExtra
+    ? { phase: 'ending', extraChoice: null, serverEnd: line, endFace: null }
+    : { phase: 'reply', choice: null, serverReply: line, replyFace: null }
+}
+
 export function localReply(choice, isExtra) {
   return isExtra
     ? { phase: 'ending', extraChoice: choice, serverEnd: null, endFace: null }
@@ -117,7 +157,8 @@ export async function takeTurn(api, { talkId, phase, choice = null, text = null,
   }
   // Without an answer the server may still have taken the turn, so the rest of the talk stays local.
   const talk = { talkId: result ? talkId : null }
-  if (text) return { patch: result ? null : talk, answered: false }
+  // offTopic: the AI itself judged the words off the story (the screen asks again, once).
+  if (text) return { patch: result ? null : talk, answered: false, offTopic: Boolean(result?.offTopic) }
   return { patch: { ...localReply(choice, isExtra), ...talk }, answered: true }
 }
 
