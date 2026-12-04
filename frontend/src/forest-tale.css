@@ -131,7 +131,7 @@
   filter: drop-shadow(0 0 7px #ffdc75);
 }
 [data-page='3']:not([data-outcome='1']) .block-middle {
-  transform: rotate(10deg);
+  transform: rotate(-2deg);
 }
 [data-page='3']:not([data-outcome='1']) .block-cap {
   transform: rotate(-6deg);
@@ -219,24 +219,26 @@
 
 /* ---- Where everything stands, per tale, in the tale picture's own pixels (1536x1024, mirrored as shown) ----
    --u: left edge, --v: bottom (feet) from the picture's top, --h: height; the friend --cast-u/v/h. Generated from
-   the iPad layout (landscape 1180x820, portrait 820x1180), so the iPad looks as before. */
+   the iPad layout (landscape 1180x820, portrait 820x1180), so the iPad looks as before. 슬픔: the friend's feet (the
+   anchor) in the middle of the sand, halfway between the waterline and the bottom (not at its bottom edge), every
+   prop moved up with it; feet stay at least 8% of the screen above its bottom (taleLayout.FOOT_ROOM). */
 .tale-diorama[data-world='joy'] { --cast-h: 352.8; --cast-u: 568.2; --cast-v: 906.3; }
 .tale-diorama[data-world='joy'] .tale-postbox { --u: 396.4; --v: 888.7; --h: 166.5; }
 .tale-diorama[data-world='joy'][data-page='1'] .tale-plane { --u: 365.3; --v: 691; --h: 116.6; }
 .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 375.7; --v: 659.8; --h: 108.2; }
 .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 380.9; --v: 628.6; --h: 108.2; }
 .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 370.4; --v: 472.5; --h: 31.2; }
-.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 391.3; --v: 1009.4; --h: 108.2; }
-.tale-diorama[data-world='sad'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 1007.7; }
-.tale-diorama[data-world='sad'] .tale-mat { --u: 76.2; --v: 1001.5; --h: 119.9; }
-.tale-diorama[data-world='sad'] .block-base { --u: 618.1; --v: 1014; --h: 72.4; }
-.tale-diorama[data-world='sad'] .block-middle { --u: 633.2; --v: 946.6; --h: 77.4; }
-.tale-diorama[data-world='sad'] .block-cap { --u: 643.2; --v: 874.2; --h: 69.9; }
-.tale-diorama[data-world='sad'] .tale-beacon { --u: 649.4; --v: 809.2; --h: 122.4; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 605.6; --v: 1014; --h: 72.4; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 618.1; --v: 939.1; --h: 69.9; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 780.5; --v: 1014; --h: 77.4; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 955.3; --v: 1006.5; --h: 122.4; }
+.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 391.3; --v: 950; --h: 108.2; }
+.tale-diorama[data-world='sad'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 927.7; }
+.tale-diorama[data-world='sad'] .tale-mat { --u: 76.2; --v: 921.5; --h: 119.9; }
+.tale-diorama[data-world='sad'] .block-base { --u: 618.1; --v: 934.0; --h: 72.4; }
+.tale-diorama[data-world='sad'] .block-middle { --u: 633.2; --v: 866.6; --h: 77.4; }
+.tale-diorama[data-world='sad'] .block-cap { --u: 643.2; --v: 794.2; --h: 69.9; }
+.tale-diorama[data-world='sad'] .tale-beacon { --u: 649.4; --v: 729.2; --h: 122.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 752; --v: 934.0; --h: 72.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 924; --v: 934.0; --h: 69.9; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1045; --v: 934.0; --h: 77.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 625; --v: 932; --h: 122.4; }
 .tale-diorama[data-world='surprise'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 920.3; }
 .tale-diorama[data-world='surprise'] .tale-flower { --u: 106.1; --v: 749.3; --h: 199.8; }
 .tale-diorama[data-world='surprise'] .tale-rocks { --u: 112.4; --v: 861.7; --h: 87.4; }
@@ -246,13 +248,13 @@
 .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 633.2; --v: 606.9; --h: 109.9; }
 .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 633.2; --v: 660.6; --h: 109.9; }
 .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 87.4; --v: 675.6; --h: 112.4; }
-.tale-diorama[data-world='anger'] { --cast-h: 325.6; --cast-u: 594.6; --cast-v: 867.4; }
+.tale-diorama[data-world='anger'] { --cast-h: 325.6; --cast-u: 594.6; --cast-v: 812; }
 .tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
 .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 440.9; --v: 812.7; --h: 107.6; }
 .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
 .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 855.9; --v: 630.2; --h: 101.8; }
-.tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 599.4; --v: 1009.6; --h: 139.3; }
-.tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 748.3; --v: 1009.6; --h: 139.3; }
+.tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 599.4; --v: 955; --h: 139.3; }
+.tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 748.3; --v: 955; --h: 139.3; }
 @media (orientation: portrait) {
   .tale-diorama[data-world='joy'] { --cast-h: 204.6; --cast-u: 1125.9; --cast-v: 776.8; }
   .tale-diorama[data-world='joy'] .tale-postbox { --u: 1010.2; --v: 723.2; --h: 97.6; }
@@ -260,17 +262,17 @@
   .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 995.8; --v: 600.2; --h: 65.1; }
   .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 1003; --v: 578.6; --h: 65.1; }
   .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 919.9; --v: 452; --h: 18.8; }
-  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 1003; --v: 802.7; --h: 63.7; }
-  .tale-diorama[data-world='sad'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 958.2; }
-  .tale-diorama[data-world='sad'] .tale-mat { --u: 806.2; --v: 954.6; --h: 71.2; }
-  .tale-diorama[data-world='sad'] .block-base { --u: 1240.1; --v: 950.3; --h: 46; }
-  .tale-diorama[data-world='sad'] .block-middle { --u: 1250.5; --v: 907.7; --h: 49.5; }
-  .tale-diorama[data-world='sad'] .block-cap { --u: 1256.6; --v: 861.7; --h: 44.2; }
-  .tale-diorama[data-world='sad'] .tale-beacon { --u: 1260.9; --v: 820.9; --h: 77.2; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 1148.9; --v: 963.3; --h: 46; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 1162; --v: 914.6; --h: 44.2; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1266.1; --v: 963.3; --h: 49.5; }
-  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 1276.5; --v: 906.9; --h: 77.2; }
+  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 1003; --v: 780; --h: 63.7; }
+  .tale-diorama[data-world='sad'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 897.2; }
+  .tale-diorama[data-world='sad'] .tale-mat { --u: 806.2; --v: 893.6; --h: 71.2; }
+  .tale-diorama[data-world='sad'] .block-base { --u: 1240.1; --v: 889.3; --h: 46; }
+  .tale-diorama[data-world='sad'] .block-middle { --u: 1250.5; --v: 846.7; --h: 49.5; }
+  .tale-diorama[data-world='sad'] .block-cap { --u: 1256.6; --v: 800.7; --h: 44.2; }
+  .tale-diorama[data-world='sad'] .tale-beacon { --u: 1260.9; --v: 759.9; --h: 77.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 1148.9; --v: 902.3; --h: 46; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 1162; --v: 853.6; --h: 44.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1266.1; --v: 902.3; --h: 49.5; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 1276.5; --v: 845.9; --h: 77.2; }
   .tale-diorama[data-world='surprise'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 940.9; }
   .tale-diorama[data-world='surprise'] .tale-flower { --u: 780.1; --v: 763.7; --h: 121.4; }
   .tale-diorama[data-world='surprise'] .tale-rocks { --u: 784.5; --v: 833.1; --h: 52; }
@@ -280,13 +282,13 @@
   .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 1208; --v: 669.9; --h: 71.2; }
   .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 1242.7; --v: 669.9; --h: 71.2; }
   .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 769.7; --v: 713.3; --h: 71.2; }
-  .tale-diorama[data-world='anger'] { --cast-h: 204.6; --cast-u: 1084.7; --cast-v: 791.2; }
+  .tale-diorama[data-world='anger'] { --cast-h: 204.6; --cast-u: 1084.7; --cast-v: 780; }
   .tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
   .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 1294.5; --v: 737.6; --h: 79.5; }
   .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
   .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 1301.7; --v: 636.4; --h: 79.5; }
-  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 1254.7; --v: 802.7; --h: 90.4; }
-  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 1352.3; --v: 802.7; --h: 90.4; }
+  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 1254.7; --v: 782; --h: 90.4; }
+  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 1352.3; --v: 782; --h: 90.4; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

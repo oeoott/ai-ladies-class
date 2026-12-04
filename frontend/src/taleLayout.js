@@ -12,21 +12,25 @@ export const FRIEND_HALF_WIDTH = 252 / 317 / 2
 // The friend is never more than this many times its iPad share of the screen height (a phone held sideways shows
 // a thin band of the picture very large): then the friend and the props are drawn smaller around its feet.
 export const MOST_FRIEND = 1.2
+// Room under every foot: the friend and every prop end at least this share of the screen height above its bottom
+// (never stuck to the bottom edge). The picture is placed for it first (fitPosition); what still is too low moves
+// up on its ground (TaleScene).
+export const FOOT_ROOM = 0.08
 
 // What must be on the screen, per tale and orientation: every place the friend and the props take in any scene
 // (the ground they stand on, the post office's postbox place, the slide, the creek bank), [U0, V0, U1, V1].
 export const REGION = {
   landscape: {
-    joy: [365, 441, 849, 1009],
-    sad: [76, 584, 1056, 1014],
+    joy: [365, 441, 849, 950],
+    sad: [76, 584, 1175, 934],
     surprise: [87, 497, 797, 920],
-    anger: [441, 528, 995, 1010],
+    anger: [441, 528, 995, 955],
   },
   portrait: {
-    joy: [920, 433, 1289, 803],
-    sad: [806, 713, 1349, 963],
+    joy: [920, 433, 1289, 780],
+    sad: [806, 713, 1349, 902],
     surprise: [770, 599, 1334, 941],
-    anger: [911, 557, 1443, 803],
+    anger: [911, 557, 1443, 782],
   },
 }
 
@@ -74,8 +78,8 @@ export function fitPosition(frameAt, [px, py], region, width, height) {
   const { k } = frameAt(px, py)
   const x = (p) => frameAt(p, py).x, y = (p) => frameAt(px, p).y
   // On screen: x in [-u0·k, width - u1·k], y in [-v0·k, height - v1·k]. Too wide: its middle in the middle.
-  // Too tall: its bottom (the ground) at the bottom.
-  const middle = (width - (u0 + u1) * k) / 2, bottom = height - v1 * k
+  // Too tall: its bottom (the ground) at the lowest place it may be (FOOT_ROOM above the screen's bottom).
+  const middle = (width - (u0 + u1) * k) / 2, bottom = height * (1 - FOOT_ROOM) - v1 * k
   const nx = width >= (u1 - u0) * k ? solve(x, -u0 * k, width - u1 * k, px) : solve(x, middle, middle, px)
   const ny = height >= (v1 - v0) * k ? solve(y, -v0 * k, bottom, py) : solve(y, bottom, bottom, py)
   return [nx, ny]

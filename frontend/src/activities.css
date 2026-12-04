@@ -673,6 +673,25 @@
     transform-origin: 0 0;
     animation: guide-articulate 440ms ease-in-out infinite;
   }
+  /* Not a smile: the face's own mouth opens and closes a little, its shape kept. */
+  [data-talking="true"] .edu-portrait[data-active="true"] .speaking-mouth:not([data-mouth='joy']) > g {
+    animation-name: guide-articulate-small;
+  }
+  /* No talking mouth for this face (fear, disgust): the resting mouth stays, the head moves a little. */
+  [data-talking="true"] .edu-portrait[data-active="true"] :is([data-feeling='fear'], [data-feeling='disgust']) .resting-mouth {
+    visibility: visible;
+  }
+  [data-talking="true"] .edu-portrait[data-active="true"] :is([data-feeling='fear'], [data-feeling='disgust']) .edu-character-head {
+    animation: guide-talk-head 900ms ease-in-out infinite;
+  }
+}
+@keyframes guide-articulate-small {
+  0%, 100% { transform: scale(1, .5); }
+  50% { transform: scale(.97, 1); }
+}
+@keyframes guide-talk-head {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(1.5deg) translateY(1px); }
 }
 @keyframes guide-blink {
   0%, 14%, 18%, 100% { transform: scaleY(1); }

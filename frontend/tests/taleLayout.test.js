@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { GROUND, PICTURE, REGION, dodge, drawnBox, fitPosition, inPolygon, nearestPlace } from '../src/taleLayout.js'
+import { FOOT_ROOM, GROUND, PICTURE, REGION, dodge, drawnBox, fitPosition, inPolygon, nearestPlace } from '../src/taleLayout.js'
 
 // object-fit: cover of the 1536x1024 picture, mirrored as the tales show it (no zoom): where its top-left
 // corner as shown is drawn for an object-position.
@@ -43,7 +43,7 @@ test('a region taller than the screen keeps its bottom (the ground) on the scree
   const region = [100, 200, 900, 1000]
   const [, py] = fitPosition(cover(w, h), [0.5, 0.5], region, w, h)
   const { k, y } = cover(w, h)(0.5, py)
-  assert.ok(Math.abs(y + region[3] * k - h) < 1 || py === 1)
+  assert.ok(Math.abs(y + region[3] * k - h * (1 - FOOT_ROOM)) < 1 || py === 1)
 })
 
 test('nearestPlace: stays when it fits, otherwise the nearest place that does', () => {

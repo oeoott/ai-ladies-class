@@ -2,7 +2,8 @@
 // a laptop and a phone held sideways; server off):
 // - the friend is 80% of its first size on the iPad and the picture's size elsewhere (never more than 1.2 times
 //   its iPad share of the height), and it and every standing prop have their feet on the picture's ground (sand
-//   or earth, not the water or the stepping stones) and are on the screen;
+//   or earth, not the water or the stepping stones) and are on the screen, every foot at least 8% of the screen
+//   height above its bottom;
 // - the friend and every prop stay on their own place in the picture (taleLayout.js), moved only as TaleScene
 //   says (off the water or the screen, away from the card) and drawn smaller around the friend on a phone;
 // - every prop the story is about is at least as big as the friend's head (but the far-off letter, the acorn lamp,
@@ -12,7 +13,7 @@
 // - the friend's one-time feeling movement follows the face (none with reduced motion).
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
-import { FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, STANDING, inPolygon } from '../src/taleLayout.js'
+import { FOOT_ROOM, FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, STANDING, inPolygon } from '../src/taleLayout.js'
 import { boxOverlap, prepare, propOverlaps, seedSession, taleAnchors, taleBoxes, tales, toPicture, topicIds } from './helpers.js'
 
 // The screens: iPad landscape and portrait (where the layout was made), 4:3 tablets, iPad Pro, a laptop and a
@@ -47,6 +48,7 @@ function allowedOverlap(topicId, activity) {
     || (topicId === 'surprise' && activity.phase === 'book' && activity.bookPage === 1
       && is(a, b, 'tale-leaf', 'tale-butterfly')) // hiding under the leaf
     || (topicId === 'surprise' && afterChoice(activity, 1) && is(a, b, 'tale-flower', 'tale-butterfly')) // on the flower
+    || (topicId === 'joy' && afterChoice(activity, 1) && is(a, b, 'tale-postbox', 'tale-plane')) // the letter at the postbox's foot
 }
 
 // The friend's height as a share of the screen height: 80% of the first size on the iPad
@@ -133,6 +135,9 @@ for (const size of SIZES) for (const topicId of topicIds) {
           expect(inPolygon([u, v], GROUND[topicId]), `${name}: ${item.name} 땅에 내려앉은 채로 (${Math.round(u)}, ${Math.round(v)})`).toBe(true)
         }
         expect(item.feet[0] >= 0 && item.feet[0] <= screen.width && item.feet[1] <= screen.height + 1, `${name}: ${item.name} 화면 안`).toBe(true)
+        // Never stuck to the bottom: every foot at least FOOT_ROOM (8%) of the screen height above its bottom edge.
+        expect(screen.height - item.feet[1], `${name}: ${item.name} 발밑이 화면 아래에서 ${Math.round((1 - item.feet[1] / screen.height) * 100)}%`)
+          .toBeGreaterThanOrEqual(screen.height * FOOT_ROOM - 1)
         // Its own place in the picture: where the layout puts it (smaller around the friend's feet when ks < k)…
         const w = item.h * item.aspect
         const ownU = item.name === 'friend' ? anchors.au : item.u + w / 2, ownV = item.v
@@ -166,7 +171,11 @@ for (const size of SIZES) for (const topicId of topicIds) {
       expect(propOverlaps(boxes, allowedOverlap(topicId, activity)), name).toEqual([])
       // Waiting for a decision: on a phone held sideways the 슬픔 tower (or its heap) has no room beside the card,
       // so the card is drawn over it (never the other way round: the card's buttons stay in view).
-      const underCard = (item) => width === 932 && height === 430 && topicId === 'sad' && /tale-(block|beacon)/.test(item.name)
+      // In 슬픔's talk (곁에서 쉬기) the tall talk card reaches the fallen blocks lying flat on the sand (8% above the
+      // screen's bottom, no lower): the card may be drawn over their top edge; the lamp and the friend stay clear.
+      const talking = ['question', 'reply', 'extra', 'ending'].includes(activity.phase)
+      const underCard = (item) => (width === 932 && height === 430 && topicId === 'sad' && /tale-(block|beacon)/.test(item.name))
+        || (topicId === 'sad' && talking && afterChoice(activity, 0) && /tale-block/.test(item.name))
       expect(boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1 && !underCard(item)).map((item) => item.name), name).toEqual([])
       expect(await page.evaluate(() => getComputedStyle(document.querySelector('.edu-paper')).zIndex), name).toBe('2')
       const bar = await page.evaluate(() => [...document.querySelectorAll('.journey-progress, .scene-tools')]
@@ -258,6 +267,14 @@ test.describe('감정 몸 움직임', () => {
     await expect(page.locator('.tale-cast [data-gesture="nod"]')).toHaveCount(1)
     await expect(body).not.toHaveAttribute('data-emote-now', /.*/) // still joy: not again
   })
+
+  for (const topicId of ['sad', 'joy']) {
+    test(`말할 때 입은 지금 표정의 입 모양 (${topicId}: 슬픔은 처진 입, 기쁨만 웃는 입)`, async ({ page }) => {
+      await open(page, topicId, { phase: 'consequence', branch: 0 })
+      // The talking mouth drawn for this face (shown while the friend talks, activities.css).
+      await expect(page.locator('.tale-cast .speaking-mouth')).toHaveAttribute('data-mouth', topicId)
+    })
+  }
 
   test('표정이 바뀌는 친구 답에서는 그 감정으로 움직인다', async ({ page }) => {
     // 놀람 동화: the result face is neutral (no movement), the first reply is surprise.

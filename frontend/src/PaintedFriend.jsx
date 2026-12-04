@@ -172,6 +172,28 @@ function Brows({ face, feeling, imageId, softEdge }) {
   )
 }
 
+// The talking mouth for each face (null: no talking mouth, the head moves instead).
+const SPEAKING_MOUTH = {
+  joy: (
+    <>
+      <path d="M-24 0 Q0 6 24 0 Q20 26 0 26 Q-18 26 -24 0Z" fill="#663a2c" />
+      <path d="M-12 19 Q0 12 13 19 Q0 27 -12 19Z" fill="#bd7765" />
+    </>
+  ),
+  // the resting sad arch (corners down), a little open under it
+  sad: <path d="M-24 10 Q-4 -12 4 -8 Q14 -9 24 9 Q12 6 0 6 Q-12 6 -24 10Z" fill="#663a2c" />,
+  surprise: (
+    <>
+      <ellipse cy="10" rx="12" ry="16" fill="#663a2c" />
+      <path d="M-7 18q7-7 14-1-5 7-13 4Z" fill="#bd7765" />
+    </>
+  ),
+  anger: <path d="M-22 0 Q-8 -3 0 -5 Q9 -3 22 -1 Q12 7 0 7 Q-12 7 -22 0Z" fill="#663a2c" />,
+  neutral: <path d="M-18 0 Q0 -2 18 0 Q12 9 0 9 Q-12 9 -18 0Z" fill="#663a2c" />,
+  fear: null,
+  disgust: null,
+}
+
 function Mouth({ face, feeling, imageId, softEdge }) {
   const id = useId()
   const [x, y] = face.mouth
@@ -230,12 +252,14 @@ function Mouth({ face, feeling, imageId, softEdge }) {
           </g>
         )}
       </g>
-      <g transform={`translate(${x} ${y + 3})`} className="speaking-mouth">
-        <g>
-          <path d="M-24 0 Q0 6 24 0 Q20 26 0 26 Q-18 26 -24 0Z" fill="#663a2c" />
-          <path d="M-12 19 Q0 12 13 19 Q0 27 -12 19Z" fill="#bd7765" />
+      {/* Talking keeps the face's own mouth shape: the open smile only for joy; sad a small drooping mouth,
+          surprise its round mouth, anger and neutral a straight one, each opening a little. A face without one
+          (fear, disgust) keeps its resting mouth and moves the head a little instead (CSS). */}
+      {SPEAKING_MOUTH[feeling] !== null && (
+        <g transform={`translate(${x} ${y + 3})`} className="speaking-mouth" data-mouth={SPEAKING_MOUTH[feeling] ? feeling : 'joy'}>
+          <g>{SPEAKING_MOUTH[feeling] || SPEAKING_MOUTH.joy}</g>
         </g>
-      </g>
+      )}
     </>
   )
 }

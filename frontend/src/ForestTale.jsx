@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { FRIEND_HALF_WIDTH, FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, REGION, STANDING, VISIBLE, dodge, drawnBox,
+import { FOOT_ROOM, FRIEND_HALF_WIDTH, FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, REGION, STANDING, VISIBLE, dodge, drawnBox,
   fitPosition, inPolygon, nearestPlace } from './taleLayout.js'
 import './forest-tale.css'
 
@@ -191,9 +191,10 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
       }
       const clear = (b) => onScreen(b) && !bars.some((bar) => covers(b, bar))
       const friend = units[0]
-      // The friend's pose can reach a little below its box (3% of its height): keep that on the screen too.
+      // Every foot at least FOOT_ROOM of the screen above its bottom (the friend's pose reaches a little below its
+      // box, 3% of its height, which that room covers).
       const fits = (unit) => (b) => clear(b) && (!unit.grounded || onGround(b))
-        && (!unit.friend || b.feet + 0.03 * castBox.height <= H)
+        && b.feet <= H * (1 - FOOT_ROOM)
         && (unit.friend ? !speech || (clear(bubble(b)) && !(card && covers(bubble(b), card)))
           : !covers(b, friend) && !(speech && covers(b, bubble(friend))))
       // A prop that has to move also keeps clear of the other props (where it stands it may touch one on purpose:
