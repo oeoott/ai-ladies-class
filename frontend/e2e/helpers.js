@@ -248,13 +248,15 @@ export const voiceNote = (page) => page.locator('.edu-story-voice .edu-note')
 export const friendFace = (page) => page.locator('.tale-cast [data-feeling][data-gesture]')
 
 // After the talk's first reply: one more line, then the ending and the sticker board.
-export async function finishTalk(page, topicId, extraChoice = 0) {
+// atEnding: steps on the ending screen before 산책 마무리하기 (e.g. 다른 상황에서도 해 보기).
+export async function finishTalk(page, topicId, extraChoice = 0, atEnding = null) {
   const talk = tales[topicId].talk
   await button(page, '조금 더 이야기하기').click()
   await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
   await replyButton(page, talk.extra[extraChoice]).click()
   await expect(heading(page, '이야기를 마쳤어요')).toBeVisible()
   await expect(storyLine(page)).toHaveText(talk.ends[extraChoice])
+  await atEnding?.()
   await button(page, '산책 마무리하기').click()
   await expect(heading(page, '동화 놀이를 마쳤어요')).toBeVisible()
   await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()

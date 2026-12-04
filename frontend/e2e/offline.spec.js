@@ -31,14 +31,15 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
 
-  await page.getByRole('button', { name: '다른 상황에서도 해 보기' }).click()
-  await expect(page.getByRole('heading', { name: '다른 상황에서는 어떻게 할까요?' })).toBeVisible()
-  await page.getByRole('group', { name: '친구에게 다가가는 방법' }).getByRole('button').first().click()
-  await expect(page.getByText('손을 흔들어 반갑다고 전했어요.')).toBeVisible()
-  await page.getByRole('button', { name: '이야기로 돌아가기' }).click()
-  await expect(friendLine(page)).toHaveText(talk.replies[1])
-
-  await finishTalk(page, topicId, 1)
+  // The ending: 다른 상황에서도 해 보기 next to 산책 마무리하기, then back to the ending.
+  await finishTalk(page, topicId, 1, async () => {
+    await page.getByRole('button', { name: '다른 상황에서도 해 보기' }).click()
+    await expect(page.getByRole('heading', { name: '다른 상황에서는 어떻게 할까요?' })).toBeVisible()
+    await page.getByRole('group', { name: '친구에게 다가가는 방법' }).getByRole('button').first().click()
+    await expect(page.getByText('손을 흔들어 반갑다고 전했어요.')).toBeVisible()
+    await page.getByRole('button', { name: '이야기로 돌아가기' }).click()
+    await expect(page.getByRole('heading', { name: '이야기를 마쳤어요' })).toBeVisible()
+  })
   await expect(page.getByText('지금까지 모은 스티커 1개')).toBeVisible()
   // Stickers are only shown: a picture, not a button, and not in the Tab order. The next lesson slot stays.
   const board = page.locator('.stamp-board')

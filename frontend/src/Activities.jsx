@@ -868,7 +868,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const isEnding = phase === 'ending'
   const practice = taleClues[feeling]
   const signal = practice?.signals[state.signal]
-  const transfer = phase === 'reply' && practice && state.transfer === true
+  const transfer = isEnding && practice && state.transfer === true
   const transferFeedback = transfer ? practice.feedback[state.transferChoice] : null
   const lines = isEnding ? conversation.ends : conversation.replies
   const reply = talkReply(state, isEnding, lines)
@@ -1111,7 +1111,8 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
               <span>“{said}”</span>
             </p>
           )}
-          {/* The reply: one row at the bottom, the main button then '조금 더 이야기하기'. The ending: the main button only. */}
+          {/* One row at the bottom: the reply, the main button then '조금 더 이야기하기'; the ending, the main button then
+              '다른 상황에서도 해 보기' (only the main button when the tale has no practice). */}
           {phase === 'reply' ? (
             <div className="edu-button-row">
               {finish}
@@ -1119,12 +1120,15 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
                 조금 더 이야기하기
               </button>
             </div>
+          ) : practice ? (
+            // The ending: the same one row, the main button then 다른 상황에서도 해 보기 (learning-feedback).
+            <div className="edu-button-row">
+              {finish}
+              <button type="button" className="edu-secondary" onClick={() => update({ transfer: true, transferChoice: null })}>
+                다른 상황에서도 해 보기
+              </button>
+            </div>
           ) : finish}
-          {phase === 'reply' && practice && (
-            <button className="edu-secondary" type="button" onClick={() => update({ transfer: true, transferChoice: null })}>
-              다른 상황에서도 해 보기
-            </button>
-          )}
         </>
       )}
     </Board>

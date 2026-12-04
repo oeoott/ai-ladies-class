@@ -156,13 +156,20 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
   await next.close()
 })
 
-test('버튼 하나인 마무리는 왼쪽 그대로, 좁은 카드(휴대폰 가로)에서는 두 버튼이 전체 폭으로 위아래, 카드 안에서 모두 보인다', async ({ browser }, info) => {
+test('마무리는 산책 마무리하기(왼쪽) 옆에 다른 상황에서도 해 보기, 좁은 카드(휴대폰 가로)에서는 두 버튼이 전체 폭으로 위아래, 카드 안에서 모두 보인다', async ({ browser }, info) => {
   const [context, page] = await fresh(browser, info)
   await open(page, 'joy', { phase: 'ending', branch: 0, choice: 0, extraChoice: 0 })
   const finish = page.getByRole('button', { name: '산책 마무리하기' })
-  const [finishBox, title] = [await finish.boundingBox(), await page.locator('.edu-paper h1').boundingBox()]
+  const transfer = page.getByRole('button', { name: '다른 상황에서도 해 보기' })
+  const [finishBox, transferBox, title, endCard] = [await finish.boundingBox(), await transfer.boundingBox(),
+    await page.locator('.edu-paper h1').boundingBox(), await page.locator('.edu-paper').boundingBox()]
   expect(Math.abs(finishBox.x - title.x)).toBeLessThan(2)
-  await expect(page.locator('.edu-button-row')).toHaveCount(0)
+  // The same one-row rule as the reply: same line, same height, the main button first.
+  await expect(transfer).toHaveClass(/edu-secondary/)
+  expect(Math.abs(finishBox.y - transferBox.y)).toBeLessThan(1)
+  expect(Math.abs(finishBox.height - transferBox.height)).toBeLessThan(1)
+  expect(transferBox.x).toBeGreaterThan(finishBox.x + finishBox.width)
+  expect(endCard.y + endCard.height - (finishBox.y + finishBox.height)).toBeLessThan(48)
   await context.close()
 
   const phone = await browser.newContext({ ...info.project.use, viewport: { width: 932, height: 430 } })
