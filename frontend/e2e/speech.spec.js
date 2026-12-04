@@ -53,7 +53,6 @@ test('서버에 Azure 음성 설정이 없으면 이 기기 음성으로 두고,
   await expect(panel.getByText('(서버 연결 안 됨)')).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Azure 음성 사용하기' })).toHaveCount(0)
   await closeDialogs(page)
-  await page.getByRole('button', { name: '친구의 말 듣기' }).click()
   await page.getByRole('button', { name: '친구와 대화하기' }).click()
   await expect(page.getByRole('heading', { name: talkTitle() })).toBeVisible()
   // the on-device path as before (prepare() gives this browser the tests' fake on-device recognizer):
@@ -89,8 +88,6 @@ test('보호자가 동의하고 Azure를 고르면 말로 답하기를 쓰고, A
   await panel.getByRole('button', { name: '뒤로 가기' }).click()
   await expect(page.getByRole('button', { name: /음성 기능/ })).toContainText('Azure 음성')
   await closeDialogs(page)
-
-  await page.getByRole('button', { name: '친구의 말 듣기' }).click()
 
   await page.getByRole('button', { name: '친구와 대화하기' }).click()
   await expect(page.getByRole('heading', { name: talkTitle() })).toBeVisible()

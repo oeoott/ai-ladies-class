@@ -129,8 +129,7 @@ export async function takeTurn(api, { talkId, phase, choice = null, text = null,
 export const EMOTE_PHASES = ['situation', 'consequence', 'reply', 'ending']
 export function nextEmote(previous, phase, expression, bookPage = null) {
   const moves = EMOTE_PHASES.includes(phase) || (phase === 'book' && bookPage === 2)
-  // The friend's line after a result and the listening scenes keep the movement state of the result.
-  if (!moves) return ['consequence-line', 'question', 'extra'].includes(phase) ? previous : null
+  if (!moves) return phase === 'question' || phase === 'extra' ? previous : null
   if (previous?.feeling === expression) return previous
   return { feeling: expression, phase, key: phase + '-' + expression }
 }

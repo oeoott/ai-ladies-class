@@ -189,8 +189,9 @@ function FaceDetail({ feeling }) {
     </div>
   )
 }
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false }) {
-  useNarration(voiceLine, undefined, narrator)
+// onVoiceDone: called once the line has been read (and its short hold), e.g. to read the next line.
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, focusKey = title, narrator = false, onVoiceDone }) {
+  useNarration(voiceLine, onVoiceDone, narrator)
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -828,17 +829,18 @@ function StoryQuestion({ fact, isExtra, onReply, onHeard, onListening, waiting, 
 function StoryActivity({ fact, feeling, friend, state, update, onComplete, active, walkId }) {
   const tale = forestTales[feeling]
   const pages = tale.pages
+  // A walk saved on learning-feedback's separate friend-line screen ('consequence-line') opens the result.
+  const savedPhase = state.phase === 'consequence-line' ? 'consequence' : state.phase
   const phase = [
     'situation',
     'act',
     'consequence',
-    'consequence-line',
     'question',
     'reply',
     'extra',
     'ending',
-  ].includes(state.phase)
-    ? state.phase
+  ].includes(savedPhase)
+    ? savedPhase
     : 'book'
   const savedPage = Number.isInteger(state.bookPage) ? state.bookPage : 0
   const page =
@@ -851,7 +853,14 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   const outcome = chosen == null ? null : tale.actions[chosen]
   const friendName = friend?.name || '숲속 친구'
   const inDialogue = ['question', 'reply', 'extra', 'ending'].includes(phase)
-  const isConsequence = phase === 'consequence' || phase === 'consequence-line'
+  const isConsequence = phase === 'consequence'
+  // The result screen reads two lines: the narrator's (what happened), then the friend's. Back to the first
+  // for each new result.
+  const [lineDone, setLineDone] = useState(null)
+  const lineTurn = phase === 'consequence' && lineDone === chosen
+  useEffect(() => {
+    if (phase !== 'consequence') setLineDone(null)
+  }, [phase])
   // A conversation saved before the picture books existed keeps its original replies.
   // {친구} in the questions becomes the friend's name, as on the tale pages.
   const conversation = namedTalk(outcome ? tale.talk : fact, friend?.familiar || friendName)
@@ -866,10 +875,9 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // Earlier sessions may have finished the exchange without selecting a line.
   const replyText = reply ? (isEnding ? reply : '“' + reply + '”') : '친구와 이야기를 나눴어요.'
   // What the friend says, shown in a speech bubble by the friend (no quotation marks): the chosen action's
-  // line (on its own screen after the result), the friend's words quoted in the question ("속상했어."), and the
-  // friend's reply. The ending is narration and stays in the card. The quoted words only while the chosen action
+  // result line, the friend's words quoted in the question ("속상했어."), and the friend's reply. The ending is narration and stays in the card. The quoted words only while the chosen action
   // left the friend with the tale's feeling (슬픔: 곁에서 쉴까? yes, 함께 다시 쌓을까? — already glad — no).
-  const friendSays = phase === 'consequence-line' && outcome ? outcome.line
+  const friendSays = phase === 'consequence' && outcome ? outcome.line
     : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
     : phase === 'reply' && reply ? reply
     : null
@@ -977,11 +985,13 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     <Board
       title={title}
       className={isConsequence || inDialogue ? 'edu-tale-dialogue' : undefined}
-      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome)) || isEnding}
+      // The result: the narrator reads what happened, then the friend's line in the bubble follows.
+      narrator={phase === 'book' || (phase === 'consequence' && Boolean(outcome) && !lineTurn) || isEnding}
+      onVoiceDone={phase === 'consequence' && outcome && !lineTurn ? () => setLineDone(chosen) : undefined}
       voiceLine={transfer ? transferFeedback || practice.scene
         : phase === 'book' ? bookText.replaceAll('{친구}', '숲 친구')
         : phase === 'situation' ? signal || tale.explanation
-        : isConsequence && outcome ? (phase === 'consequence' ? outcome.event : outcome.line)
+        : isConsequence && outcome ? (lineTurn ? outcome.line : outcome.event)
         : phase === 'question' ? conversation.ask
         : isExtra ? conversation.again
         : phase === 'reply' || isEnding ? replyText : title}
@@ -1051,11 +1061,6 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
       {phase === 'consequence' && outcome && (
         <>
           <p className="edu-story">{outcome.event}</p>
-          <Action onClick={() => update({ phase: 'consequence-line' })}>친구의 말 듣기</Action>
-        </>
-      )}
-      {phase === 'consequence-line' && outcome && (
-        <>
           {practice && <p className="edu-note">{practice.observe[chosen]}</p>}
           <div className="edu-button-row">
             <Action onClick={() => update({ phase: 'question' })}>친구와 대화하기</Action>

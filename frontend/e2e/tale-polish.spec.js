@@ -145,11 +145,10 @@ test('내가 한 말은 본문 크기의 따옴표 카드로 오른쪽에, 선�
 
   await context.close()
   const [next, again] = await fresh(browser, info)
-  await open(again, 'joy', { phase: 'consequence-line', branch: 0 })
+  await open(again, 'joy', { phase: 'consequence', branch: 0 })
   const other = again.getByRole('button', { name: '다른 방법 해 보기' })
   await expect(other).toHaveClass(/edu-secondary/)
-  // The friend's words after the result (learning-feedback's own screen): the same row, 친구와 대화하기 then
-  // 다른 방법 해 보기.
+  // The result scene: the same row, 친구와 대화하기 then 다른 방법 해 보기.
   const [talkBox, otherBox] = [await again.getByRole('button', { name: '친구와 대화하기' }).boundingBox(), await other.boundingBox()]
   expect(otherBox.height).toBeGreaterThanOrEqual(56)
   expect(Math.abs(talkBox.y - otherBox.y)).toBeLessThan(1)

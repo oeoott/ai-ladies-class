@@ -231,7 +231,6 @@ export async function storyToTalk(page, topicId, branch = 0) {
   await expect(heading(page, '이때 어떻게 할까요?')).toBeVisible()
   await button(page, tale.actions[branch].label).click()
   await expect(heading(page, tale.actions[branch].title)).toBeVisible()
-  await button(page, '친구의 말 듣기').click()
   await button(page, '친구와 대화하기').click()
   await expect(heading(page, talkTitle())).toBeVisible()
 }
