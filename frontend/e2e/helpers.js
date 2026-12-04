@@ -134,22 +134,12 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
   await gate.getByRole('button', { name: '비밀번호 저장' }).click()
   await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
-  // The friend studio: the lion is selected first; keep it and confirm.
-  const friends = dialog(page, '어떤 친구와 함께할까요?')
-  await friends.getByRole('button', { name: '사자', exact: true }).click()
-  await friends.getByRole('button', { name: '이 친구와 함께하기' }).click()
+  await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
 }
 
 // Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
-// Introduction screens (meaning, then example) each wait for '다음'.
-async function introduce(page, label) {
-  await expect(heading(page, label)).toBeVisible({ timeout: 20_000 })
-  await button(page, '다음').click()
-  await button(page, '다음').click()
-}
 export async function placement(page, { hint = false } = {}) {
-  await introduce(page, emotions.joy.label)
   await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   if (hint) {
     await button(page, emotions.sad.clue).click()
@@ -160,7 +150,6 @@ export async function placement(page, { hint = false } = {}) {
   await button(page, emotions.joy.clue).click()
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
   await button(page, '다음 얼굴 보기').click()
-  await introduce(page, emotions.surprise.label)
   await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   await button(page, emotions.surprise.clue).click()
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
@@ -173,7 +162,6 @@ export async function placement(page, { hint = false } = {}) {
 export async function emotionLesson(page, topicId, level) {
   const e = emotions[topicId]
   const p = e.practice
-  await introduce(page, e.label)
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
   await button(page, p.action).click()
   await expect(heading(page, p.afterTitle)).toBeVisible()

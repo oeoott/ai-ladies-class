@@ -810,11 +810,6 @@
   grid-column: 1 / -1;
   grid-row: 2;
 }
-.edu-intro-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--forest-action-gap);
-}
 .edu-task .edu-speech {
   position: relative;
   margin-inline-start: 8px;

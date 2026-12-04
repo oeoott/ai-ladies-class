@@ -231,14 +231,14 @@ function Board({ title, description, illustration, guide, className = '', childr
     </section>
   )
 }
-function EmotionIntroduction({ feeling, friend, active, text, onNext }) {
+function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext }) {
   const heading = useRef(null)
   const id = useId()
-  useNarration(text)
+  useNarration(meaning + ' ' + example, onNext)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [text])
+  }, [feeling])
 
   return (
     <section className="edu-board edu-intro" aria-labelledby={id}>
@@ -251,8 +251,8 @@ function EmotionIntroduction({ feeling, friend, active, text, onNext }) {
           <div className="edu-header">
             <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
           </div>
-          <p>{text}</p>
-          <div className="edu-intro-actions"><Action onClick={onNext}>다음</Action></div>
+          <p>{meaning}</p>
+          <p>{example}</p>
         </div>
       </div>
     </section>
@@ -340,8 +340,9 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
         feeling={item.target}
         friend={friend}
         active={active}
-        text={state.showExample ? item.example : item.meaning}
-        onNext={() => update(state.showExample ? { introduced: true } : { showExample: true })}
+        meaning={item.meaning}
+        example={item.example}
+        onNext={() => update({ introduced: true })}
       />
     )
   }
@@ -393,8 +394,9 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         feeling={feeling}
         friend={friend}
         active={active}
-        text={phase === 'intro' ? practice.meaning : practice.example}
-        onNext={() => update({ practicePhase: phase === 'intro' ? 'example' : 'experiment' })}
+        meaning={practice.meaning}
+        example={practice.example}
+        onNext={() => update({ practicePhase: 'experiment' })}
       />
     )
   }

@@ -433,7 +433,7 @@ function App() {
       friendNickname: nickname,
     }
     patch(appearance)
-    setPanel(entry.current === 'onboarding' ? 'friendHello' : 'guardian')
+    setPanel('guardian')
     followFriend(id, nickname)
   }
   function chooseFirstFriend(id) {
