@@ -117,7 +117,7 @@ function LessonReady({ friend, level, onStart }) {
   return (
     <section className="praise-clearing">
       <div className="praise-note">
-        <h1>준비 놀이를 마쳤어요</h1>
+        <h1>준비 산책을 마쳤어요</h1>
         <p>{level === 'expand' ? '비슷한 마음 낱말도 함께 찾아봐요.' : '두 가지 마음 낱말 중 하나를 골라 봐요.'}</p>
       </div>
       <GuidePortrait className="reward-friend" friend={friend} />

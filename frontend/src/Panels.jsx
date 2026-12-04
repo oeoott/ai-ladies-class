@@ -524,7 +524,7 @@ function PanelDialog({
       {mode === 'retest' && (
         <>
           <p className="forest-panel-note">
-            짧은 안내를 듣거나 보고 그림 두 장 중 하나를 고르는 놀이예요. 처음에는 아이와 함께 해 보세요.
+            짧은 안내를 듣거나 보고 그림 두 장 중 하나를 고르는 산책이에요. 처음에는 아이와 함께 해 보세요.
           </p>
           <p className="forest-panel-note">기본은 마음 낱말 두 개를, 확장은 비슷한 낱말도 함께 살펴봐요.</p>
           {canAdjustPractice ? (
@@ -534,7 +534,7 @@ function PanelDialog({
             </div>
           ) : <p className="forest-panel-note">산책을 마친 뒤 난이도를 바꿀 수 있어요.</p>}
           <button className="forest-panel-primary" type="button" onClick={onRetest} disabled={!canAdjustPractice}>
-            준비 놀이 다시 하기 <Icon name="next" size={18} />
+            준비 산책 다시 하기 <Icon name="next" size={18} />
           </button>
         </>
       )}

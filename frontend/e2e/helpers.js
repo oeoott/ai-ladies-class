@@ -153,8 +153,8 @@ export async function placement(page, { hint = false } = {}) {
   await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
   await button(page, emotions.surprise.clue).click()
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
-  await button(page, '준비 놀이 마치기').click()
-  await expect(heading(page, '준비 놀이를 마쳤어요')).toBeVisible()
+  await button(page, '준비 산책 마치기').click()
+  await expect(heading(page, '준비 산책을 마쳤어요')).toBeVisible()
   await button(page, '학습 시작하기').click()
 }
 
