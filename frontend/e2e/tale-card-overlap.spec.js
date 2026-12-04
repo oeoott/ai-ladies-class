@@ -11,7 +11,7 @@ for (const viewport of [{ width: 826, height: 553 }, { width: 1652, height: 1106
     await prepare(page)
     await page.goto(OFFLINE)
     await page.getByRole('button', { name: '산책 이어가기' }).click()
-    await expect(page.getByRole('button', { name: '산책 마무리하기' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '동화 놀이 마치기' })).toBeVisible()
     await page.screenshot({ path: test.info().outputPath(`tale-card-${viewport.width}.png`), fullPage: true })
     const boxes = await taleBoxes(page)
     const overlaps = boxes.items.filter((item) => boxOverlap(item, boxes.card) > 1).map((item) => item.name)

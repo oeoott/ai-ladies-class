@@ -31,7 +31,7 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   await expect(friendFace(page)).toHaveAttribute('data-feeling', talk.replyExpressions[1])
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'nod') // the paw waves only when greeting
 
-  // The ending: 다른 상황에서도 해 보기 next to 산책 마무리하기, then back to the ending.
+  // The ending: 다른 상황에서도 해 보기 next to 동화 놀이 마치기, then back to the ending.
   await finishTalk(page, topicId, 1, async () => {
     await page.getByRole('button', { name: '다른 상황에서도 해 보기' }).click()
     await expect(page.getByRole('heading', { name: '다른 상황에서는 어떻게 할까요?' })).toBeVisible()
@@ -103,7 +103,7 @@ test('놀람 학습의 힌트를 복원하고 복습을 칭찬으로 마친다',
   await mirrorLesson(page, topicId)
   await storyToTalk(page, topicId, 0)
   await replyButton(page, tales.surprise.talk.choices[0]).click()
-  await click('산책 마무리하기')
+  await click('동화 놀이 마치기')
   await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()
   await click('산책 마치기')
   await expect(page.getByRole('heading', { name: '두들 스티커판' })).toBeVisible()

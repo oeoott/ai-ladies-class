@@ -262,7 +262,7 @@ async function walk(browser, config) {
     await group('친구에게 보낼 말').nth(1).click()
     await heading('이야기를 마쳤어요')
     await inspect(id + '-ending')
-    await click('산책 마무리하기')
+    await click('동화 놀이 마치기')
     if (!review) {
       await heading('동화 놀이를 마쳤어요')
       await inspect(id + '-praise')

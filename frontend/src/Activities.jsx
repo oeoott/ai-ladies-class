@@ -979,7 +979,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     <Action onClick={() => {
       if (phase === 'reply' && talkId) api.endTalk(talkId)
       onComplete()
-    }}>산책 마무리하기</Action>
+    }}>동화 놀이 마치기</Action>
   )
   return (
     <Board

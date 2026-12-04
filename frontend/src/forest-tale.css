@@ -413,7 +413,7 @@
   font-weight: 700;
   line-height: 1.6;
 }
-/* Two buttons at the bottom of the card ('산책 마무리하기' or '친구와 대화하기', then the secondary one): one row,
+/* Two buttons at the bottom of the card ('동화 놀이 마치기' or '친구와 대화하기', then the secondary one): one row,
    the same height. Where the card is too narrow for both, each takes the full width, one above the other. A
    single button stays on the left as before. */
 .edu-board:has(.tale-figure) .edu-task {
