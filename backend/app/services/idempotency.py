@@ -85,6 +85,8 @@ def create_walk(
         "level",
         "day",
         "review",
+        "replay",
+        "replay_step",
     )
 
     if any(

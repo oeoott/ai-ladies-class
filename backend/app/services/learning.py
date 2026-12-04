@@ -75,6 +75,13 @@ def build_progress(
         if not completed
     ]
 
+    # 놀이 골라서 다시 하기: 고른 놀이 하나만 마치면 된다
+    ready = completed_steps == TOTAL_STEPS
+    if walk.replay and walk.replay_step is not None:
+        chosen = ("emotion", "mirror", "story")[walk.replay_step]
+        missing_steps = [step for step in missing_steps if step == chosen]
+        ready = states[chosen]
+
     return LearningProgress(
         walk_id=walk.id,
         emotion_completed=emotion_completed,
@@ -85,8 +92,6 @@ def build_progress(
         progress_percent=round(
             completed_steps / TOTAL_STEPS * 100
         ),
-        ready_to_complete=(
-            completed_steps == TOTAL_STEPS
-        ),
+        ready_to_complete=ready,
         missing_steps=missing_steps,
     )

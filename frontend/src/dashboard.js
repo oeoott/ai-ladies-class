@@ -56,7 +56,7 @@ export const barWidth = (ratio) => Math.max(0, Math.min(100, percent(ratio) ?? 0
 // Anything recorded in the period. Without it the screen shows one line instead of the three parts.
 export function hasRecords(report) {
   return Boolean(
-    report.walks.completed || report.walks.reviews || report.stickerDays.length
+    report.walks.completed || report.walks.reviews || report.walks.replays || report.stickerDays.length
     || report.story.conversations || report.emotion.some((stat) => stat.answers),
   )
 }
@@ -66,6 +66,9 @@ export function walkLine(period, report) {
   const before = period.kind === 'month' ? `${period.month}월에` : period.current ? '이번 주' : '이 주에'
   return [before, `${report.walks.completed}번`, '산책했어요']
 }
+
+// 놀이 골라서 다시 하기, counted apart from the walks: "다시 하기 2번", or null when there were none.
+export const replayLine = (report) => (report.walks.replays ? `다시 하기 ${report.walks.replays}번` : null)
 
 // "2026-11" for the month being viewed (the monthly API's `to`).
 export const monthKey = (period) => period.from.slice(0, 7)

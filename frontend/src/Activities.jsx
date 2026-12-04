@@ -1231,7 +1231,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     </Board>
   )
 }
-export function Lesson({ progress, onUpdate, onComplete, friend, topic, active = true }) {
+export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, topic, active = true }) {
   const feeling = topicId(topic),
     fact = FEELINGS[feeling],
     step = Number(progress.step) || 0
@@ -1252,8 +1252,9 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
     ][step]
     return (
       <Board title={title} description={praise} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
-        <Action onClick={step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
-          {step === 2 ? '산책 마치기' : '다음 학습 시작'}
+        {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}
+        <Action onClick={progress.replay ? onReplayDone : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
+          {progress.replay ? '놀이 마치기' : step === 2 ? '산책 마치기' : '다음 학습 시작'}
         </Action>
       </Board>
     )
@@ -1292,7 +1293,7 @@ export function Lesson({ progress, onUpdate, onComplete, friend, topic, active =
       friend={friend}
       state={state}
       update={update}
-      onComplete={progress.reviewTopicId ? next : onComplete}
+      onComplete={progress.replay ? onReplayDone : progress.reviewTopicId ? next : onComplete}
       active={active}
       walkId={progress.walkId}
     />

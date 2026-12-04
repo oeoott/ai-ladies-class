@@ -34,6 +34,8 @@ export function emptySession(day = localDay()) {
     activity: null,
     retestReturn: null,
     walkId: null,
+    // 놀이 골라서 다시 하기: { step, back } while one chosen play runs again (back: where it returns to).
+    replay: null,
     records: [],
   }
 }
@@ -95,6 +97,23 @@ export function readSession(raw, today = localDay()) {
               r && Number.isFinite(dayValue(r.date)) && topics.some((t) => t.label === r.topic),
           )
         : [],
+    }
+    const replay = saved.replay
+    if (state.page === 'lesson' && replay && [0, 1, 2].includes(replay.step) && replay.back && pages.includes(replay.back.page)) {
+      const b = replay.back
+      state.step = replay.step
+      state.replay = {
+        step: replay.step,
+        topicId: topics.some((t) => t.id === replay.topicId) ? replay.topicId : null,
+        back: {
+          page: b.page,
+          step: [0, 1, 2].includes(b.step) ? b.step : 0,
+          activity: b.activity && typeof b.activity === 'object' ? b.activity : null,
+          placement: b.placement && typeof b.placement === 'object' ? b.placement : null,
+          retestReturn: pages.includes(b.retestReturn) ? b.retestReturn : null,
+          walkId: typeof b.walkId === 'string' && b.walkId ? b.walkId : null,
+        },
+      }
     }
     const back = saved.reviewReturn
     if (state.reviewTopicId && back && pages.includes(back.page)) {
@@ -163,6 +182,28 @@ export function startNextStickerLesson(session, today = localDay()) {
   }
   const current = forToday({ ...session, page: 'welcome', reviewTopicId: null, reviewReturn: null }, today)
   return beginWalk({ ...current, topicId: topic.id }, today)
+}
+
+// 놀이 골라서 다시 하기: one play (0 감정 탐색, 1 표정 거울, 2 동화 놀이) with a chosen feeling (topicId; today's
+// when not given), from the end screen or the entrance. No sticker; when it ends the screen goes back to where it
+// was chosen (finishReplay).
+export function startReplay(session, step, topicId = null) {
+  if (!session.onboarded || ![0, 1, 2].includes(step)) return session
+  const { page, step: was, activity, placement, retestReturn, walkId } = session
+  const back = session.replay?.back || { page, step: was, activity, placement, retestReturn, walkId }
+  const chosen = topics.some((t) => t.id === topicId) ? topicId : null
+  return { ...session, page: 'lesson', step, activity: null, placement: null, retestReturn: null, walkId: null,
+    replay: { step, topicId: chosen, back } }
+}
+
+// The feeling the lesson shows: a replay's chosen one, else a review's, else today's.
+export function lessonTopicId(session) {
+  return session.replay?.topicId || session.reviewTopicId || session.topicId
+}
+
+export function finishReplay(session) {
+  if (!session.replay) return session
+  return { ...session, ...session.replay.back, replay: null }
 }
 
 export function finishWalk(session) {

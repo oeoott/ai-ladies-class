@@ -452,3 +452,15 @@ def test_learning_completion_setting(tmp_path):
                 "LEARNING_COMPLETION_REQUIRED": "invalid",
             },
         )
+
+
+def test_replay_walk_is_ready_when_its_chosen_play_is_done(env):
+    # 놀이 골라서 다시 하기 (표정 거울): 그 놀이 하나만 마치면 완료할 수 있다
+    client, _ = env
+    walk_id = start(client, replay=True, replay_step=1)
+    before = progress(client, walk_id)
+    assert before["ready_to_complete"] is False and before["missing_steps"] == ["mirror"]
+    mirror(client, walk_id)
+    after = progress(client, walk_id)
+    assert after["ready_to_complete"] is True and after["missing_steps"] == []
+    assert client.post(f"/walks/{walk_id}/complete").status_code == 200

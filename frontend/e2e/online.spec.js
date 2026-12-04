@@ -92,7 +92,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   const report = await (await request.get(
     `${BACKEND}/children/${guardian.profileId}/report?from=${today()}&to=${today()}`, { headers: auth },
   )).json()
-  expect(report.walks).toEqual({ completed: 1, reviews: 0 })
+  expect(report.walks).toEqual({ completed: 1, reviews: 0, replays: 0 })
   expect(report.emotion.find((row) => row.topic_id === topicId))
     .toMatchObject({ answers: 1, correct: 1, accuracy: 1, hint_used: 0 })
   expect(report.emotion.filter((row) => row.topic_id !== topicId).every((row) => row.answers === 0)).toBe(true)

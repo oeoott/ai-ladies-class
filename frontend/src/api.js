@@ -111,8 +111,10 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
       const { status, data } = await call('GET', `/walks/${id(walkId)}`, { token: who.token })
       return { status, data }
     },
-    startWalk: ({ childId, topicId, level, day, review = false }) => learn((who) => (
-      { path: '/walks', body: { childId: childId ?? who.childId, topicId, level, day, review } }
+    // replayStep: 놀이 골라서 다시 하기로 다시 하는 놀이 (0 감정 탐색, 1 표정 거울, 2 동화 놀이), 아니면 null
+    startWalk: ({ childId, topicId, level, day, review = false, replayStep = null }) => learn((who) => (
+      { path: '/walks', body: { childId: childId ?? who.childId, topicId, level, day, review,
+        ...(Number.isInteger(replayStep) ? { replay: true, replayStep } : {}) } }
     )),
     stopWalk: (walkId) => post(`/walks/${id(walkId)}/stop`),
     completeWalk: (walkId) => post(`/walks/${id(walkId)}/complete`),

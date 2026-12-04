@@ -8,7 +8,7 @@ import { needsConsent } from './guardian.js'
 import { mediaOffLine } from './mediaAccess.js'
 import {
   PERIODS, barWidth, emotionRows, hasRecords, monthCalendar, monthChart, monthKey, monthTotals, periodFor, practiceEmotion,
-  stickerDots, storyLine, walkLine,
+  replayLine, stickerDots, storyLine, walkLine,
 } from './dashboard.js'
 
 const OFFLINE = '지금은 연결할 수 없어요. 잠시 뒤 다시 해 주세요.'
@@ -572,6 +572,7 @@ function DashboardParts({ period, report: r, months }) {
       {period.kind === 'week' ? (
         <section className="dashboard-section" aria-label="얼마나 했나">
           <p className="dashboard-line">{before} <strong>{count}</strong> {after}</p>
+          {replayLine(r) && <p className="dashboard-detail">{replayLine(r)}</p>}
           <StickerDots days={stickerDots(r.fromDay, r.toDay, r.stickerDays)} />
         </section>
       ) : (
@@ -585,6 +586,7 @@ function DashboardParts({ period, report: r, months }) {
             </dl>
             <MonthCalendar calendar={monthCalendar(period, r.stickerDays)} />
           </div>
+          {replayLine(r) && <p className="dashboard-detail">{replayLine(r)}</p>}
           {months?.length > 1 && <MonthChart months={months} />}
         </section>
       )}

@@ -257,6 +257,16 @@ def test_stopped_walk_cannot_receive_reward(env):
     assert db.sticker_days(DEVICE) == []
 
 
+def test_replay_never_receives_reward(env):
+    client, db = env
+    walk_id = start(client, replay=True, replay_step=2)
+    response = complete(client, walk_id)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sticker_given"] is False and body["sticker_count"] == 0
+    assert body["walk"]["replay"] is True and body["walk"]["replay_step"] == 2
+
+
 def test_review_never_receives_reward(env):
     client, db = env
 

@@ -56,13 +56,20 @@ def _build_summary(
     normal_walks = [
         walk
         for walk in walks.values()
-        if not walk.review
+        if not walk.review and not walk.replay
     ]
 
     review_walks = [
         walk
         for walk in walks.values()
         if walk.review
+    ]
+
+    # 놀이 골라서 다시 하기 (산책 수·완료율에는 넣지 않고 따로 센다)
+    replay_walks = [
+        walk
+        for walk in walks.values()
+        if walk.replay
     ]
 
     completed = sum(
@@ -170,6 +177,7 @@ def _build_summary(
         ),
 
         review_walks_started=len(review_walks),
+        replay_walks_started=len(replay_walks),
 
         review_walks_completed=sum(
             walk.status == "completed"
@@ -398,6 +406,7 @@ def _build_report_from_records(
         walks=WalkStat(
             completed=summary.walks_completed,
             reviews=summary.review_walks_completed,
+            replays=summary.replay_walks_started,
         ),
 
         emotion=emotion,

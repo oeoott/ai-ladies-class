@@ -26,6 +26,9 @@ class WalkStart(BaseModel):
     level: Level = "basic"
     day: Date | None = None  # 비우면 서버 날짜(한국 시간)
     review: bool = False  # 스티커판 복습이면 True (스티커 추가 없음)
+    # 놀이 골라서 다시 하기: 오늘 산책을 마친 뒤(또는 다시 들어와서) 고른 놀이 하나만 한 번 더 (스티커 추가 없음)
+    replay: bool = False
+    replay_step: int | None = Field(default=None, ge=0, le=2)  # 0 감정 탐색, 1 표정 거울, 2 동화 놀이
 
 
 def _now_iso() -> str:
@@ -42,6 +45,8 @@ class Walk(BaseModel):
     topic_id: TopicId
     level: Level
     review: bool
+    replay: bool = False  # 놀이 골라서 다시 하기 (WalkStart.replay)
+    replay_step: int | None = None
     step: int = 0  # 0 감정 탐색, 1 표정 거울, 2 동화
     status: WalkStatus = "inProgress"
 
@@ -833,8 +838,9 @@ class StoryDetailOut(StoryDetailStat):
 
 
 class WalkStat(BaseModel):
-    completed: int  # 복습 제외
+    completed: int  # 복습·다시 하기 제외
     reviews: int  # 복습으로 마친 산책
+    replays: int = 0  # 놀이 골라서 다시 하기로 한 놀이 수 (시작한 것)
 
 
 class LearningSummary(BaseModel):
@@ -855,6 +861,7 @@ class LearningSummary(BaseModel):
     # 복습 산책
     review_walks_started: int
     review_walks_completed: int
+    replay_walks_started: int = 0  # 놀이 골라서 다시 하기
 
     # 학습 1: 감정 탐색
     emotion_answers: int

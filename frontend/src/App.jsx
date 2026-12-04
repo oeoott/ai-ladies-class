@@ -9,6 +9,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
+import { ReplayChoices } from './ReplayChoices.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
@@ -33,6 +34,9 @@ import {
   beginWalk,
   emptySession,
   finishWalk,
+  finishReplay,
+  lessonTopicId,
+  startReplay,
   forToday,
   readSession,
   nextStickerTopic,
@@ -126,7 +130,7 @@ function LessonReady({ friend, level, onStart }) {
   )
 }
 
-function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, onReplay }) {
   const completionTitle = '동화 놀이를 마쳤어요'
   const praise = '친구의 반응을 살펴보고 이야기를 나눴어요!'
   const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
@@ -175,6 +179,11 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) 
             <p>{praise}</p>
           </div>
           <GuidePortrait className="reward-friend" friend={friend} />
+          {/* The sticker just earned, centred above the two buttons (one row, the same size). */}
+          {records.length > 0 && (
+            <div className="praise-sticker"><Stamp record={records[records.length - 1]} /></div>
+          )}
+          {onReplay && <ReplayChoices onPick={onReplay} />}
           <div className="praise-actions">
             <button type="button" className="primary" onClick={onFinish}>산책 마치기</button>
             <button type="button" className="edu-secondary" onClick={onBook}>스티커판 보기</button>
@@ -275,7 +284,7 @@ function App() {
     headwear: session.friendHeadwear,
     nickname: session.friendNickname,
   }
-  const topic = topics.find((t) => t.id === (session.reviewTopicId || session.topicId)) || topics[0]
+  const topic = topics.find((t) => t.id === lessonTopicId(session)) || topics[0]
   const showEntrance = !hasEntered || page === 'welcome'
   const learning = !showEntrance && (page === 'lesson' || page === 'placement')
   const inTale = page === 'lesson' && session.step === 2
@@ -340,22 +349,32 @@ function App() {
 
   // The walk is recorded on the server when available; the lesson never waits for it.
   const pendingWalk = useRef(null)
-  const walkKey = page === 'lesson' && !session.walkId
-    ? [session.day, topic.id, session.level, Boolean(session.reviewTopicId)].join('|')
-    : null
+  // A replayed play (놀이 골라서 다시 하기) is its own walk, marked replay with its play.
+  const keyOf = (s) => [s.day, lessonTopicId(s), s.level, Boolean(s.reviewTopicId), s.replay ? s.replay.step : ''].join('|')
+  const walkKey = page === 'lesson' && !session.walkId ? keyOf(session) : null
   useEffect(() => {
     if (!walkKey || !api.enabled || pendingWalk.current === walkKey) return
     pendingWalk.current = walkKey
-    const [day, topicId, level, review] = walkKey.split('|')
-    api.startWalk({ topicId, level, day, review: review === 'true' }).then((walk) => {
+    const [day, topicId, level, review, replayStep] = walkKey.split('|')
+    api.startWalk({ topicId, level, day, review: review === 'true', replayStep: replayStep === '' ? null : Number(replayStep) }).then((walk) => {
       if (pendingWalk.current === walkKey) pendingWalk.current = null
       if (!walk?.id) return
-      setSession((current) => current.page === 'lesson' && !current.walkId
-        && [current.day, current.reviewTopicId || current.topicId, current.level, Boolean(current.reviewTopicId)].join('|') === walkKey
+      setSession((current) => current.page === 'lesson' && !current.walkId && keyOf(current) === walkKey
         ? { ...current, walkId: walk.id }
         : current)
     })
   }, [walkKey])
+  function replay(step, topicId) {
+    history.current = []
+    setResuming(false)
+    setHasEntered(true)
+    setSession((current) => startReplay(current, step, topicId))
+  }
+  function endReplay() {
+    history.current = []
+    if (session.walkId) api.completeWalk(session.walkId)
+    setSession(finishReplay)
+  }
 
   function move(values) {
     setResuming(false)
@@ -654,6 +673,8 @@ function App() {
           friend={friend}
           finished={page === 'welcome' && finished}
           resuming={['placement', 'ready', 'lesson'].includes(page)}
+          onReplay={session.onboarded ? replay : null}
+          portrait={session.cardPortrait}
           hidden={Boolean(panel)}
           onEnter={enterForest}
         />
@@ -684,6 +705,7 @@ function App() {
                     <Lesson
                       progress={session}
                       onUpdate={move}
+                      onReplayDone={endReplay}
                       onComplete={() => {
                         setResuming(false)
                         history.current = []
@@ -706,6 +728,7 @@ function App() {
                         setSession((current) => startNextStickerLesson(current))
                       }}
                       onBook={() => patch({ page: 'stickers' })}
+                      onReplay={page === 'praise' && session.onboarded ? replay : null}
                       onFinish={() => setSession((current) => forToday({ ...current, page: 'welcome' }))}
                     />
                   )}
@@ -715,6 +738,15 @@ function App() {
           <div className="scene-resume" role="status">
             {resuming && <span>{resumePrompt}</span>}
           </div>
+          {/* The sticker board opened from today's 동화 놀이 끝 화면: ← 돌아가기 goes back to it. */}
+          {page === 'stickers' && !session.reviewTopicId && session.records.some((record) => record.date === session.day) && (
+            <div className="scene-back">
+              <button className="scene-tool scene-back-label" type="button" onClick={() => patch({ page: 'praise' })}>
+                <ArrowLeft aria-hidden="true" />
+                돌아가기
+              </button>
+            </div>
+          )}
           {(learning || page === 'ready') && (
             <div className="scene-back">
               <button className="scene-tool" type="button" onClick={previousScene} aria-label="이전">

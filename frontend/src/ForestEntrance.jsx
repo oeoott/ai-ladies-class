@@ -2,12 +2,15 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FriendLook } from './FriendLook.jsx'
+import { ReplayChoices } from './ReplayChoices.jsx'
 import './entrance.css'
 
 const walkDuration = 780
 
-export function ForestEntrance({ friend, finished, resuming = false, onEnter, hidden = false }) {
+// onReplay(step, topicId): a returning child may pick one play (놀이 골라서 하기) instead of the walk.
+export function ForestEntrance({ friend, finished, resuming = false, onEnter, onReplay = null, portrait, hidden = false }) {
   const [walking, setWalking] = useState(false)
+  const [picking, setPicking] = useState(false)
   const [loadedWalkImage, setLoadedWalkImage] = useState(null)
   const timer = useRef(null)
   const locked = useRef(false)
@@ -51,7 +54,11 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
         <h1 id="entrance-title">두들</h1>
       </div>
       <div className="entrance-clearing">
-        <div
+        {picking && onReplay && (
+          <ReplayChoices portrait={portrait} onBack={() => setPicking(false)}
+            onPick={(step, topicId) => { setPicking(false); onReplay(step, topicId) }} />
+        )}
+        <div hidden={picking && Boolean(onReplay)}
           className="entrance-walker"
           data-walk-ready={!!friend.walkImage && loadedWalkImage === friend.walkImage}
         >
@@ -69,15 +76,23 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
           )}
         </div>
       </div>
-      <button
-        type="button"
-        className="entrance-button"
-        aria-disabled={walking || undefined}
-        onClick={enter}
-      >
-        {resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}
-        <ArrowRight aria-hidden="true" />
-      </button>
+      <div className="entrance-actions">
+        <button
+          type="button"
+          className="entrance-button"
+          aria-disabled={walking || undefined}
+          onClick={enter}
+        >
+          {resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}
+          <ArrowRight aria-hidden="true" />
+        </button>
+        {onReplay && (
+          <button type="button" className="entrance-button is-secondary" aria-expanded={picking}
+            aria-disabled={walking || undefined} onClick={() => !walking && setPicking(!picking)}>
+            놀이 골라서 하기
+          </button>
+        )}
+      </div>
     </main>
   )
 }

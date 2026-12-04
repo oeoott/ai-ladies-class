@@ -272,6 +272,46 @@
   }
 }
 
+/* The walk button, and for a returning child 놀이 골라서 하기 beside it (cream, the same size). */
+.entrance-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+}
+@media (max-width: 500px) {
+  .entrance-actions {
+    flex-wrap: wrap;
+  }
+}
+.entrance-button.is-secondary {
+  background: #fff6df;
+  color: #215e42;
+  border-color: #c2a776;
+  box-shadow: 0 4px 0 #c7ae80;
+}
+/* Hover keeps the light card: only the border gets a little darker. */
+@media (hover: hover) {
+  .entrance-button.is-secondary:not([aria-disabled]):hover {
+    background: #fff6df;
+    border-color: #a49770;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .entrance-actions .entrance-button {
+    min-height: 56px;
+  }
+}
+.entrance-clearing .replay-choices {
+  align-self: center;
+  pointer-events: auto;
+  padding: 14px;
+  border: 1px solid #c2a776;
+  border-radius: var(--forest-card-radius);
+  background: #fff6df;
+}
+
 /* learning-feedback: the entrance stays mounted behind the forest; its walker is hidden there. */
 .forest-entrance.is-in-forest .entrance-walker {
   visibility: hidden;

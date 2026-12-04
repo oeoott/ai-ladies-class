@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { api, createApi } from '../src/api.js'
+import { TALK_TIMEOUT_MS, api, createApi } from '../src/api.js'
 
 test('api returns null without a server address and never sends', async () => {
   let sent = 0
@@ -117,4 +117,18 @@ test('walk lookup keeps missing, forbidden and offline distinct and uses the cur
     assert.deepEqual(seen, [{ url: 'http://server/walks/w%201', method: 'GET', auth: 'Bearer current' }])
   }
   assert.deepEqual(await createApi('').getWalk('w1'), { status: 0, data: null })
+})
+
+
+test('a replayed play is its own walk, marked replay with its play; the talk waits 8 seconds', async () => {
+  const sent = []
+  const online = createApi('http://server', { send: async (url, options) => {
+    sent.push(JSON.parse(options.body))
+    return { ok: true, status: 200, json: async () => ({ id: 'w1' }) }
+  } })
+  await online.startWalk({ childId: 'device-1', topicId: 'joy', level: 'basic', day: '2026-12-04', replayStep: 2 })
+  await online.startWalk({ childId: 'device-1', topicId: 'joy', level: 'basic', day: '2026-12-04' })
+  assert.deepEqual(sent[0], { child_id: 'device-1', topic_id: 'joy', level: 'basic', day: '2026-12-04', review: false, replay: true, replay_step: 2 })
+  assert.equal('replay' in sent[1], false)
+  assert.equal(TALK_TIMEOUT_MS, 8000)
 })

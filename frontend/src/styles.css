@@ -365,7 +365,7 @@ svg {
     gap: 12px 20px;
   }
   .reward-friend {
-    grid-area: 1 / 1 / 3 / 2;
+    grid-area: 1 / 1 / 4 / 2;
     width: min(28vw, 220px);
     height: min(52vh, 235px);
   }
@@ -402,6 +402,10 @@ svg {
 .scene-back .scene-tool {
   width: 48px;
   padding-inline: 0;
+}
+.scene-back .scene-tool.scene-back-label {
+  width: auto;
+  padding-inline: 14px 18px;
 }
 
 .stamp.stamp-next {

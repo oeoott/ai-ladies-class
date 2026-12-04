@@ -38,9 +38,12 @@ def guardian(c, email="parent@example.com"):
     return headers, child_id
 
 
-def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",),), mirror="camera", talk=(), done=True):
-    wid = c.post("/walks", json={"child_id": child_id, "topic_id": topic_id, "day": day, "review": review},
-                 headers=h).json()["id"]
+def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",),), mirror="camera", talk=(), done=True,
+         replay_step=None):
+    body = {"child_id": child_id, "topic_id": topic_id, "day": day, "review": review}
+    if replay_step is not None:
+        body.update(replay=True, replay_step=replay_step)
+    wid = c.post("/walks", json=body, headers=h).json()["id"]
     for i, selected in enumerate(picks):
         c.post(f"/lessons/emotion/walks/{wid}/answer", json={"selected": list(selected), "used_hint": i > 0}, headers=h)
     if mirror:
@@ -149,6 +152,16 @@ def test_placement_checks_input(c, body):
 
 
 # ---------- 리포트 ----------
+def test_report_counts_replays_apart_from_walks(c):
+    h, child_id = guardian(c)
+    walk(c, h, child_id, "2026-11-20")
+    # 놀이 골라서 다시 하기 (표정 거울, 동화 놀이): 산책 수에는 없고 다시 하기 수로 센다
+    walk(c, h, child_id, "2026-11-20", picks=(), mirror="touch", replay_step=1)
+    walk(c, h, child_id, "2026-11-20", picks=(), mirror=None, replay_step=2, done=False)
+    r = c.get(f"/children/{child_id}/report?from=2026-11-20&to=2026-11-20", headers=h).json()
+    assert r["walks"] == {"completed": 1, "reviews": 0, "replays": 2}
+
+
 def test_report_numbers(c, monkeypatch):
     h, child_id = guardian(c)
     # 기쁨: 답 2번(오답 → 단서 보고 정답), 카메라, 그림으로 대화 2턴
@@ -164,7 +177,7 @@ def test_report_numbers(c, monkeypatch):
 
     r = c.get(f"/children/{child_id}/report?from=2026-11-20&to=2026-11-22", headers=h).json()
     assert r["from_day"] == "2026-11-20" and r["to_day"] == "2026-11-22"
-    assert r["walks"] == {"completed": 2, "reviews": 1}
+    assert r["walks"] == {"completed": 2, "reviews": 1, "replays": 0}
     joy, surprise, sad, anger = r["emotion"]
     assert joy == {"topic_id": "joy", "label": joy["label"], "answers": 4, "correct": 3, "accuracy": 0.75, "hint_used": 1}
     assert anger["answers"] == 1 and anger["accuracy"] == 1.0 and anger["hint_used"] == 0

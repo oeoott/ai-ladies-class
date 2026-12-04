@@ -13,7 +13,7 @@ for (const [id, label] of Object.entries(FAKES)) {
 // Load the app modules only after the shared data has the fakes.
 const { topics, forToday, emptySession, beginWalk, finishWalk, nextStickerTopic } = await import('../src/session.js')
 const { forestTales } = await import('../src/forestTales.js')
-const { emotionRows, practiceEmotion } = await import('../src/dashboard.js')
+const { emotionRows, practiceEmotion, replayLine } = await import('../src/dashboard.js')
 
 test('topics come from the shared JSON, in its order', () => {
   assert.deepEqual(topics.map((t) => t.id), ['joy', 'surprise', 'sad', 'anger', 'fake1', 'fake2', 'fake3'])
@@ -46,4 +46,11 @@ test('the dashboard shows one row per emotion (7)', () => {
   assert.equal(rows.length, 7)
   assert.equal(rows[6].label, '가짜셋')
   assert.equal(practiceEmotion(stats), '가짜둘')
+})
+
+
+test('the dashboard shows replays apart from walks, only when there were some', () => {
+  assert.equal(replayLine({ walks: { completed: 3, reviews: 0, replays: 2 } }), '다시 하기 2번')
+  assert.equal(replayLine({ walks: { completed: 3, reviews: 0, replays: 0 } }), null)
+  assert.equal(replayLine({ walks: { completed: 3, reviews: 0 } }), null)
 })

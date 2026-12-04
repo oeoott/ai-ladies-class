@@ -84,6 +84,7 @@ def start_walk(
     if (
         config.settings.placement_level_sync
         and not body.review
+        and not body.replay
     ):
 
         placement = store.latest_placement(
@@ -107,6 +108,8 @@ def start_walk(
         topic_id=body.topic_id,
         level=level,
         review=body.review,
+        replay=body.replay,
+        replay_step=body.replay_step if body.replay else None,
         day=body.day or today_kst(),
     )
 
@@ -240,7 +243,7 @@ def complete_walk(
     # 복습 산책에는 새로운 스티커를 지급하지 않는다.
     given = (
         False
-        if walk.review
+        if walk.review or walk.replay
         else store.give_sticker(
             walk.child_id,
             walk.day,
