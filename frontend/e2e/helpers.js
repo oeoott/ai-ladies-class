@@ -125,7 +125,7 @@ const dialog = (page, name) => page.getByRole('dialog', { name })
 // First visit: parent email, guardian PIN, then precheck.
 export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await button(page, '시작하기').click()
-  await button(dialog(page, '마음숲을 시작해요'), '계정 없이 시작하기').click()
+  await button(dialog(page, '두들을 시작해요'), '계정 없이 시작하기').click()
   const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
