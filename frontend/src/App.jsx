@@ -9,7 +9,6 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
-import { ReplayChoices } from './ReplayChoices.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
@@ -36,7 +35,6 @@ import {
   finishWalk,
   finishReplay,
   lessonTopicId,
-  startReplay,
   forToday,
   readSession,
   nextStickerTopic,
@@ -132,7 +130,7 @@ function LessonReady({ friend, level, onStart }) {
   )
 }
 
-function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, onReplay }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) {
   const completionTitle = '동화 놀이를 마쳤어요'
   const praise = '친구의 반응을 살펴보고 이야기를 나눴어요!'
   const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
@@ -185,7 +183,6 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, on
           {records.length > 0 && (
             <div className="praise-sticker"><Stamp record={records[records.length - 1]} /></div>
           )}
-          {onReplay && <ReplayChoices onPick={onReplay} />}
           <div className="praise-actions">
             <button type="button" className="primary" onClick={onFinish}>산책 마치기</button>
             <button type="button" className="edu-secondary" onClick={onBook}>스티커판 보기</button>
@@ -366,12 +363,6 @@ function App() {
         : current)
     })
   }, [walkKey])
-  function replay(step, topicId) {
-    history.current = []
-    setResuming(false)
-    setHasEntered(true)
-    setSession((current) => startReplay(current, step, topicId))
-  }
   function endReplay() {
     history.current = []
     if (session.walkId) api.completeWalk(session.walkId)
@@ -675,8 +666,6 @@ function App() {
           friend={friend}
           finished={page === 'welcome' && finished}
           resuming={['placement', 'ready', 'lesson'].includes(page)}
-          onReplay={session.onboarded ? replay : null}
-          portrait={session.cardPortrait}
           hidden={Boolean(panel)}
           onEnter={enterForest}
         />
@@ -736,7 +725,6 @@ function App() {
                         setSession((current) => startNextStickerLesson(current))
                       }}
                       onBook={() => patch({ page: 'stickers' })}
-                      onReplay={page === 'praise' && session.onboarded ? replay : null}
                       onFinish={() => setSession((current) => forToday({ ...current, page: 'welcome' }))}
                     />
                   )}

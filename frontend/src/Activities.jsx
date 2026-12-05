@@ -194,8 +194,8 @@ function FaceDetail({ feeling }) {
   )
 }
 // onVoiceDone: called once the line has been read (and its short hold), e.g. to read the next line.
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, spokenLine, voiceHold, liveVoice, focusKey = title, narrator = false, onVoiceDone }) {
-  useNarration(voiceLine, onVoiceDone, narrator, { spoken: spokenLine, hold: voiceHold, liveVoice })
+function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, spokenLine, voiceHold, liveVoice, recordingUrl, focusKey = title, narrator = false, onVoiceDone }) {
+  useNarration(voiceLine, onVoiceDone, narrator, { spoken: spokenLine, hold: voiceHold, liveVoice, recordingUrl })
   const heading = useRef(null)
   const id = useId()
   useEffect(() => {
@@ -829,7 +829,7 @@ const JOY_MIRROR_LINES = [
   '아름이도 사진 속 친구처럼 기쁜 표정을 직접 만들어 보자!',
 ]
 const JOY_MIRROR_PRAISE = [
-  '우와! 두 번째 스티커까지 모았네!',
+  '아름아~, 두 번째 스티커까지 모았네!',
   '기쁜 표정이 정말 멋졌어!',
   '이제 동화 속으로 들어가서 내가 기뻐하는 이야기도 함께 볼까?',
 ]
@@ -875,8 +875,13 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
     : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
     : scoreLine ?? fact.motion
   const joyPhoto = feeling === 'joy' ? 'joy-mirror.png' : undefined
-  const practicing = state.mirrorPhase === 'practice'
-  const guidance = joyPhoto && !scoring ? JOY_MIRROR_LINES : [practiceLine]
+  const practicing = Boolean(joyPhoto) || state.mirrorPhase === 'practice'
+  const [joyGuideDone, setJoyGuideDone] = useState(false)
+  const guidance = joyPhoto && !scoring
+    ? (joyGuideDone ? '' : JOY_MIRROR_LINES.join(' '))
+    : practiceLine
+  const showPracticeLine = !joyPhoto || (scoring && !calibrating &&
+    !['입꼬리를 위로 올려 봐요.', '그 표정으로 잠깐 있어 봐요.'].includes(practiceLine))
   const cameraOn = camera.status === 'on' || camera.status === 'waiting'
   const cameraLabel = {
     on: '카메라 끄기',
@@ -891,6 +896,21 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   useEffect(() => {
     if (joyPhoto && active && (pastPractice || resultStars !== null)) finishJoy()
   }, [joyPhoto, active, pastPractice, resultStars])
+  useEffect(() => {
+    if (!joyPhoto || !joyGuideDone || !active || zoomed || scoring ||
+      camera.status === 'waiting' || resultStars !== null || pastPractice) return
+    let timer
+    const schedule = () => {
+      clearTimeout(timer)
+      if (!document.hidden) timer = setTimeout(() => finishJoy(), 4000)
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [joyPhoto, joyGuideDone, active, zoomed, scoring, camera.status, resultStars, pastPractice])
   if (joyPhoto && pastPractice) return null
   if (state.mirrorPhase === 'express' || (chosen && ['response', 'answer'].includes(state.mirrorPhase))) {
     const showingAnswer = state.mirrorPhase === 'answer'
@@ -944,11 +964,10 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       title={practicing ? '표정을 따라 해 봐요' : '친구의 표정을 살펴봐요'}
       className="edu-mirror-book"
       focusKey="mirror-practice"
-      voiceLine={joyPhoto && zoomed ? '' : guidance.join(' ')}
+      voiceLine={joyPhoto && zoomed ? '' : guidance}
       liveVoice={joyPhoto ? JOY_INTRO_VOICE : undefined}
-      voiceHold={joyPhoto ? 4000 : undefined}
-      onVoiceDone={joyPhoto && practicing && !zoomed && !scoring &&
-        camera.status !== 'waiting' && resultStars === null ? express : undefined}
+      voiceHold={joyPhoto ? 0 : undefined}
+      onVoiceDone={joyPhoto && !joyGuideDone && !zoomed ? () => setJoyGuideDone(true) : undefined}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <div className="edu-mirror-pages">
@@ -968,7 +987,7 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
         </div>
       }
     >
-      {(!joyPhoto || scoring) && (
+      {showPracticeLine && (
         <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')}
           role={scoring ? 'status' : undefined}>{practiceLine}</p>
       )}
@@ -988,7 +1007,8 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       {scoring && view?.phase === 'scoring' && <MirrorStars count={view.stars} />}
       <div className="edu-mirror-actions">
         {practicing && allowed && (
-          <button className="edu-secondary edu-mirror-camera-button" type="button" onClick={cameraOn ? camera.off : camera.start}>
+          <button className="edu-secondary edu-mirror-camera-button" type="button"
+            disabled={Boolean(joyPhoto) && !joyGuideDone} onClick={cameraOn ? camera.off : camera.start}>
             <Camera size={19} aria-hidden="true" /> {cameraLabel}
           </button>
         )}
@@ -1494,9 +1514,8 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, t
     return (
       <Board title={title} description={joyMirror ? undefined : praise}
         voiceLine={joyMirror ? JOY_MIRROR_PRAISE.join(' ') : praise}
-        liveVoice={joyMirror ? JOY_INTRO_VOICE : undefined}
+        recordingUrl={joyMirror ? import.meta.env.BASE_URL + 'audio/raon/joy-mirror-areum-completion.mp3' : undefined}
         className="edu-lesson-complete" illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
-        {joyMirror && JOY_MIRROR_PRAISE.map((line) => <p key={line} className="edu-response-copy">{line}</p>)}
         <LessonStickerCalendar key={step} day={progress.day} friend={friend} step={step} />
         {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}
         <Action onClick={progress.replay ? onReplayDone : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>

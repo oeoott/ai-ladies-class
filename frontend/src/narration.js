@@ -14,7 +14,7 @@ let provider = null
 let micOpen = false
 
 export function setSpeechProvider(next) {
-  stopNarration()
+  if (!current?.pause) stopNarration()
   provider = next
 }
 
@@ -57,7 +57,7 @@ export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVo
       onEnd?.()
     }
     const fallback = () => {
-      if (current === clip) narrate(text, { onStart, onEnd, role })
+      if (current === clip) narrate(text, { onStart, onEnd, role, liveVoice })
     }
     clip.onerror = fallback
     clip.play().catch(fallback)
@@ -177,7 +177,7 @@ export function voiceFor(text, { narrator = false, voice = null, spoken } = {}) 
 
 // spoken: what the machine voice reads when there is no recording (voiceFor). hold: the pause after the line
 // before onComplete (ms).
-export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue, onPlaybackStart } = {}) {
+export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue, onPlaybackStart, recordingUrl } = {}) {
   const active = useContext(NarrationActive)
   const voice = useContext(NarrationVoice)
   const { recording, speak, role } = voiceFor(text, { narrator, voice, spoken })
@@ -207,7 +207,7 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
       if (document.hidden) return
       if (autoAdvance) advanceAfter(readingTime + holdAfterNarration)
       narrate(speak, {
-        recording: liveVoice ? undefined : recording,
+        recording: recordingUrl || (liveVoice ? undefined : recording),
         role,
         liveVoice,
         onStart: () => {
@@ -219,7 +219,7 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
     }
     const onVisibilityChange = () => {
       if (document.hidden) pause()
-      else if (autoAdvance) start()
+      else if (autoAdvance || recordingUrl) start()
     }
     start()
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -229,5 +229,5 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
       window.removeEventListener('pagehide', pause)
       pause()
     }
-  }, [text, speak, active, autoAdvance, recording, role, hold, liveVoice, cue])
+  }, [text, speak, active, autoAdvance, recording, role, hold, liveVoice, cue, recordingUrl])
 }
