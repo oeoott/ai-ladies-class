@@ -477,14 +477,20 @@ function PanelDialog({
         </div>
       )}
       {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
-      {(mode === 'together' || mode === 'bringParent') && (
-        <GuidePortrait friend={friend} className="parent-prompt-guide" />
-      )}
       {mode === 'together' && (
-        <div className="forest-panel-menu">
-          <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>함께 있어요</button>
-          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('bringParent')}>혼자 있어요</button>
+        <div className="forest-portrait-choices parent-choices">
+          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
+            <img src={import.meta.env.BASE_URL + 'art/parent-together.png'} alt="" />
+            <span>함께 있어요</span>
+          </button>
+          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('bringParent')}>
+            <img src={import.meta.env.BASE_URL + 'art/parent-alone.png'} alt="" />
+            <span>혼자 있어요</span>
+          </button>
         </div>
+      )}
+      {mode === 'bringParent' && (
+        <GuidePortrait friend={friend} className="parent-prompt-guide" />
       )}
       {mode === 'bringParent' && (
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>

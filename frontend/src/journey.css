@@ -80,19 +80,30 @@
 .journey-stop-label {
   display: inline-flex;
   gap: 0.22rem;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
   max-width: 100%;
   line-height: 1.35;
 }
 
 .journey-marker {
-  color: #4d6347;
-  font-size: 0.78em;
+  flex: none;
+  width: clamp(20px, 3.4vw, 34px);
+  aspect-ratio: 1;
+  background: url('/art/journey-hand-steps.png') 0% 48% / 300% auto no-repeat;
+}
+.journey-stop:nth-child(2) .journey-marker {
+  background-position-x: 50%;
+}
+.journey-stop:nth-child(3) .journey-marker {
+  background-position-x: 100%;
 }
 
 .journey-stage-name {
+  font-size: clamp(0.94rem, 5.1cqi, 1.5rem);
   font-weight: inherit;
+  line-height: 1.15;
+  transform: translateY(0.1em);
   word-break: keep-all;
 }
 
@@ -162,6 +173,7 @@
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .journey-complete-sticker { width: 28px; }
+  .journey-marker { width: 22px; }
 }
 
 @container (max-width: 16rem) {
@@ -169,8 +181,8 @@
     padding-inline: 2px;
   }
 
-  .journey-stop .journey-marker {
-    display: none;
+  .journey-marker {
+    width: 19px;
   }
 }
 

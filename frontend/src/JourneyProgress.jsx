@@ -21,9 +21,7 @@ export function JourneyProgress({ friend, step, completed = false }) {
               aria-current={index === step ? 'step' : undefined}
             >
               <span className="journey-stop-label">
-                <span className="journey-marker" aria-hidden="true">
-                  {index + 1}
-                </span>
+                <span className="journey-marker" aria-hidden="true" />
                 <span className="journey-stage-name">{label}</span>
               </span>
               {done && (

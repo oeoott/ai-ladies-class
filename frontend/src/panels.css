@@ -443,6 +443,30 @@
   margin-bottom: 12px;
 }
 
+.forest-panel.is-together .forest-panel-head {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  gap: 4px;
+}
+.forest-panel.is-together .forest-panel-head h2 {
+  grid-column: 2;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.3rem, 4.4vw, 2rem);
+}
+.forest-panel.is-together .forest-panel-head .forest-panel-iconbtn {
+  justify-self: end;
+}
+.forest-portrait-choices.parent-choices img {
+  object-fit: contain;
+}
+.forest-panel .parent-choices .forest-panel-secondary {
+  padding: clamp(8px, 2vw, 14px);
+  gap: 8px;
+  font-size: clamp(0.96rem, 2.5vw, 1.2rem);
+}
+.forest-panel.is-together,
 .forest-panel.is-portrait,
 .forest-panel.is-chooseFriend {
   width: min(536px, calc(100vw - 36px));
