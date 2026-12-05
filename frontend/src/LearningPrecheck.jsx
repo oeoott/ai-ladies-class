@@ -70,7 +70,9 @@ export function LearningPrecheck({ background, onComplete }) {
           {step > 0 && (
             <div className="precheck-progress">
               <span>STEP 0{step} / 0{questionCount}</span>
-              <progress aria-label="사전 체크 진행 단계" value={step} max={questionCount} />
+              <div className="precheck-track">
+                <progress aria-label="사전 체크 진행 단계" value={step} max={questionCount} />
+              </div>
             </div>
           )}
           {step === 0 && (
