@@ -14,7 +14,26 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 .precheck-form.precheck-intro {
-  grid-template-rows: auto auto auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.precheck-intro-friend {
+  justify-self: center;
+  width: clamp(88px, 15vmin, 144px);
+  height: clamp(88px, 15vmin, 144px);
+  object-fit: contain;
+  margin-block: clamp(8px, 2.5vh, 24px);
+}
+.precheck-form.precheck-intro .forest-panel-head {
+  margin-bottom: 0;
+}
+.precheck-form.precheck-intro h1 {
+  font-family: inherit;
+  font-size: clamp(1.55rem, 3.6vw, 2.65rem);
+  font-weight: 780;
+  line-height: 1.32;
+}
+.precheck-intro .precheck-body {
   align-content: center;
 }
 .learning-precheck h1 {
@@ -39,7 +58,6 @@
 .precheck-summary {
   align-self: center;
   text-align: center;
-  margin-block: clamp(12px, 4vh, 38px);
 }
 .learning-precheck .precheck-summary p {
   max-width: 38rem;
@@ -121,9 +139,10 @@
 }
 .forest-panel .precheck-start {
   justify-self: center;
-  width: max(9rem, 33.333%);
-  min-height: clamp(54px, 9vh, 78px);
-  font-size: var(--forest-prompt-size);
+  width: 100%;
+  min-height: clamp(52px, 7vh, 64px);
+  border-radius: var(--forest-pill-radius);
+  font-size: 1.125rem;
 }
 .forest-panel .precheck-arrow {
   position: absolute;

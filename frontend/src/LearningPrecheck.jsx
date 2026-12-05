@@ -31,7 +31,7 @@ function RadioCards({ name, options, value, onChange }) {
   )
 }
 
-export function LearningPrecheck({ childName, background, onComplete }) {
+export function LearningPrecheck({ background, onComplete }) {
   const [step, setStep] = useState(0)
   const [reading, setReading] = useState('')
   const [focusTime, setFocusTime] = useState('')
@@ -40,10 +40,7 @@ export function LearningPrecheck({ childName, background, onComplete }) {
   const [none, setNone] = useState(false)
   const heading = useRef(null)
   const id = useId()
-  const name = childName || '아름이'
-  const title = step === 0
-    ? `학습을 시작하기 전에 ${name}에 대해 알려주세요!`
-    : `${name}의 가능성을 알아보아요`
+  const name = '아름이'
   const canContinue = [true, reading, focusTime, expression, none || discomfort.trim()][step]
 
   useLayoutEffect(() => {
@@ -63,8 +60,11 @@ export function LearningPrecheck({ childName, background, onComplete }) {
       <img className="scene-landscape" src={background} alt="" />
       <form className={`forest-panel precheck-form ${step === 0 ? 'precheck-intro' : 'precheck-question'}`}
         onSubmit={submit} autoComplete="off">
+        {step === 0 && <img className="precheck-intro-friend" src={import.meta.env.BASE_URL + 'art/bear.webp'} alt="" />}
         <div className="forest-panel-head">
-          <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{title}</h1>
+          <h1 ref={heading} id={id + '-title'} tabIndex={-1}>
+            {step === 0 ? <>학습을 시작하기 전에<br />{name}에 대해 알려주세요!</> : `${name}의 가능성을 알아보아요`}
+          </h1>
         </div>
         <div className="precheck-body">
           {step > 0 && (
