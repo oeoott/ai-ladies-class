@@ -2,7 +2,7 @@
 // existing guardian account from the parent email screen.
 import { expect, test } from '@playwright/test'
 import { BACKEND, OFFLINE, ONLINE } from './ports.js'
-import { GUARDIAN_KEY, PIN, prepare, readStored } from './helpers.js'
+import { GUARDIAN_KEY, PIN, prepare, readStored, startPlacement } from './helpers.js'
 
 const dialog = (page, name) => page.getByRole('dialog', { name })
 const back = (page) => page.getByRole('dialog').getByRole('button', { name: '뒤로 가기' })
@@ -66,6 +66,7 @@ test('첫 방문: 둘째 화면부터 ← 로 한 단계씩 돌아가고, 첫 �
   await back(page).click()
   await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
+  await startPlacement(page)
   await expect(page.getByRole('heading', { name: '기쁜 얼굴을 눌러 보아요.', exact: true })).toBeVisible({ timeout: 20_000 })
 })
 
@@ -107,6 +108,7 @@ test('첫 방문: 부모님 이메일에서 "이미 계정이 있어요"로 로�
   await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '여자아이' }).click()
   await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '토끼 보리' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
+  await startPlacement(page)
   await expect(page.getByRole('heading', { name: '기쁜 얼굴을 눌러 보아요.', exact: true })).toBeVisible({ timeout: 20_000 })
   await expect.poll(async () => {
     const children = await request.get(BACKEND + '/children', { headers: { Authorization: 'Bearer ' + guardian.token } })

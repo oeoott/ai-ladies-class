@@ -83,6 +83,7 @@ class EmotionLesson(BaseModel):
 class EmotionAnswer(BaseModel):
     selected: list[str] = Field(min_length=1)
     used_hint: bool = False
+    elapsed_ms: int | None = Field(default=None, ge=0, le=3_600_000, strict=True)
 
 
 class EmotionResult(BaseModel):
@@ -619,6 +620,8 @@ class EmotionDetailStat(BaseModel):
 
     hint_used: int = 0
     hint_rate: float | None = None
+    timed_answers: int = 0
+    total_elapsed_ms: int | None = None
 
 
 class EmotionTopicDetail(EmotionDetailStat):

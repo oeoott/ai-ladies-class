@@ -331,7 +331,7 @@ function App() {
   function retest() {
     history.current = []
     const returnPage = page === 'placement' ? session.retestReturn : session.onboarded ? page : null
-    patch({ page: 'placement', placement: null, retestReturn: returnPage })
+    patch({ page: 'placement', placement: { noticePending: true }, retestReturn: returnPage })
     setPanel(null)
   }
   function open(mode, origin) {
@@ -385,7 +385,7 @@ function App() {
     followFriend(id, '')
   }
   function startPlacement() {
-    patch({ page: 'placement', placement: null })
+    patch({ page: 'placement', placement: { noticePending: true } })
     setPanel(null)
   }
   function afterTest(level, answers) {

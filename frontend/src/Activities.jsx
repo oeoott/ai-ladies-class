@@ -183,10 +183,15 @@ function FaceDetail({ feeling }) {
   )
 }
 function ChoiceFeedback({ correct, message, action, onContinue }) {
+  return (
+    <LearningDialog title={correct ? '참 잘했어요!' : '한 번 더 시도해 볼까요?'}
+      icon={correct ? '✓' : '↻'} {...{ message, action, onContinue }} />
+  )
+}
+function LearningDialog({ title, icon, message, action, onContinue }) {
   const dialog = useRef(null)
   const titleId = useId()
   const messageId = useId()
-  const title = correct ? '참 잘했어요!' : '한 번 더 시도해 볼까요?'
   useNarration(message ? `${title} ${message}` : title)
   useLayoutEffect(() => {
     const element = dialog.current
@@ -200,7 +205,7 @@ function ChoiceFeedback({ correct, message, action, onContinue }) {
   return (
     <dialog ref={dialog} className="edu-choice-feedback" aria-labelledby={titleId} aria-describedby={messageId}
       onCancel={(event) => { event.preventDefault(); onContinue() }}>
-      <span className="edu-choice-feedback-icon" aria-hidden="true">{correct ? '✓' : '↻'}</span>
+      {icon && <span className="edu-choice-feedback-icon" aria-hidden="true">{icon}</span>}
       <h2 id={titleId}>{title}</h2>
       <p id={messageId}>{message}</p>
       <button type="button" className="edu-primary" autoFocus onClick={onContinue}>{action}</button>
@@ -319,6 +324,15 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
     if (idx === 0) onUpdate({ placement: { index: 1, usedHint: Boolean(state.usedHint), answers } })
     else onDone(state.usedHint ? 'basic' : 'expand', answers)
   }
+  if (state.noticePending) {
+    return (
+      <Board title="준비 산책" voiceLine="">
+        <LearningDialog title="학습 진단을 시작해요"
+          message="감정 탐색 전에 알맞은 연습을 찾을 수 있도록 표정 카드 두 문제를 풀어요."
+          action="시작하기" onContinue={() => onUpdate({ placement: { noticePending: false } })} />
+      </Board>
+    )
+  }
   if (!state.introduced && !state.choice) {
     return (
       <EmotionIntroduction
@@ -368,6 +382,26 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   // Older walks saved word choices before the introductory scenes existed.
   const phase = state.practicePhase || (state.selected || state.solved ? 'words' : 'intro')
   const cueFound = state.cue === practice.target
+  const elapsed = useRef(0)
+  const started = useRef(null)
+  useEffect(() => {
+    if (!active || phase !== 'words' || state.solved) return
+    function pause() {
+      if (started.current === null) return
+      elapsed.current += performance.now() - started.current
+      started.current = null
+    }
+    function syncVisibility() {
+      if (document.hidden) pause()
+      else if (started.current === null) started.current = performance.now()
+    }
+    syncVisibility()
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+      pause()
+    }
+  }, [active, phase, state.solved])
   const card = (
     <figure className="edu-figure">
       <EmotionCard feeling={feeling} />
@@ -387,6 +421,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   }
   if (phase === 'experiment' || phase === 'discovery') {
     const revealed = phase === 'discovery'
+    const flowerOnly = !revealed && feeling === 'joy'
     return (
       <Board
         title={revealed ? practice.afterTitle : practice.beforeTitle}
@@ -394,8 +429,8 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         voiceLine={revealed ? (state.cue ? '' : practice.reaction + ' ' + practice.cueQuestion) : practice.before}
         guide={revealed && <GuidePortrait friend={friend} active={active} />}
         illustration={
-          <div className="edu-figure practice-field">
-            {revealed ? <FaceDetail feeling={feeling} /> : (
+          <div className={'edu-figure practice-field' + (flowerOnly ? ' practice-field-solo' : '')}>
+            {revealed ? <FaceDetail feeling={feeling} /> : !flowerOnly && (
               <figure className="practice-field-friend">
                 <Portrait friend={friend} feeling="neutral" active={active} gesture="listen" />
               </figure>
@@ -443,7 +478,11 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   const done = Boolean(state.solved)
   // The server only keeps a record; the screen judges answers on its own.
   function record(choice) {
-    if (walkId) api.answerEmotion(walkId, { selected: choice, usedHint: Boolean(state.hinted) })
+    const current = started.current === null ? 0 : performance.now() - started.current
+    const elapsedMs = Math.min(3_600_000, Math.round(elapsed.current + current))
+    started.current = null
+    elapsed.current = 0
+    if (walkId) api.answerEmotion(walkId, { selected: choice, usedHint: Boolean(state.hinted), elapsedMs })
   }
   function pick(word) {
     if (done) return

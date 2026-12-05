@@ -50,7 +50,9 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   ]))
   const body = (path) => sent.find((s) => s.path === path).body
   expect(body('/walks')).toMatchObject({ topic_id: topicId, level: 'expand', day: today(), review: false })
-  expect(body(`/lessons/emotion/walks/${walkId}/answer`)).toEqual({ selected: [e.word, e.kin], used_hint: false })
+  expect(body(`/lessons/emotion/walks/${walkId}/answer`)).toEqual({
+    selected: [e.word, e.kin], used_hint: false, elapsed_ms: expect.any(Number),
+  })
   expect(body(`/lessons/mirror/walks/${walkId}/record`)).toEqual({ mode: 'camera', score: null, skipped: false })
   expect(body(`/lessons/story/walks/${walkId}/action`)).toEqual({ action_index: 0 })
   const turns = sent.filter((s) => /^\/conversations\/[^/]+\/turn$/.test(s.path)).map((s) => s.body)

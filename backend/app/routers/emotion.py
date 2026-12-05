@@ -49,6 +49,7 @@ def answer(
         selected=body.selected,
         correct=correct,
         used_hint=body.used_hint,
+        **body.model_dump(include={"elapsed_ms"}, exclude_none=True),
     )
     if correct:
 

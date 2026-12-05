@@ -55,6 +55,10 @@ def _summarize(
         record.get("used_hint") is True
         for record in records
     )
+    durations = [
+        duration for record in records
+        if type(duration := record.get("elapsed_ms")) is int and 0 <= duration <= 3_600_000
+    ]
 
     responses_by_walk = Counter(
         record["walk_id"]
@@ -80,6 +84,8 @@ def _summarize(
         accuracy=_ratio(correct, graded),
         hint_used=hint_used,
         hint_rate=_ratio(hint_used, answers),
+        timed_answers=len(durations),
+        total_elapsed_ms=sum(durations) if durations else None,
     )
 
 

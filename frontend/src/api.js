@@ -109,7 +109,9 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
       { path: who.childId ? `/children/${id(who.childId)}/placement` : null, body: { answers, level } }
     )),
     // 학습 1 감정 탐색
-    answerEmotion: (walkId, { selected, usedHint = false }) => post(`/lessons/emotion/walks/${id(walkId)}/answer`, { selected, usedHint }),
+    answerEmotion: (walkId, { selected, usedHint = false, elapsedMs }) => post(
+      `/lessons/emotion/walks/${id(walkId)}/answer`, { selected, usedHint, elapsedMs }
+    ),
     // 학습 2 표정 거울
     recordMirror: (walkId, { mode, score = null, skipped = false }) => post(`/lessons/mirror/walks/${id(walkId)}/record`, { mode, score, skipped }),
     // 학습 3 동화·대화 (대화 시작·턴은 화면이 답을 기다린다)

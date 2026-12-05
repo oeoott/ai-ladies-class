@@ -129,6 +129,7 @@ def test_duplicate_emotion_answer(env):
     body = {
         "selected": ["기뻐요"],
         "used_hint": False,
+        "elapsed_ms": 1250,
     }
 
     for _ in range(2):
@@ -144,9 +145,20 @@ def test_duplicate_emotion_answer(env):
 
         assert response.status_code == 200
 
-    assert len(
-        attempts(store, child_id, "emotion")
-    ) == 1
+    saved = attempts(store, child_id, "emotion")
+    assert len(saved) == 1
+    assert saved[0]["elapsed_ms"] == 1250
+
+    day = store.get_walk(walk_id).day.isoformat()
+    report = client.get(
+        f"/children/{child_id}/report",
+        headers=headers,
+        params={"from": day, "to": day},
+    )
+    assert report.status_code == 200
+    basic = report.json()["emotion_by_level"][0]
+    assert basic["timed_answers"] == 1
+    assert basic["total_elapsed_ms"] == 1250
 
     # 실제 새로운 학습 시도는 별도 저장
     response = client.post(

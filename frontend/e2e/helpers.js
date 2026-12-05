@@ -137,6 +137,13 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
   await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
   await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
+  await startPlacement(page)
+}
+
+export async function startPlacement(page) {
+  const notice = dialog(page, '학습 진단을 시작해요')
+  await expect(notice.getByText(/표정 카드 두 문제/)).toBeVisible()
+  await button(notice, '시작하기').click()
 }
 
 // Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
@@ -165,6 +172,7 @@ export async function emotionLesson(page, topicId, level) {
   const retry = dialog(page, '한 번 더 시도해 볼까요?')
   const praise = dialog(page, '참 잘했어요!')
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
+  if (topicId === 'joy') await expect(page.locator('.practice-field-friend')).toHaveCount(0)
   await button(page, p.action).click()
   await expect(heading(page, p.afterTitle)).toBeVisible()
   if (level === 'basic') {
