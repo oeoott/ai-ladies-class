@@ -682,9 +682,8 @@
 }
 .edu-face-zoom[open] {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  gap: clamp(10px, 2vmin, 18px);
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
 }
 .edu-face-zoom::backdrop {
   background: rgb(0 0 0 / 55%);
@@ -694,11 +693,28 @@
   height: 100%;
   max-width: 100%;
 }
-.edu-board .edu-face-zoom .edu-face-zoom-close {
-  align-self: center;
-  min-width: min(100%, 220px);
-  min-height: max(56px, var(--forest-action-height)); /* a big target for small hands */
+.edu-face-zoom > .edu-emotion-card {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
+
+.edu-board .edu-face-zoom .edu-face-zoom-close {
+  position: absolute;
+  z-index: 1;
+  inset: 8px 8px auto auto;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dbcfaa;
+  border-radius: 50%;
+  color: #254a38;
+  background: #fffcf1;
+  box-shadow: 0 3px 10px #253b3438;
+}
+.edu-board .edu-face-zoom .edu-face-zoom-close:hover { background: #e9f0dd; }
 @media (prefers-reduced-motion: no-preference) {
   .edu-face-zoom[open],
   .edu-face-zoom[open]::backdrop {
@@ -1165,107 +1181,6 @@
   45% { transform: rotate(-3deg) translateX(-3px); }
 }
 
-/* 놀이 골라서 다시 하기: three picture cards in one row (the end screen and the entrance). */
-.replay-choices {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  width: min(100%, 560px);
-}
-.replay-choices h2 {
-  color: #284c38;
-  font: 400 clamp(20px, 2.2vw, 26px) / 1.3 var(--display);
-}
-.replay-head {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  width: 100%;
-  padding: 0 96px;
-}
-.replay-back {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--forest-card-radius);
-  background: transparent;
-  color: #355f4b;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-.replay-back:focus-visible {
-  outline: 3px solid #236889;
-  outline-offset: 2px;
-}
-@media (max-width: 500px) {
-  .replay-head {
-    padding: 0 0 0 80px;
-    justify-content: flex-start;
-  }
-}
-.replay-choices ul {
-  display: flex;
-  gap: var(--forest-action-gap);
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.replay-choices li {
-  flex: 1 1 0;
-  min-width: 0;
-}
-.replay-card {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 8px 12px;
-  border: 1px solid var(--forest-line);
-  border-radius: var(--forest-card-radius);
-  background: #fff6df;
-  color: #355f4b;
-  font-size: clamp(18px, 1.8vw, 22px);
-  font-weight: 700;
-  cursor: pointer;
-}
-.replay-card img {
-  width: clamp(64px, 9vw, 104px);
-  aspect-ratio: 1;
-  object-fit: contain;
-}
-.replay-card:focus-visible {
-  outline: 3px solid #236889;
-  outline-offset: 3px;
-}
-@media (hover: hover) {
-  .replay-card:hover {
-    background: #fff6df;
-    border-color: #a49770;
-  }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .replay-choices {
-    gap: 6px;
-  }
-  .replay-card {
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    padding: 4px 8px;
-    font-size: 18px;
-  }
-  .replay-card img {
-    width: 44px;
-  }
-}
-
-
 .edu-lesson-complete .edu-task {
   gap: 12px;
 }
@@ -1372,126 +1287,217 @@
 
 /* Keep the mirror and its example on the same spread, with the guide underneath. */
 .edu-board.edu-mirror-book {
-  width: min(100%, 800px);
-  grid-template: 'illustration' auto 'instruction' auto / minmax(0, 1fr);
-  gap: clamp(8px, 1.6dvh, 16px);
-  justify-items: stretch;
+  width: min(100%, 1140px);
+  grid-template: "illustration instruction" auto / minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 60px);
 }
+
 .edu-mirror-pages {
   grid-area: illustration;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 2px;
-  padding: clamp(5px, 1vw, 10px);
-  border: 2px solid var(--forest-card-edge);
-  border-radius: var(--forest-card-radius);
-  background: linear-gradient(90deg, var(--forest-card) 48%, #d7c59b 50%, var(--forest-card) 52%);
-  box-shadow: var(--forest-card-shadow);
+  gap: 12px;
+  align-items: center;
 }
-.edu-mirror-pages > :only-child {
-  width: min(100%, 380px);
-  justify-self: center;
-}
+
 .edu-mirror-pages > .edu-mirror-figure {
+  position: relative;
   grid-area: auto;
-  gap: 4px;
-  padding-inline: 4px;
+  min-width: 0;
+  margin: 0;
 }
+
+.edu-mirror-pages > .edu-mirror-figure:only-child {
+  width: min(100%, 510px);
+  justify-self: end;
+}
+
 .edu-mirror-pages .edu-mirror-figure > .edu-emotion-card,
 .edu-mirror-pages .edu-camera {
   width: 100%;
-  height: min(35dvh, 38vw, 320px);
-  max-height: none;
-  aspect-ratio: auto;
-  border: 0;
-  border-radius: 14px;
-  box-shadow: none;
-  margin: 0;
-  padding: 0;
-}
-.edu-mirror-pages .edu-mirror-figure > .edu-emotion-card {
+  aspect-ratio: 1;
+  min-height: 0;
+  height: auto;
+  max-height: min(60dvh, 510px);
   object-fit: cover;
-  object-position: center 45%;
-}
-.edu-mirror-pages .edu-camera {
-  margin-inline: 4px;
-  width: calc(100% - 8px);
-}
-.edu-mirror-book .edu-board-guide {
-  position: relative;
-}
-.edu-mirror-book .edu-board-guide > .edu-portrait {
-  position: absolute;
-  top: 8px;
-  right: 14px;
-  height: clamp(42px, 8dvh, 68px);
+  object-position: center 44%;
+  border: 0;
+  border-radius: 30px;
+  box-shadow: 0 14px 32px #183b344a;
   margin: 0;
 }
+
+.edu-mirror-book .edu-mirror-figure > .edu-mirror-zoom {
+  position: absolute;
+  inset: auto 12px 12px auto;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 1px solid #fff9e5;
+  border-radius: 14px;
+  background: #fffaed;
+  color: #234837;
+  box-shadow: 0 3px 12px #172d3440;
+}
+
+.edu-mirror-book .edu-mirror-zoom:hover { background: #e3efd9; }
+
+.edu-mirror-book .edu-board-guide {
+  display: grid;
+  grid-template: "friend" auto "instruction" auto / minmax(0, 1fr);
+  min-width: 0;
+  justify-items: center;
+}
+
+.edu-mirror-book .edu-board-guide > .edu-portrait {
+  position: relative;
+  z-index: 1;
+  width: auto;
+  grid-area: friend;
+  max-width: 100%;
+  height: clamp(110px, 32dvh, 305px);
+  margin: 0 0 -8px;
+}
+
 .edu-mirror-book .edu-paper {
   width: 100%;
-  padding: 12px clamp(12px, 3vw, 28px);
+  padding: clamp(14px, 3vw, 30px);
+  border: 1px solid #e4d7ab;
+  border-radius: 24px;
+  background: #fffdf3;
+  box-shadow: 0 10px 24px #24473332;
 }
+
 .edu-mirror-book .edu-paper .edu-header {
-  padding-inline-end: 68px;
-  margin-bottom: 4px;
+  padding: 0;
+  margin-bottom: clamp(8px, 2dvh, 18px);
 }
+
 .edu-mirror-book .edu-header h1 {
-  font-size: clamp(1.45rem, 3vw, 2.3rem);
+  font-size: clamp(1rem, 2.55vw, 2.55rem);
+  line-height: 1.16;
+  text-align: center;
+  white-space: nowrap;
 }
+
 .edu-mirror-book :is(.edu-response-copy, .edu-camera-status) {
   margin: 0 0 6px;
+  text-align: center;
 }
 .edu-mirror-book .edu-mirror-stars {
   margin-bottom: 6px;
-  padding: 2px 12px;
   align-self: center;
-  border-radius: 999px;
-  background: #f5e9c8;
-  font-size: clamp(1.9rem, 4dvh, 2.4rem);
+  justify-content: center;
+  font-size: clamp(1.5rem, 4dvh, 2.15rem);
 }
+
 .edu-mirror-book .edu-mirror-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.edu-mirror-book .edu-mirror-actions > button {
+  display: inline-flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-weight: 700;
 }
-.edu-mirror-book :is(.edu-mirror-actions button, .edu-mirror-figure > button) {
-  border-radius: 999px;
+
+.edu-mirror-book .edu-mirror-actions .edu-mirror-camera-button {
+  justify-content: center;
+  background: #edf3e7;
+  border-color: #cadbc2;
+  color: #254a38;
 }
-@media (orientation: landscape) and (max-height: 560px) {
-  .edu-board.edu-mirror-book {
-    grid-template: 'illustration instruction' auto / minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
+
+.edu-mirror-book .edu-mirror-actions > .edu-mirror-next {
+  justify-self: end;
+  justify-content: flex-end;
+  border: 0;
+  background: transparent;
+  color: #254a38;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (orientation: landscape) and (min-width: 741px) {
+  .edu-board.edu-mirror-book:has(.edu-camera) {
+    width: min(100%, 1420px);
+    grid-template-areas: "reference camera instruction";
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(12px, 2vw, 30px);
   }
-  .edu-mirror-pages .edu-mirror-figure > .edu-emotion-card,
+
+  .edu-mirror-pages:has(.edu-camera) { display: contents; }
+  .edu-mirror-pages:has(.edu-camera) > .edu-mirror-figure {
+    grid-area: reference;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .edu-mirror-pages .edu-camera { grid-area: camera; }
+  .edu-mirror-pages:has(.edu-camera) .edu-mirror-figure > .edu-emotion-card,
   .edu-mirror-pages .edu-camera {
-    height: min(27dvh, 38vw);
+    aspect-ratio: 1;
+    max-height: none;
   }
+
+  .edu-mirror-book:has(.edu-camera) .edu-board-guide > .edu-portrait {
+    height: clamp(105px, 26dvh, 265px);
+  }
+
+  .edu-mirror-book:has(.edu-camera) .edu-header h1 {
+    font-size: clamp(1.15rem, 2.15vw, 2.2rem);
+  }
+}
+
+@media (orientation: portrait) {
+  .edu-board.edu-mirror-book {
+    width: min(100%, 650px);
+    grid-template: "illustration" auto "instruction" auto / minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .edu-mirror-pages > .edu-mirror-figure:only-child {
+    width: min(100%, 46dvh, 480px);
+    justify-self: center;
+  }
+
+  .edu-mirror-book .edu-board-guide > .edu-portrait { height: min(22dvh, 200px); }
+}
+
+@media (orientation: portrait) and (max-width: 540px) {
+  .edu-mirror-pages > .edu-mirror-figure:only-child { width: min(100%, 36dvh); }
+  .edu-mirror-book .edu-board-guide > .edu-portrait { height: min(17dvh, 135px); }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
   .immersive-scene.has-route:has(.edu-mirror-book) {
     padding-block: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
     row-gap: 6px;
   }
-  .edu-mirror-book .edu-paper {
-    padding: 7px 12px;
-  }
-  .edu-mirror-book .edu-board-guide > .edu-portrait {
-    height: 36px;
-  }
-  .edu-mirror-book .edu-paper .edu-header {
-    padding-inline-end: 44px;
-  }
+
   .edu-mirror-book .edu-mirror-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    grid-auto-flow: column;
+    justify-content: start;
   }
-  .edu-mirror-book .edu-mirror-actions > button {
-    margin: 0;
-    padding: 4px 6px;
-    font-size: 0.86rem;
-  }
-  .edu-mirror-book .edu-mirror-actions > button:only-child {
-    grid-column: 1 / -1;
-  }
+
+  .edu-mirror-book .edu-mirror-actions > button { padding-inline: 8px; }
+  .edu-mirror-pages > .edu-mirror-figure:only-child { width: min(100%, 53dvh); }
+  .edu-mirror-pages .edu-mirror-figure > .edu-emotion-card,
+  .edu-mirror-pages .edu-camera { max-height: 53dvh; border-radius: 18px; }
+  .edu-mirror-book .edu-board-guide > .edu-portrait { height: min(27dvh, 120px); }
+  .edu-mirror-book .edu-paper { padding: 10px; }
 }
 
 .edu-mirror-result {
