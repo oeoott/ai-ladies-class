@@ -156,7 +156,7 @@ export function LearningPrecheck({ background, onComplete }) {
                 {complete ? '학습 준비가 완료되었어요!' : <>학습을 시작하기 전에<br />아름이에 대해 알려주세요!</>}
               </h1>
               <p id={id + '-description'} className="precheck-description">
-                {complete ? '이제 아름이와 함께 오늘의 학습을 시작해 볼까요?' : <>아름이에게 꼭 맞는 학습을 준비할 수 있도록<br className="precheck-wide-break" /> 보호자님께 몇 가지 질문을 드릴게요.</>}
+                {complete ? '이제 아름이와 함께 오늘의 학습을 시작해 볼까요?' : '아름이에게 꼭 맞는 학습을 준비할 수 있도록 보호자님께 몇 가지 질문을 드릴게요.'}
               </p>
               {!complete && <p className="precheck-meta">총 4문항 · 약 1분 소요</p>}
             </div>

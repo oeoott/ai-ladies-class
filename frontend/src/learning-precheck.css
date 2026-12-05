@@ -21,16 +21,30 @@
   background: rgb(23 45 34 / 42%);
 }
 
+.precheck-form.precheck-intro .precheck-description {
+  margin-top: 12px;
+  font-size: clamp(1rem, 2vw, 1.125rem);
+  font-weight: 700;
+}
+
+.precheck-form.precheck-intro .precheck-meta {
+  font-size: clamp(.9375rem, 1.8vw, 1rem);
+}
+
 @media (min-width: 700px) {
   .learning-precheck .precheck-form.precheck-intro {
-    width: min(720px, calc(100% - 32px));
+    width: min(760px, calc(100% - 32px));
+    padding: 40px;
   }
   .precheck-form.precheck-intro .precheck-friends {
-    width: min(100%, 396px);
-    height: clamp(104px, 22dvh, 168px);
+    width: min(100%, 432px);
+    height: clamp(104px, 24dvh, 184px);
   }
   .precheck-form.precheck-intro h1 {
-    font-size: 1.875rem;
+    font-size: 2rem;
+  }
+  .precheck-form.precheck-intro .precheck-description {
+    white-space: nowrap;
   }
 }
 
@@ -335,9 +349,6 @@
 }
 
 @media (max-width: 420px) {
-  .precheck-wide-break {
-    display: none;
-  }
   .precheck-choice {
     gap: 8px;
     padding-inline: 10px;
