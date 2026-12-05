@@ -46,7 +46,7 @@ import {
 
 const asset = (file) => import.meta.env.BASE_URL + file
 const recipientKey = 'maeum-forest.report-recipient.v1'
-const resumePrompt = '이제 다시 이어가 볼까요?'
+const resumePrompt = '그러면 이제 다시 이어가 볼까요?'
 const friends = [
   { id: 'lion', name: '라온', familiar: '라온이', species: '사자' },
   { id: 'rabbit', name: '보리', familiar: '보리', species: '토끼' },
@@ -217,7 +217,7 @@ function App() {
   useEffect(() => {
     if (!resuming) return
     // Play the return cue after the scene's narration effect has resumed.
-    narrate(resumePrompt)
+    narrate(resumePrompt, { recording: asset('audio/raon/resume-walk.mp3') })
     const timer = setTimeout(() => setResuming(false), 4200)
     return () => clearTimeout(timer)
   }, [resuming])

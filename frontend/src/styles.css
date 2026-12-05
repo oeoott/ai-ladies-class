@@ -425,7 +425,7 @@ svg {
   font-size: 0.77rem;
 }
 
-/* learning-feedback: '이제 다시 이어가 볼까요?' after a rest, at the bottom of the screen. */
+/* learning-feedback: '그러면 이제 다시 이어가 볼까요?' after a rest, at the bottom of the screen. */
 .scene-resume {
   position: fixed;
   z-index: 3;

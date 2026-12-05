@@ -829,7 +829,7 @@ const JOY_MIRROR_LINES = [
   '아름이도 사진 속 친구처럼 기쁜 표정을 직접 만들어 보자!',
 ]
 const JOY_MIRROR_PRAISE = [
-  '아름아~, 두 번째 스티커까지 모았네!',
+  '두 번째 스티커까지 모았네!',
   '기쁜 표정이 정말 멋졌어!',
   '이제 동화 속으로 들어가서 내가 기뻐하는 이야기도 함께 볼까?',
 ]
@@ -1514,7 +1514,7 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, t
     return (
       <Board title={title} description={joyMirror ? undefined : praise}
         voiceLine={joyMirror ? JOY_MIRROR_PRAISE.join(' ') : praise}
-        recordingUrl={joyMirror ? import.meta.env.BASE_URL + 'audio/raon/joy-mirror-areum-completion.mp3' : undefined}
+        recordingUrl={joyMirror ? import.meta.env.BASE_URL + 'audio/raon/joy-mirror-completion.mp3' : undefined}
         className="edu-lesson-complete" illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
         <LessonStickerCalendar key={step} day={progress.day} friend={friend} step={step} />
         {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}

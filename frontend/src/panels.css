@@ -396,15 +396,15 @@
   justify-content: center;
   margin: 0 0 20px;
 }
-.forest-panel .forest-rest-symbol {
-  display: grid;
-  place-items: center;
-  width: 82px;
-  height: 82px;
+.forest-rest-lion {
+  display: block;
+  width: min(100%, 200px, 42dvh);
   margin: 0 auto 16px;
-  border-radius: 50%;
-  color: #39775b;
-  background: #e4f0e2;
+}
+.forest-rest-lion img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 @media (hover: hover) {
   .forest-panel .forest-panel-primary:hover {
