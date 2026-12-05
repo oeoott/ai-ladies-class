@@ -1,3 +1,5 @@
+import { FriendLook } from './FriendLook.jsx'
+import { journeyStops, raonLessonStickers } from './JourneyProgress.jsx'
 import { useNarration } from './narration.js'
 import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
 import { startFacePreview } from './facePreview.js'
@@ -516,23 +518,26 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
   return (
     <Board
       title="어떤 마음일까요?"
+      className="edu-word-quiz"
       description={expanded ? '맞는 말을 하나나 두 개 골라요.' : '맞는 말 하나를 골라요.'}
       voiceLine={hintLevel ? hint : undefined}
       illustration={card}
       guide={guide}
     >
       <QuizHint level={hintLevel} detail={hint} onNext={() => update({ wordHintLevel: hintLevel + 1 })} />
-      <div className="edu-choices edu-word-options" role="group" aria-label="마음 낱말">
+      <div className={'edu-choices edu-word-options' + (expanded ? ' edu-multiple' : '')} role="group" aria-label="마음 낱말">
         {words.map((word) => (
-          <Choice bubble key={word} selected={selected.includes(word)} onClick={() => pick(word)}>
+          <Choice bubble={!expanded} key={word} selected={selected.includes(word)} onClick={() => pick(word)}>
             {word}
           </Choice>
         ))}
       </div>
       {expanded && (
-        <Action disabled={selected.length === 0} onClick={() => answer(selected.every((word) => word === fact.word || word === fact.kin))}>
-          선택 확인하기
-        </Action>
+        <div className="edu-word-confirm">
+          <Action disabled={selected.length === 0} onClick={() => answer(selected.every((word) => word === fact.word || word === fact.kin))}>
+            선택 확인하기
+          </Action>
+        </div>
       )}
     </Board>
   )
@@ -645,6 +650,44 @@ function useCamera(active, onCamera = () => {}) {
   return { status, video, start, off, facePresent, analysisRetrying }
 }
 
+function MirrorStars({ count }) {
+  return (
+    <p className="edu-mirror-stars" aria-hidden="true" data-stars={count}>
+      {[1, 2, 3].map((star) => (
+        <span key={star} className={star <= count ? 'is-filled' : undefined}>
+          <img src={import.meta.env.BASE_URL + 'art/mirror-star.png'} alt="" />
+        </span>
+      ))}
+    </p>
+  )
+}
+
+function MirrorResult({ friend, stars, onContinue }) {
+  const heading = useRef(null)
+  useNarration('표정을 잘 따라 했어요! 마음을 전해 볼까요?')
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <section className="edu-board edu-mirror-result" aria-label="표정 연습 결과">
+      <div className="edu-paper edu-mirror-result-card">
+        <div className="edu-header">
+          <h1 ref={heading} tabIndex="-1">표정을 잘 따라 했어요!</h1>
+          <p>표정을 따라 하는 연습을 마쳤어요.</p>
+        </div>
+        <MirrorStars count={stars} />
+      </div>
+      <FriendLook className="edu-mirror-result-friend" friend={friend} alt={friend.name} />
+      <div className="edu-paper edu-mirror-result-bubble">
+        <button type="button" className="edu-primary edu-mirror-letter" onClick={onContinue}>
+          <img className="edu-mirror-heart-art" src={import.meta.env.BASE_URL + 'art/raon-heart.png'} alt="" />
+          <span className="edu-mirror-letter-label">마음 전하러 가기 <Icon name="next" size={18} /></span>
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function MirrorActivity({ fact, feeling, friend, active, state, update, next, walkId }) {
   // Score on the device (mirrorScore). Only the summary is recorded on the server.
   const mirror = useRef(null)
@@ -655,9 +698,10 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
     mirror.current = { feeling, session: createMirrorSession(mirrorBaseline, feeling, { force }) }
   }
   const [view, setView] = useState(null)
+  const [resultStars, setResultStars] = useState(null)
   // Without camera permission (mediaAccess.js) the child copies the pictures; the camera is never offered.
   const allowed = useMediaAccess().camera
-  const camera = useCamera(active && allowed, (event, payload, time) => {
+  const camera = useCamera(active && allowed && resultStars === null, (event, payload, time) => {
     const session = mirror.current.session
     if (event === 'on') session.cameraStarted(payload)
     else if (event === 'failed') session.cameraFailed()
@@ -666,13 +710,13 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       setView(null)
     } else if (event === 'frame') {
       const next = session.frame(payload, time)
+      if (next?.phase === 'locked') setResultStars(next.stars)
       // Re-render only when what the child sees changes (frames arrive about 10 times a second).
       setView((prev) => (prev && next && prev.phase === next.phase && prev.reason === next.reason
         && prev.stars === next.stars && prev.hint === next.hint ? prev : next))
     }
   })
   const scoreLine = camera.status === 'on' ? mirrorLine(view) : null
-  const succeeded = view?.phase === 'locked'
   // The prominent instruction and narration must agree with calibration. Otherwise the child may
   // already be smiling when that smile is stored as their resting face and subtracted from scores.
   const calibrating = mirror.current.session.supported && camera.status === 'on'
@@ -683,7 +727,6 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   const practiceLine = !scoring ? fact.motion
     : camera.analysisRetrying ? '표정 분석을 다시 준비하고 있어요.'
     : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
-    : succeeded ? '표정을 따라 하는 연습을 마쳤어요.'
     : scoreLine ?? fact.motion
   const cameraOn = camera.status === 'on' || camera.status === 'waiting'
   const cameraLabel = {
@@ -732,29 +775,40 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       </Board>
     )
   }
+  function express() {
+    camera.off()
+    if (walkId) api.recordMirror(walkId, mirror.current.session.record())
+    setResultStars(null)
+    update({ mirrorPhase: 'express' })
+  }
+
+  if (resultStars !== null) return <MirrorResult friend={friend} stars={resultStars} onContinue={express} />
   return (
     <Board
-      title={succeeded ? '표정을 잘 따라 했어요!' : '표정을 따라 해 봐요'}
-      voiceLine={succeeded ? '표정을 잘 따라 했어요! 마음을 전해 볼까요?' : practiceLine}
+      title="표정을 따라 해 봐요"
+      className="edu-mirror-book"
+      voiceLine={practiceLine}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
-        <figure className="edu-figure edu-mirror-figure">
-          <EmotionCard feeling={feeling} />
-          <button type="button" className="edu-secondary" onClick={() => setZoomed(true)}>
-            표정 크게 보기
-          </button>
-          {zoomed && <FaceZoom feeling={feeling} onClose={() => setZoomed(false)} />}
-        </figure>
+        <div className="edu-mirror-pages">
+          <figure className="edu-figure edu-mirror-figure">
+            <EmotionCard feeling={feeling} />
+            <button type="button" className="edu-secondary" onClick={() => setZoomed(true)}>
+              표정 크게 보기
+            </button>
+            {zoomed && <FaceZoom feeling={feeling} onClose={() => setZoomed(false)} />}
+          </figure>
+          {camera.status === 'on' && (
+            <div className="edu-camera">
+              <video ref={camera.video} muted autoPlay playsInline aria-label="이 기기의 내 모습" />
+            </div>
+          )}
+        </div>
       }
     >
       <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')} role={scoring ? 'status' : undefined}>
         {practiceLine}
       </p>
-      {camera.status === 'on' && (
-        <div className="edu-camera">
-          <video ref={camera.video} muted autoPlay playsInline aria-label="이 기기의 내 모습" />
-        </div>
-      )}
       {!scoring && (
         <p role="status" className="edu-note edu-camera-status">
           {camera.status === 'on'
@@ -768,28 +822,15 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
                 : null}
         </p>
       )}
+      {scoring && view?.phase === 'scoring' && <MirrorStars count={view.stars} />}
       <div className="edu-mirror-actions">
         {allowed && (
           <button className="edu-secondary" type="button" onClick={cameraOn ? camera.off : camera.start}>
             {cameraLabel}
           </button>
         )}
-        <Action
-          onClick={() => {
-            camera.off()
-            if (walkId) api.recordMirror(walkId, mirror.current.session.record())
-            update({ mirrorPhase: 'express' })
-          }}
-        >
-          {succeeded ? '마음 전하기' : '표정 연습 마쳤어요'}
-        </Action>
+        <Action onClick={express}>표정 연습 마쳤어요</Action>
       </div>
-      {scoring && view && (view.phase === 'scoring' || view.phase === 'locked') && (
-        // Stars are shown, not announced on every change; the instruction line above says what to do.
-        <p className="edu-note edu-mirror-stars" aria-hidden="true" data-stars={view.stars}>
-          {'★'.repeat(view.stars) + '☆'.repeat(3 - view.stars)}
-        </p>
-      )}
     </Board>
   )
 }
@@ -1231,6 +1272,35 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     </Board>
   )
 }
+function LessonStickerCalendar({ day, friend, step, replay }) {
+  const [, month, date] = day.split('-').map(Number)
+  return (
+    <section className="edu-sticker-calendar" aria-label="산책 스티커 달력">
+      <header><time dateTime={day}>{month}월 {date}일</time></header>
+      <ol aria-label="학습 스티커">
+        {journeyStops.map((name, index) => {
+          const earned = index === step || (!replay && index < step)
+          return (
+            <li key={name}>
+              <span className="edu-calendar-slot" data-earned={earned}>
+                {earned && (
+                  <span className={'edu-calendar-sticker' + (index === step ? ' is-landing' : '')}>
+                    {friend.id === 'lion' ? (
+                      <img className="edu-calendar-illustration" src={import.meta.env.BASE_URL + 'art/' + raonLessonStickers[index]} alt={friend.name + ' 스티커'} />
+                    ) : (
+                      <FriendLook friend={friend} alt={friend.name + ' 스티커'} />
+                    )}
+                  </span>
+                )}
+              </span>
+              <span>{name}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
 export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, topic, active = true }) {
   const feeling = topicId(topic),
     fact = FEELINGS[feeling],
@@ -1251,7 +1321,8 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, t
       '친구의 반응을 살펴보고 이야기를 나눴어요!',
     ][step]
     return (
-      <Board title={title} description={praise} illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
+      <Board title={title} description={praise} className="edu-lesson-complete" illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
+        <LessonStickerCalendar key={step} day={progress.day} friend={friend} step={step} replay={progress.replay} />
         {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}
         <Action onClick={progress.replay ? onReplayDone : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
           {progress.replay ? '놀이 마치기' : step === 2 ? '산책 마치기' : '다음 학습 시작'}

@@ -75,6 +75,8 @@
 }
 
 .entrance-sign h1 {
+  margin: 0;
+  transform: translateY(0.08em);
   font: 400 clamp(58px, 7vw, 104px) / 1.08 var(--display);
   letter-spacing: -0.055em;
   text-shadow: 0 2px 0 #fff9e9;
@@ -144,6 +146,10 @@
   font: 400 clamp(25px, 2.5vw, 34px) / 1.25 var(--display);
   letter-spacing: -0.02em;
   text-align: center;
+}
+
+.entrance-button > span {
+  transform: translateY(0.13em);
 }
 
 .entrance-button svg {

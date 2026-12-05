@@ -197,6 +197,18 @@
   background: var(--edu-green);
   border-color: var(--edu-green);
 }
+.edu-word-options.edu-multiple .is-selected .edu-choice-mark::after {
+  content: '✓';
+}
+.edu-word-confirm {
+  margin-block-start: 16px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--edu-line);
+}
+.edu-board .edu-word-confirm .edu-primary {
+  width: 100%;
+  border-radius: 999px;
+}
 .edu-choice:disabled:not(.is-selected),
 .edu-picture-choice:disabled:not(.is-selected) {
   opacity: 0.75;
@@ -278,13 +290,50 @@
 .edu-camera {
   background: #e6eeea;
   aspect-ratio: 4/3;
-  max-height: 220px;
-  text-align: center;
-  margin-bottom: 10px;
+  max-height: max(260px, 42dvh);
+  margin-bottom: 12px;
   border-radius: var(--forest-button-radius);
   overflow: hidden;
-  align-self: flex-start;
-  width: min(100%, 270px);
+  width: 100%;
+}
+.edu-mirror-stars {
+  display: flex;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 24px);
+  margin: 0 0 14px;
+  color: #657465;
+  font-size: clamp(2.1rem, 4vw, 3rem);
+  line-height: 1;
+}
+.edu-mirror-stars > span {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  position: relative;
+}
+.edu-mirror-stars > span:not(.is-filled) {
+  filter: grayscale(1) brightness(0.84);
+}
+.edu-mirror-stars img {
+  position: absolute;
+  width: 173%;
+  max-width: none;
+  height: auto;
+  inset-inline-start: -36%;
+  inset-block-start: -10%;
+  /* The supplied PNG has a drawn checkerboard. Show only the original star silhouette. */
+  clip-path: polygon(
+    50% 9.1%, 53% 10%, 56% 13.5%, 58.8% 19.5%, 62% 30%,
+    67% 31%, 73% 33.5%, 76.5% 37%, 78.2% 41.7%,
+    78% 47.4%, 75.2% 53.7%, 68.8% 62.6%, 70.4% 75.2%,
+    70.2% 81.9%, 68.7% 86%, 65.9% 88.4%, 62.6% 89.1%,
+    57.5% 87.4%, 53% 85%, 48.8% 81.7%, 44% 85.4%, 39.5% 88%,
+    35.2% 89.4%, 32% 88.8%, 29.1% 85.8%, 28.2% 82.6%,
+    28.1% 76.6%, 30% 62.6%, 24.8% 56%, 21.8% 50.9%,
+    21% 46.7%, 21.3% 41.5%, 23.3% 37.2%, 27% 33.5%,
+    32% 31.4%, 37.6% 30%, 41% 19.5%, 44.2% 13.4%, 47.1% 10%
+  );
 }
 .edu-camera video {
   width: 100%;
@@ -607,6 +656,7 @@
   border: 3px solid #29694f;
   border-radius: 50%;
 }
+.face-detail-joy span { left: 32%; top: 55%; width: 38%; height: 16%; }
 .face-detail-anger img, .face-detail-surprise img { transform-origin: 50% 40%; }
 .face-detail-anger span { top: 25%; left: 12%; width: 76%; }
 .face-detail-surprise span { top: 33%; left: 13%; width: 74%; height: 48%; }
@@ -825,6 +875,35 @@
   justify-items: start;
   gap: var(--forest-action-gap);
 }
+.edu-word-quiz .edu-paper {
+  padding-block: clamp(20px, 3vh, 32px);
+}
+.edu-word-quiz .edu-paper .edu-header:not(:last-child) {
+  margin-block-end: 14px;
+}
+.edu-word-quiz .edu-quiz-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-block-end: 14px;
+  padding: 6px 12px;
+  background: #edf5ec;
+  border: 1px solid var(--edu-line);
+  border-radius: var(--forest-button-radius);
+}
+.edu-word-quiz .edu-quiz-hint .edu-note {
+  flex: 1 1 12em;
+  margin: 0;
+}
+.edu-word-quiz .edu-quiz-hint .edu-note:focus {
+  outline: none;
+}
+.edu-word-quiz .edu-quiz-hint .edu-secondary {
+  background: #fffef9;
+  border-radius: 999px;
+}
 .edu-placement-prompt .edu-quiz-hint {
   grid-column: 1 / -1;
   grid-row: 2;
@@ -1023,5 +1102,341 @@
   }
   .replay-card img {
     width: 44px;
+  }
+}
+
+
+.edu-lesson-complete .edu-task {
+  gap: 12px;
+}
+.edu-sticker-calendar {
+  isolation: isolate;
+  overflow: clip;
+  border: 2px solid #af9869;
+  border-radius: 14px 14px 18px 18px;
+  background: #fff9e8;
+  box-shadow: 0 4px 0 #d8c39a;
+}
+.edu-sticker-calendar > header {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  background: #dce9cd;
+  border-bottom: 1px solid #b1c4a0;
+  color: #254d37;
+  font-weight: 750;
+}
+.edu-sticker-calendar > ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 10px 6px;
+  list-style: none;
+}
+.edu-sticker-calendar li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+  font-weight: 650;
+  font-size: clamp(0.76rem, 1.6vw, 0.95rem);
+}
+.edu-sticker-calendar li + li {
+  border-inline-start: 1px solid #e3d7b7;
+}
+.edu-calendar-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 8vw, 78px);
+  aspect-ratio: 1;
+  border: 2px dashed #c4b187;
+  border-radius: 50%;
+  background: #f6ecd3;
+}
+.edu-calendar-slot[data-earned='true'] {
+  border: 0;
+  background: transparent;
+}
+.edu-calendar-sticker {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #fffef6;
+  border-radius: 50%;
+  background: #f5db9a;
+  box-shadow: 0 2px 4px #6b53276b;
+}
+.edu-calendar-sticker:has(.edu-calendar-illustration) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.edu-calendar-illustration {
+  display: block;
+  width: 116%;
+  max-width: none;
+  height: 116%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #6b532743);
+}
+.edu-calendar-sticker .friend-look {
+  width: 84%;
+  height: 84%;
+  aspect-ratio: 1;
+}
+.edu-lesson-complete .edu-task .edu-primary {
+  width: 100%;
+  border-radius: 999px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-sticker-calendar {
+    transform-origin: top center;
+    animation: edu-calendar-open 340ms ease-out both;
+  }
+  .edu-calendar-sticker.is-landing {
+    animation: edu-sticker-land 580ms 240ms cubic-bezier(.2, .68, .34, 1) both;
+  }
+}
+@keyframes edu-calendar-open {
+  from { opacity: 0; transform: perspective(500px) rotateX(-55deg); }
+  to { opacity: 1; transform: perspective(500px) rotateX(0); }
+}
+@keyframes edu-sticker-land {
+  0% { opacity: 0; transform: translate(85%, -145%) rotate(30deg) scale(0.65); }
+  68% { opacity: 1; transform: translate(0, 0) rotate(-9deg) scale(1.16); }
+  82% { transform: rotate(4deg) scale(0.91); }
+  100% { transform: rotate(0) scale(1); }
+}
+
+/* Keep the mirror and its example on the same spread, with the guide underneath. */
+.edu-board.edu-mirror-book {
+  width: min(100%, 800px);
+  grid-template: 'illustration' auto 'instruction' auto / minmax(0, 1fr);
+  gap: clamp(8px, 1.6dvh, 16px);
+  justify-items: stretch;
+}
+.edu-mirror-pages {
+  grid-area: illustration;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2px;
+  padding: clamp(5px, 1vw, 10px);
+  border: 2px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: linear-gradient(90deg, var(--forest-card) 48%, #d7c59b 50%, var(--forest-card) 52%);
+  box-shadow: var(--forest-card-shadow);
+}
+.edu-mirror-pages > :only-child {
+  width: min(100%, 380px);
+  justify-self: center;
+}
+.edu-mirror-pages > .edu-mirror-figure {
+  grid-area: auto;
+  gap: 4px;
+  padding-inline: 4px;
+}
+.edu-mirror-pages .edu-mirror-figure > .edu-emotion-card,
+.edu-mirror-pages .edu-camera {
+  width: 100%;
+  height: min(35dvh, 38vw, 320px);
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 14px;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+.edu-mirror-pages .edu-mirror-figure > .edu-emotion-card {
+  object-fit: cover;
+  object-position: center 45%;
+}
+.edu-mirror-pages .edu-camera {
+  margin-inline: 4px;
+  width: calc(100% - 8px);
+}
+.edu-mirror-book .edu-board-guide {
+  position: relative;
+}
+.edu-mirror-book .edu-board-guide > .edu-portrait {
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  height: clamp(42px, 8dvh, 68px);
+  margin: 0;
+}
+.edu-mirror-book .edu-paper {
+  width: 100%;
+  padding: 12px clamp(12px, 3vw, 28px);
+}
+.edu-mirror-book .edu-paper .edu-header {
+  padding-inline-end: 68px;
+  margin-bottom: 4px;
+}
+.edu-mirror-book .edu-header h1 {
+  font-size: clamp(1.45rem, 3vw, 2.3rem);
+}
+.edu-mirror-book :is(.edu-response-copy, .edu-camera-status) {
+  margin: 0 0 6px;
+}
+.edu-mirror-book .edu-mirror-stars {
+  margin-bottom: 6px;
+  padding: 2px 12px;
+  align-self: center;
+  border-radius: 999px;
+  background: #f5e9c8;
+  font-size: clamp(1.9rem, 4dvh, 2.4rem);
+}
+.edu-mirror-book .edu-mirror-actions {
+  justify-content: space-between;
+}
+.edu-mirror-book :is(.edu-mirror-actions button, .edu-mirror-figure > button) {
+  border-radius: 999px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .edu-board.edu-mirror-book {
+    grid-template: 'illustration instruction' auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .edu-mirror-pages .edu-mirror-figure > .edu-emotion-card,
+  .edu-mirror-pages .edu-camera {
+    height: min(27dvh, 38vw);
+  }
+  .immersive-scene.has-route:has(.edu-mirror-book) {
+    padding-block: max(10px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+    row-gap: 6px;
+  }
+  .edu-mirror-book .edu-paper {
+    padding: 7px 12px;
+  }
+  .edu-mirror-book .edu-board-guide > .edu-portrait {
+    height: 36px;
+  }
+  .edu-mirror-book .edu-paper .edu-header {
+    padding-inline-end: 44px;
+  }
+  .edu-mirror-book .edu-mirror-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .edu-mirror-book .edu-mirror-actions > button {
+    margin: 0;
+    padding: 4px 6px;
+    font-size: 0.86rem;
+  }
+  .edu-mirror-book .edu-mirror-actions > button:only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.edu-mirror-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(12px, 2vw, 30px);
+  max-width: 1100px;
+}
+.edu-mirror-result .edu-paper {
+  grid-area: auto;
+  width: 100%;
+  padding: clamp(12px, 2vw, 24px);
+}
+.edu-mirror-result .edu-header h1 {
+  font-size: clamp(1.4rem, 3vw, 2.6rem);
+}
+.edu-mirror-result .edu-mirror-result-friend {
+  width: 100%;
+  height: min(54dvh, 430px);
+}
+.edu-mirror-result-bubble {
+  position: relative;
+}
+.edu-mirror-result-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  border-left: 2px solid var(--forest-card-edge);
+  border-bottom: 2px solid var(--forest-card-edge);
+  background: var(--edu-paper);
+}
+.edu-mirror-result .edu-mirror-result-bubble {
+  padding: clamp(6px, 1vw, 12px);
+}
+.edu-mirror-result .edu-mirror-result-bubble .edu-mirror-letter {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  gap: 6px;
+  padding: 4px 6px 10px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #24523b;
+  box-shadow: none;
+  text-align: center;
+}
+.edu-mirror-result .edu-mirror-result-bubble .edu-mirror-letter:hover {
+  background: #f4e9cf;
+}
+.edu-mirror-heart-art {
+  display: block;
+  width: min(100%, 238px);
+  height: clamp(72px, 18dvh, 164px);
+  object-fit: contain;
+}
+.edu-mirror-letter-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.edu-mirror-letter-label > svg {
+  flex: none;
+}
+.edu-mirror-result .edu-mirror-stars {
+  margin: 0 auto;
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 999px;
+  gap: clamp(6px, 2vw, 18px);
+  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  background: radial-gradient(ellipse, #fffbe4, #f7e6ae);
+  box-shadow: 0 0 14px #eecb6373;
+}
+.edu-mirror-result .edu-mirror-stars .is-filled {
+  filter: drop-shadow(0 1px 0 #a06a25) drop-shadow(0 0 4px #f7cf5c);
+}
+@media (max-width: 650px) {
+  .edu-mirror-result {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .edu-mirror-result .edu-mirror-result-card {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+  .edu-mirror-result .edu-mirror-result-friend {
+    height: min(32dvh, 270px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-mirror-result .edu-mirror-stars .is-filled {
+    animation: edu-mirror-star-shine 550ms ease-out both;
+  }
+  .edu-mirror-result .edu-mirror-stars .is-filled:nth-child(2) { animation-delay: 70ms; }
+  .edu-mirror-result .edu-mirror-stars .is-filled:nth-child(3) { animation-delay: 140ms; }
+}
+@keyframes edu-mirror-star-shine {
+  45% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 1px 0 #a06a25) drop-shadow(0 0 8px #ffd85f);
   }
 }

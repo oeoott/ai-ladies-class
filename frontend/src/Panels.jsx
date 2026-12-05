@@ -362,6 +362,7 @@ function PanelDialog({
     : titles[mode]
   useNarration(mode === 'together' ? '반가워요! 지금 부모님과 함께 있나요?'
     : mode === 'bringParent' ? '괜찮아요. 부모님을 부르고, 함께 시작해요.'
+    : mode === 'signup' ? '부모님 이메일 주소를 입력해 주세요.'
     : mode === 'chooseFriend' || mode === 'portrait' ? titles[mode]
     : mode === 'friendHello' ? greeting : '')
   const dialog = useRef(null)

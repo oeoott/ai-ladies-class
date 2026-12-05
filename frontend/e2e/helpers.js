@@ -31,12 +31,10 @@ export const named = (text, familiar = '라온이') => text.replaceAll('{친구}
 // narration (emotion introductions) do so after their usual 2 second hold, not after a real recording.
 // Speech recognition: an on-device recogniser (available() and processLocally, as voiceSupported() needs).
 // Each start() takes the next plan from window.__voicePlan: { transcript } or { error }, with optional delay.
-function installFakes({ voice, observeNarration }) {
-  if (observeNarration) window.__narration = { recordings: [], synthesized: [] }
+function installFakes({ voice }) {
   class FakeAudio {
     constructor(src) { this.src = src }
     play() {
-      if (observeNarration) window.__narration.recordings.push(this.src)
       setTimeout(() => { this.onplaying?.(); setTimeout(() => this.onended?.(), 20) }, 10)
       return Promise.resolve()
     }
@@ -46,10 +44,7 @@ function installFakes({ voice, observeNarration }) {
   Object.defineProperty(window, 'speechSynthesis', {
     configurable: true,
     value: {
-      speak(line) {
-        if (observeNarration) window.__narration.synthesized.push(line.text)
-        setTimeout(() => { line.onstart?.(); setTimeout(() => line.onend?.(), 20) }, 10)
-      },
+      speak(line) { setTimeout(() => { line.onstart?.(); setTimeout(() => line.onend?.(), 20) }, 10) },
       cancel() {},
       getVoices: () => [],
     },
@@ -82,8 +77,8 @@ function installFakes({ voice, observeNarration }) {
   delete window.webkitSpeechRecognition
 }
 
-export async function prepare(page, { voice = true, observeNarration = false } = {}) {
-  await page.addInitScript(installFakes, { voice, observeNarration })
+export async function prepare(page, { voice = true } = {}) {
+  await page.addInitScript(installFakes, { voice })
 }
 
 // The next recognised sentence(s) or failure for '말로 답하기'.

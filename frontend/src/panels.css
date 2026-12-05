@@ -434,9 +434,18 @@
   height: clamp(65px, 16vh, 130px);
 }
 
+.forest-panel.is-chooseFriend .forest-friend-choices .friend-look {
+  height: clamp(65px, 18vh, 148px);
+}
+
 .forest-panel .forest-greeting-friend {
   height: clamp(130px, 32vh, 290px);
   margin-bottom: 12px;
+}
+
+.forest-panel.is-portrait,
+.forest-panel.is-chooseFriend {
+  width: min(536px, calc(100vw - 36px));
 }
 
 .forest-portrait-choices {

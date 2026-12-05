@@ -83,13 +83,13 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, on
           aria-disabled={walking || undefined}
           onClick={enter}
         >
-          {resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}
+          <span>{resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}</span>
           <ArrowRight aria-hidden="true" />
         </button>
         {onReplay && (
           <button type="button" className="entrance-button is-secondary" aria-expanded={picking}
             aria-disabled={walking || undefined} onClick={() => !walking && setPicking(!picking)}>
-            놀이 골라서 하기
+            <span>놀이 골라서 하기</span>
           </button>
         )}
       </div>

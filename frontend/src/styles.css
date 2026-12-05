@@ -244,6 +244,12 @@ svg {
 .praise-clearing {
   gap: clamp(16px, 2.3vh, 30px);
 }
+.lesson-start-label {
+  transform: translateY(0.14em);
+}
+.lesson-ready-note > :is(h1, p) {
+  transform: translateY(4px);
+}
 .praise-note,
 .sticker-book {
   border: 1px solid #c2a776;

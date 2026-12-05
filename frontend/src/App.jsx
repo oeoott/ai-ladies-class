@@ -120,12 +120,14 @@ function LessonReady({ friend, level, onStart }) {
   useNarration('준비가 끝났어요. 이제 첫 번째 놀이를 시작해요.')
   return (
     <section className="praise-clearing">
-      <div className="praise-note">
+      <div className="praise-note lesson-ready-note">
         <h1>준비 놀이를 마쳤어요</h1>
         <p>{level === 'expand' ? '비슷한 마음 낱말도 함께 찾아봐요.' : '두 가지 마음 낱말 중 하나를 골라 봐요.'}</p>
       </div>
       <GuidePortrait className="reward-friend" friend={friend} />
-      <button type="button" className="primary" onClick={onStart}>학습 시작하기</button>
+      <button type="button" className="primary" onClick={onStart}>
+        <span className="lesson-start-label">학습 시작하기</span>
+      </button>
     </section>
   )
 }
@@ -691,7 +693,13 @@ function App() {
             data-tale={inTale ? topic.id : undefined}
             alt=""
           />
-          {page === 'lesson' && <JourneyProgress friend={friend} step={session.step} />}
+          {page === 'lesson' && (
+            <JourneyProgress
+              friend={friend}
+              step={session.step}
+              completed={session.activity?.step === session.step && session.activity?.topic === topic.id && session.activity?.completed}
+            />
+          )}
           <NarrationActive.Provider value={!panel}>
             <div className="scene-content">
               <CardPortrait.Provider value={session.cardPortrait}>
