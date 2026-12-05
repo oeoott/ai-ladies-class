@@ -207,7 +207,7 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
 
 let learnerSource = deviceLearner
 let refusedListener = () => {}
-const apiUrl = import.meta.env?.VITE_API_URL || (import.meta.env?.DEV ? 'http://localhost:8000' : '')
+const apiUrl = import.meta.env?.VITE_API_URL ?? (import.meta.env?.DEV ? 'http://localhost:8000' : '')
 export const api = createApi(apiUrl, {
   learner: () => learnerSource(),
   refused: (code, token) => refusedListener(code, token),

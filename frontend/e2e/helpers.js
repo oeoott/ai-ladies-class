@@ -2,7 +2,7 @@
 // Read the shared emotions and tales so edits to their script do not break these helpers.
 import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
-import { BACKEND } from './ports.js'
+import { BACKEND, OFFLINE } from './ports.js'
 
 const content = (name) => JSON.parse(readFileSync(new URL(`../../backend/app/content/${name}`, import.meta.url), 'utf8'))
 export const emotions = content('emotions.json')
@@ -122,10 +122,21 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const dialog = (page, name) => page.getByRole('dialog', { name })
 
-// First visit: parent email, guardian PIN, then precheck.
+// Online account and report tests use an existing guest lesson as their starting state.
+// The first-visit signup and login screens have their own tests in onboarding.spec.js.
 export async function onboard(page, { email = 'parent@example.com' } = {}) {
+  if (new URL(page.url()).origin !== OFFLINE) {
+    await seedSession(page, { topicId: topicIds[0], step: 0 })
+    await page.evaluate(({ key, address }) => {
+      localStorage.removeItem(key)
+      sessionStorage.setItem('maeum-forest.report-recipient.v1', address)
+    }, { key: STORAGE_KEY, address: email })
+    await page.reload()
+    await button(page, '산책 이어가기').click()
+    return
+  }
   await button(page, '시작하기').click()
-  await button(dialog(page, '두들을 시작해요'), '계정 없이 시작하기').click()
+  await button(dialog(page, '두들을 시작해요'), '처음이에요').click()
   const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()

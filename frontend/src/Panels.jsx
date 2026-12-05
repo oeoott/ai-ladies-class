@@ -3,7 +3,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { PawPrint, Play, Sprout } from 'lucide-react'
+import { ArrowRight, KeyRound, LockKeyhole, Mail, PawPrint, Play, ShieldCheck, Sprout, UserRound } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
@@ -16,6 +16,7 @@ import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './Gua
 import { mediaSummary } from './mediaAccess.js'
 import { topics } from './session.js'
 import './panels.css'
+import './entry-panels.css'
 
 // The report panel lists the latest walks only.
 const REPORT_WALKS = 5
@@ -309,6 +310,16 @@ const titles = {
   deleteAccount: '계정과 기록 삭제',
 }
 
+const entryIcons = {
+  signupAccount: UserRound,
+  login: UserRound,
+  signup: Mail,
+  verifyEmail: Mail,
+  forgotPassword: KeyRound,
+  gate: LockKeyhole,
+  consent: ShieldCheck,
+}
+
 export function Panel(props) {
   if (!titles[props.mode]) return null
   return <PanelDialog {...props} />
@@ -359,6 +370,7 @@ function PanelDialog({
   onSpeech,
 }) {
   const [dashboardKind, setDashboardKind] = useState('week')
+  const EntryIcon = mode === 'signupAccount' || mode === 'verifyEmail' || onboarding ? entryIcons[mode] : null
   const greeting = '안녕! 나는 ' + (friend.familiar || friend.name) + '야. 나랑 같이 놀자!'
   const title = mode === 'friendHello' ? greeting
     : titles[mode]
@@ -408,7 +420,7 @@ function PanelDialog({
   return (
     <dialog
       ref={dialog}
-      className={'forest-panel is-' + mode}
+      className={'forest-panel is-' + mode + (EntryIcon ? ' forest-entry-flow' : '')}
       aria-labelledby={titleId}
       onKeyDown={wrapFocus}
       onCancel={(event) => {
@@ -423,6 +435,7 @@ function PanelDialog({
           </button>
         )}
         <h2 ref={heading} id={titleId} tabIndex="-1">
+          {EntryIcon && <span className="entry-flow-emblem"><EntryIcon size={26} aria-hidden="true" /></span>}
           {title}
         </h2>
         {mode === 'dashboard' && guardian.token && guardian.profileId && (
@@ -480,14 +493,15 @@ function PanelDialog({
       )}
       {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
       {mode === 'firstVisit' && (
-        <div className="forest-panel-menu">
+        <div className="first-visit-actions">
+          <button type="button" className="entrance-button" onClick={() => onOpen(accountEnabled ? 'signupAccount' : 'signup')}>
+            <span>처음이에요</span><ArrowRight aria-hidden="true" />
+          </button>
           {accountEnabled && (
-            <>
-              <button type="button" className="forest-panel-primary" onClick={() => onOpen('signupAccount')}>처음이에요</button>
-              <button type="button" className="forest-panel-secondary" onClick={() => onOpen('login')}>이미 가입했어요</button>
-            </>
+            <button type="button" className="entrance-button" onClick={() => onOpen('login')}>
+              <span>이미 가입했어요</span><ArrowRight aria-hidden="true" />
+            </button>
           )}
-          <button type="button" className="forest-panel-link" onClick={() => onOpen('signup')}>계정 없이 시작하기</button>
         </div>
       )}
       {mode === 'together' && (
