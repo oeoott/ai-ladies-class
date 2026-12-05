@@ -1600,3 +1600,164 @@
     filter: drop-shadow(0 1px 0 #a06a25) drop-shadow(0 0 8px #ffd85f);
   }
 }
+
+.immersive-scene.has-route:has(.joy-quiz) {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.immersive-scene:has(.joy-quiz) > .scene-content {
+  grid-area: 2 / 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.joy-quiz {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(12px, 3vw, 44px);
+}
+
+.joy-quiz-image {
+  width: min(100%, 72cqh, 470px);
+  margin: 0;
+  padding: clamp(5px, 1vw, 11px);
+  border-radius: clamp(18px, 3vw, 36px);
+  background: #fff7dc;
+  box-shadow: 0 10px 24px #193d3b44;
+  transform: rotate(-2deg);
+}
+
+.joy-quiz-image img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: inherit; }
+
+.joy-quiz-card {
+  width: 100%;
+  display: grid;
+  gap: clamp(8px, 2cqh, 22px);
+  padding: clamp(12px, min(3.5vw, 4cqh), 36px);
+  border-radius: clamp(20px, 3vw, 38px);
+  background: #fffdf1;
+  box-shadow: 0 12px 30px #24473340;
+}
+
+.joy-quiz-line {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 20px);
+  padding: clamp(5px, 1.5cqh, 14px);
+  border-radius: 24px;
+  background: #ecf3dc;
+}
+
+.joy-quiz-line .edu-portrait { flex: none; width: clamp(35px, 9cqh, 90px); }
+.joy-quiz-line p { margin: 0; font-size: clamp(.9rem, min(2vw, 4.4cqh), 1.35rem); }
+.joy-quiz h1 {
+  margin: 0;
+  font: 400 clamp(1.25rem, min(3.6vw, 6.2cqh), 2.55rem)/1.2 var(--display);
+}
+
+.joy-quiz .joy-quiz-card {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  gap: clamp(6px, 1.8cqh, 18px);
+}
+
+.joy-quiz .joy-quiz-line {
+  justify-content: flex-start;
+  padding: 0 clamp(4px, 1vw, 14px);
+  background: transparent;
+  gap: clamp(14px, 2.1vw, 26px);
+}
+
+.joy-quiz .joy-quiz-line .edu-portrait {
+  width: clamp(48px, 14cqh, 116px);
+}
+
+.joy-quiz .joy-quiz-line p {
+  --quiz-bubble: #fffcf1;
+  position: relative;
+  width: fit-content;
+  padding: clamp(8px, 2cqh, 16px) clamp(14px, 2vw, 24px);
+  border-radius: 22px 22px 22px 7px;
+  background: var(--quiz-bubble);
+  box-shadow: 0 4px 12px #24473324;
+  line-height: 1.4;
+}
+
+.joy-quiz .joy-quiz-line p::before {
+  content: "";
+  position: absolute;
+  right: calc(100% - 1px);
+  bottom: 10px;
+  width: 12px;
+  height: 14px;
+  background: var(--quiz-bubble);
+  clip-path: polygon(0 72%, 100% 0, 100% 100%);
+}
+
+.joy-quiz-question {
+  display: grid;
+  gap: clamp(10px, 3cqh, 26px);
+  padding: clamp(13px, min(3vw, 4cqh), 36px);
+  border-radius: clamp(18px, 2.6vw, 34px);
+  border: 1px solid #e4c97d;
+  background: #fff9e8;
+  box-shadow: 0 5px 0 #ddc383, 0 11px 26px #24473332;
+}
+
+.joy-quiz-question h1 { text-wrap: balance; }
+
+.joy-quiz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.4vw, 16px);
+}
+
+.joy-quiz-choices button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4em;
+  min-height: 48px;
+  padding: clamp(7px, 2cqh, 16px) 8px;
+  border: 1px solid #a9c5a2;
+  border-radius: 16px;
+  color: #214732;
+  background: #e3efd9;
+  box-shadow: 0 3px 0 #a6be9b;
+  font: 400 clamp(1.15rem, min(2.4vw, 5cqh), 1.8rem)/1.15 var(--display);
+}
+
+.joy-quiz-choices button:hover:not(:disabled) { background: #d1e7c5; }
+.joy-quiz-choices button:active:not(:disabled) { transform: translateY(2px); }
+.joy-quiz-choices button[data-result="correct"] { background: #2b624a; color: #fffdf4; }
+.joy-quiz-choices button[data-result="retry"] {
+  border-color: #d3b475;
+  background: #f8eed6;
+  box-shadow: 0 3px 0 #d3b475;
+}
+
+
+@media (orientation: portrait) {
+  .joy-quiz { grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 2cqh, 24px); }
+  .joy-quiz-image { width: min(75%, 45cqh, 430px); }
+  .joy-quiz-card { max-width: 600px; }
+}
+
+@media (max-width: 740px) {
+  .immersive-scene.has-route:has(.joy-quiz) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .immersive-scene:has(.joy-quiz) > .scene-content { grid-row: 3; }
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  .joy-quiz .joy-quiz-line .edu-portrait { width: 36px; }
+  .joy-quiz .joy-quiz-line p { padding-block: 5px; }
+  .joy-quiz-question { gap: 6px; padding-block: 8px; }
+}

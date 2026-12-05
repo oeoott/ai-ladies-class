@@ -431,6 +431,81 @@ export function LevelTest({ progress, onUpdate, onDone, friend, active }) {
   )
 }
 
+const JOY_QUIZ = [
+  {
+    intro: '사진 속 친구가 환하게 웃고 있어!',
+    question: '활짝 웃을 때 어디가 올라갔나요?',
+    options: ['입꼬리', '코'],
+    correct: '맞았어! 기뻐서 활짝 웃을 때는 입꼬리가 위로 쏙 올라가!',
+    retry: '친구의 입 모양을 다시 한번 볼까? 입꼬리가 위로 올라가 있지!',
+    image: 'joy-quiz-1.png',
+  },
+  {
+    intro: '이번에는 이 친구의 얼굴을 살펴볼까?',
+    question: '어떤 감정일까요?',
+    options: ['기쁨', '슬픔'],
+    correct: '정답이야! 이 친구도 지금 ‘기쁨’을 느끼고 있어!',
+    retry: '입꼬리가 올라가고 눈이 웃고 있지? 즐겁고 기분이 좋을 때 느끼는 감정을 골라 보자!',
+    image: 'joy-quiz-2.png',
+  },
+]
+
+function JoyQuiz({ fact, friend, state, update, next, active, walkId, phase }) {
+  const isFace = phase === 'discovery' || phase === 'cue-result'
+  const quiz = JOY_QUIZ[isFace ? 0 : 1]
+  const result = isFace ? state.cue === '입꼬리' : state.solved === true
+  const retry = isFace ? Boolean(state.cue) && !result : state.solved === false
+  const message = result ? quiz.correct : retry ? quiz.retry : quiz.intro
+  const questionId = useId()
+  const line = result || retry ? message : message + ' ' + quiz.question
+  const spoken = result ? line.replace('!', '~!')
+    : retry ? '음~, ' + line
+      : (isFace ? '와~, ' : '자~, ') + line
+  useNarration(line,
+    result ? () => isFace ? update({ practicePhase: 'words', cue: null }) : next() : undefined,
+    false, { liveVoice: JOY_INTRO_VOICE, hold: 500, spoken })
+
+  function pick(index) {
+    const correct = index === 0
+    if (isFace) {
+      update({ cue: quiz.options[index], practicePhase: 'cue-result' })
+      return
+    }
+    const selected = [correct ? fact.word : fact.opposite]
+    if (walkId) api.answerEmotion(walkId, { selected, usedHint: Boolean(state.hinted) })
+    update({ selected, solved: correct, practicePhase: 'word-result', hinted: Boolean(state.hinted) || !correct })
+  }
+
+  return (
+    <section className="edu-board joy-quiz" aria-labelledby={questionId}>
+      <figure className="joy-quiz-image">
+        <img src={import.meta.env.BASE_URL + 'art/cards/' + quiz.image} alt="환하게 웃는 친구의 얼굴" />
+      </figure>
+      <div className="joy-quiz-card">
+        <div className="joy-quiz-line">
+          <GuidePortrait friend={friend} active={active} smileEyes={result} />
+          <p aria-live="polite">{message}</p>
+        </div>
+        <div className="joy-quiz-question">
+          <h1 id={questionId}>{quiz.question}</h1>
+          <div className="joy-quiz-choices" role="group" aria-labelledby={questionId}>
+            {quiz.options.map((label, index) => (
+              <button key={label} type="button" disabled={result || (retry && index === 1)}
+                data-result={result && index === 0 ? 'correct' : retry && index === 1 ? 'retry' : undefined}
+                onClick={() => pick(index)}>
+                {label}
+                {((result && index === 0) || (retry && index === 1)) && (
+                  <span className="joy-quiz-choice-mark" aria-hidden="true">{result ? '✓' : '↻'}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function EmotionActivity({ fact, feeling, friend, state, update, next, expanded, active, walkId }) {
   const practice = feelingPractice[feeling]
   // Older walks saved word choices before the introductory scenes existed.
@@ -488,6 +563,10 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         )}
       </Board>
     )
+  }
+  if (feeling === 'joy' && ['discovery', 'cue-result', 'words', 'word-result'].includes(phase)) {
+    return <JoyQuiz fact={fact} friend={friend} state={state} update={update} next={next}
+      active={active} walkId={walkId} phase={phase} />
   }
   if (phase === 'discovery') {
     const hintLevel = wrongCue ? state.cueHintLevel || 1 : 0
