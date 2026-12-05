@@ -14,7 +14,7 @@ const expressionOptions = [
   '간단한 문장으로 표현해요.',
   '긴 문장으로 표현할 수 있어요.',
 ]
-const focusOptions = ['5분 미만', '5분 이상 ~ 10분 미만', '10분 이상 ~ 20분 미만', '20분 이상', '잘 모르겠어요.']
+const introFriends = ['lion', 'rabbit', 'bear']
 const questionCount = 4
 
 function RadioCards({ name, options, value, onChange }) {
@@ -35,13 +35,15 @@ export function LearningPrecheck({ background, onComplete }) {
   const [step, setStep] = useState(0)
   const [reading, setReading] = useState('')
   const [focusTime, setFocusTime] = useState('')
+  const [unknownTime, setUnknownTime] = useState(false)
   const [expression, setExpression] = useState('')
   const [discomfort, setDiscomfort] = useState('')
   const [none, setNone] = useState(false)
   const heading = useRef(null)
   const id = useId()
   const name = '아름이'
-  const canContinue = [true, reading, focusTime, expression, none || discomfort.trim()][step]
+  const validTime = /^[1-9]\d*$/.test(focusTime) && Number.isSafeInteger(Number(focusTime))
+  const canContinue = [true, reading, unknownTime || validTime, expression, none || discomfort.trim()][step]
 
   useLayoutEffect(() => {
     heading.current.focus({ preventScroll: true })
@@ -56,24 +58,22 @@ export function LearningPrecheck({ background, onComplete }) {
   }
 
   return (
-    <main id="main-content" className="immersive-scene learning-precheck" aria-labelledby={id + '-title'}>
+    <main id="main-content" className="immersive-scene learning-precheck"
+      aria-labelledby={step === 0 ? id + '-title' : undefined} aria-label={step > 0 ? '사전 학습 체크' : undefined}>
       <img className="scene-landscape" src={background} alt="" />
       <form className={`forest-panel precheck-form ${step === 0 ? 'precheck-intro' : 'precheck-question'}`}
         onSubmit={submit} autoComplete="off">
-        {step === 0 && <img className="precheck-intro-friend" src={import.meta.env.BASE_URL + 'art/bear.webp'} alt="" />}
-        <div className="forest-panel-head">
-          <h1 ref={heading} id={id + '-title'} tabIndex={-1}>
-            {step === 0 ? <>학습을 시작하기 전에<br />{name}에 대해 알려주세요!</> : `${name}의 가능성을 알아보아요`}
-          </h1>
-        </div>
+        {step === 0 && (
+          <>
+            <div className="precheck-intro-friends" aria-hidden="true">
+              {introFriends.map((friend) => <img key={friend} src={import.meta.env.BASE_URL + `art/${friend}.webp`} alt="" />)}
+            </div>
+            <h1 ref={heading} id={id + '-title'} tabIndex={-1}>학습을 시작하기 전에 {name}에 대해 알려주세요!</h1>
+          </>
+        )}
         <div className="precheck-body">
           {step > 0 && (
-            <div className="precheck-progress">
-              <span>STEP 0{step} / 0{questionCount}</span>
-              <div className="precheck-track">
-                <progress aria-label="사전 체크 진행 단계" value={step} max={questionCount} />
-              </div>
-            </div>
+            <progress aria-label="사전 체크 진행 단계" value={step} max={questionCount} />
           )}
           {step === 0 && (
             <div className="precheck-summary">
@@ -83,26 +83,37 @@ export function LearningPrecheck({ background, onComplete }) {
           )}
           {step === 1 && (
               <fieldset>
-                <legend>Q1. {name}는 한글을 어느 정도 읽을 수 있나요?</legend>
+                <legend ref={heading} tabIndex={-1}>Q1. {name}는 한글을 어느 정도 읽을 수 있나요?</legend>
                 <RadioCards name={id + '-reading'} options={readingOptions} value={reading} onChange={setReading} />
               </fieldset>
           )}
           {step === 2 && (
               <fieldset>
-                <legend>Q2. {name}가 한 번에 집중할 수 있는 시간은 어느 정도인가요?</legend>
-                <p className="forest-panel-note">평소 학습 활동을 기준으로 골라 주세요.</p>
-                <RadioCards name={id + '-focus'} options={focusOptions} value={focusTime} onChange={setFocusTime} />
+                <legend ref={heading} tabIndex={-1}><label htmlFor={id + '-focus'}>Q2. {name}가 한 번에 집중할 수 있는 시간은 어느 정도인가요?</label></legend>
+                <div className="precheck-time">
+                  <p id={id + '-focus-note'} className="forest-panel-note">평소 학습 활동을 기준으로 입력해 주세요.</p>
+                  <div className="precheck-minutes">
+                    <input id={id + '-focus'} type="number" inputMode="numeric" min="1" step="1" placeholder="예) 10"
+                      aria-describedby={id + '-focus-note'} disabled={unknownTime} value={focusTime}
+                      onChange={(event) => setFocusTime(event.target.value)} />
+                    <span>분</span>
+                  </div>
+                  <label className="precheck-check">
+                    <input type="checkbox" checked={unknownTime} onChange={(event) => setUnknownTime(event.target.checked)} />
+                    잘 모르겠어요.
+                  </label>
+                </div>
               </fieldset>
           )}
           {step === 3 && (
               <fieldset>
-                <legend>Q3. {name}는 자신의 생각을 어떻게 표현하나요?</legend>
+                <legend ref={heading} tabIndex={-1}>Q3. {name}는 자신의 생각을 어떻게 표현하나요?</legend>
                 <RadioCards name={id + '-expression'} options={expressionOptions} value={expression} onChange={setExpression} />
               </fieldset>
           )}
           {step === 4 && (
               <fieldset>
-                <legend><label htmlFor={id + '-discomfort'}>Q4. {name}가 불편해하거나 피하고 싶어 하는 것이 있나요?</label></legend>
+                <legend ref={heading} tabIndex={-1}><label htmlFor={id + '-discomfort'}>Q4. {name}가 불편해하거나 피하고 싶어 하는 것이 있나요?</label></legend>
                 <p id={id + '-discomfort-note'} className="forest-panel-note">{name}가 편안하게 학습할 수 있도록 참고할게요.</p>
                 <textarea id={id + '-discomfort'} rows={3} placeholder="예) 큰 소리, 강아지, 특정 단어 등"
                   aria-describedby={id + '-discomfort-note'} disabled={none} value={discomfort}
