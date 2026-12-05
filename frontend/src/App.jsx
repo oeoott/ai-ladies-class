@@ -426,7 +426,7 @@ function App() {
   }
   function finishPrecheck() {
     history.current = []
-    patch({ onboarded: true, page: 'ready', placement: null, retestReturn: null })
+    patch({ onboarded: true, page: 'lesson', step: 0, activity: null, placement: null, retestReturn: null })
     setShowPrecheck(false)
   }
   function saveRecipient(email) {

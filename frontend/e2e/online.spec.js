@@ -25,7 +25,6 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   const talk = tales[topicId].talk
   const email = `e2e-${info.project.name}-${Date.now()}@example.com`
   await onboard(page, { email })
-  await page.getByRole('button', { name: '학습 시작하기', exact: true }).click()
   await expect.poll(async () => (await readStored(page, STORAGE_KEY)).walkId).toBeTruthy()
   const walkId = (await readStored(page, STORAGE_KEY)).walkId
 

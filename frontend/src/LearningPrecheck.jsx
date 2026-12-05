@@ -2,6 +2,7 @@
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, Clock3, Hand, MessageCircle, MessagesSquare, Type,
 } from 'lucide-react'
+import { LearningAdventure } from './LearningAdventure.jsx'
 import './learning-precheck.css'
 
 const readingOptions = [
@@ -43,6 +44,7 @@ function RadioCards({ name, options, value, onChange }) {
 
 export function LearningPrecheck({ background, onComplete }) {
   const [step, setStep] = useState(0)
+  const [adventure, setAdventure] = useState(null)
   const [reading, setReading] = useState('')
   const [focusTime, setFocusTime] = useState('')
   const [unknownTime, setUnknownTime] = useState(false)
@@ -53,9 +55,8 @@ export function LearningPrecheck({ background, onComplete }) {
   const heading = useRef(null)
   const id = useId()
   const question = questions[step - 1]
-  const complete = step > questionCount
   const validTime = /^[1-9]\d*$/.test(focusTime) && Number.isSafeInteger(Number(focusTime))
-  const canContinue = [true, reading, unknownTime || validTime, expression, none || discomfort.trim(), true][step]
+  const canContinue = [true, reading, unknownTime || validTime, expression, none || discomfort.trim()][step]
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -78,16 +79,20 @@ export function LearningPrecheck({ background, onComplete }) {
   function submit(event) {
     event.preventDefault()
     if (!canContinue) return
-    if (complete) onComplete()
+    if (step === questionCount) setAdventure('loading')
     else setStep(step + 1)
   }
 
   return (
     <main id="main-content" className="immersive-scene learning-precheck" aria-label="사전 학습 체크">
       <img className="scene-landscape" src={background} alt="" />
-      <dialog ref={dialog} className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '')} aria-labelledby={id + '-title'}
-        aria-describedby={id + '-description'} onCancel={(event) => event.preventDefault()}>
-        <form onSubmit={submit} autoComplete="off">
+      <dialog ref={dialog}
+        className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '') + (adventure === 'customize' ? ' adventure-wide' : '')}
+        aria-labelledby={id + '-title'} aria-describedby={adventure ? undefined : id + '-description'}
+        onCancel={(event) => event.preventDefault()}>
+        {adventure ? (
+          <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} labelId={id + '-title'} />
+        ) : <form onSubmit={submit} autoComplete="off">
           {question ? (
             <>
               <header className="precheck-progress">
@@ -145,20 +150,16 @@ export function LearningPrecheck({ background, onComplete }) {
             </>
           ) : (
             <div className="precheck-summary">
-              {complete ? (
-                <span className="precheck-complete-icon"><Check size={32} aria-hidden="true" /></span>
-              ) : (
-                <div className="precheck-friends" aria-hidden="true">
-                  {introFriends.map((friend) => <img key={friend} src={import.meta.env.BASE_URL + 'art/' + friend + '.webp'} alt="" />)}
-                </div>
-              )}
+              <div className="precheck-friends" aria-hidden="true">
+                {introFriends.map((friend) => <img key={friend} src={import.meta.env.BASE_URL + 'art/' + friend + '.webp'} alt="" />)}
+              </div>
               <h1 ref={heading} id={id + '-title'} tabIndex={-1}>
-                {complete ? '학습 준비가 완료되었어요!' : <>학습을 시작하기 전에<br />아름이에 대해 알려주세요!</>}
+                학습을 시작하기 전에<br />아름이에 대해 알려주세요!
               </h1>
               <p id={id + '-description'} className="precheck-description">
-                {complete ? '이제 아름이와 함께 오늘의 학습을 시작해 볼까요?' : '아름이에게 꼭 맞는 학습을 준비할 수 있도록 보호자님께 몇 가지 질문을 드릴게요.'}
+                아름이에게 꼭 맞는 학습을 준비할 수 있도록 보호자님께 몇 가지 질문을 드릴게요.
               </p>
-              {!complete && <p className="precheck-meta">총 4문항 · 약 1분 소요</p>}
+              <p className="precheck-meta">총 4문항 · 약 1분 소요</p>
             </div>
           )}
           <footer className={'precheck-footer' + (question ? '' : ' precheck-footer-single')}>
@@ -168,11 +169,11 @@ export function LearningPrecheck({ background, onComplete }) {
               </button>
             )}
             <button type="submit" className="forest-panel-primary" disabled={!canContinue}>
-              {complete ? '학습 시작하기' : step === 0 ? '시작하기' : step === questionCount ? '완료하기' : '다음 질문'}
+              {step === 0 ? '시작하기' : step === questionCount ? '완료하기' : '다음 질문'}
               {step === questionCount ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </footer>
-        </form>
+        </form>}
       </dialog>
     </main>
   )

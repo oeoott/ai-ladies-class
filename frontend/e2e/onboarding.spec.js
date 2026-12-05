@@ -15,7 +15,7 @@ test('계정 없이 시작하면 보호자 이메일과 비밀번호를 거쳐 �
   await prepare(page)
   await page.goto(OFFLINE)
   await onboard(page)
-  await expect(button(page, '학습 시작하기')).toBeVisible()
+  await expect(page.locator('.journey-progress')).toBeVisible()
 })
 
 test('처음이에요: 이름과 계정 정보를 입력하고 보호자 비밀번호를 설정한다', async ({ page, request }, info) => {

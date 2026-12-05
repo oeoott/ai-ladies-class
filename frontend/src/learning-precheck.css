@@ -127,19 +127,11 @@
   object-position: center bottom;
 }
 
-.precheck-complete-icon,
 .precheck-choice-icon {
   display: grid;
   place-items: center;
   background: var(--precheck-selected);
   color: var(--precheck-primary);
-}
-
-.precheck-complete-icon {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 20px;
-  border-radius: 50%;
 }
 
 .precheck-answer {

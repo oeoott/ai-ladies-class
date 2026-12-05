@@ -19,7 +19,6 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   const topicId = topicIds[0] // a new session starts with the first emotion in emotions.json
   const talk = tales[topicId].talk
   await onboard(page)
-  await page.getByRole('button', { name: '학습 시작하기', exact: true }).click()
   await emotionLesson(page, topicId, 'basic')
   await mirrorLesson(page, topicId)
   await storyToTalk(page, topicId, 1)

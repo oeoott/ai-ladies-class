@@ -1,0 +1,312 @@
+﻿.learning-precheck .precheck-form.adventure-wide {
+  width: min(960px, calc(100% - 32px));
+}
+
+.adventure-center {
+  text-align: center;
+}
+
+.adventure-center p {
+  margin: 8px 0 0;
+  color: var(--precheck-body);
+}
+
+.adventure-center h1 {
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+}
+
+.adventure-emblem,
+.adventure-level {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  margin-inline: auto;
+  border-radius: 50%;
+  color: var(--precheck-primary);
+  background: var(--precheck-selected);
+}
+
+.adventure-emblem {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 20px;
+  animation: adventure-leaf 2s ease-in-out infinite;
+}
+
+.adventure-load-track {
+  max-width: 320px;
+  margin: 24px auto 4px;
+}
+
+.adventure-load-track > span {
+  width: 100%;
+  transform-origin: left center;
+  animation: adventure-progress var(--adventure-duration) linear both;
+}
+
+.adventure-level {
+  width: 146px;
+  height: 146px;
+  margin-block: 20px 12px;
+  border: 2px solid #cfb77e;
+  box-shadow: inset 0 0 0 6px var(--precheck-card);
+  animation: adventure-reveal 260ms ease-out both;
+}
+
+.adventure-level span {
+  font-size: .875rem;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+
+.adventure-level strong {
+  font-family: var(--display);
+  font-size: 4rem;
+  line-height: 1;
+}
+
+.adventure-level-star,
+.adventure-level-leaf {
+  position: absolute;
+}
+
+.adventure-level-star {
+  top: 12px;
+  right: -10px;
+  color: #957230;
+}
+
+.adventure-level-leaf {
+  bottom: 9px;
+  left: -6px;
+}
+
+.adventure-result-line {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.adventure-example {
+  font-size: .8125rem;
+}
+
+.adventure-friends,
+.adventure-items {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.adventure-friends,
+.adventure-studio {
+  margin-top: 24px;
+}
+
+.adventure-friend,
+.adventure-items button,
+.adventure-tabs button {
+  position: relative;
+  border: 1px solid var(--precheck-border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--precheck-heading);
+}
+
+.adventure-friend,
+.adventure-items button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 8px;
+  cursor: pointer;
+  font-weight: 650;
+  text-align: center;
+}
+
+.adventure-friend input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.adventure-friend:has(:focus-visible) {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 2px;
+}
+
+.adventure-friend img {
+  width: 100%;
+  height: clamp(80px, 19vw, 152px);
+  object-fit: contain;
+  transition: transform 180ms ease;
+}
+
+.adventure-friend:has(:checked),
+.adventure-items button[aria-pressed='true'] {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-selected);
+}
+
+.adventure-selected {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  box-sizing: content-box;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.adventure-friend:has(:checked) .adventure-selected,
+.adventure-items button[aria-pressed='true'] .adventure-selected {
+  display: block;
+}
+
+.adventure-studio {
+  display: grid;
+  grid-template-columns: minmax(0, .45fr) minmax(0, .55fr);
+  gap: 20px;
+}
+
+.adventure-preview {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--precheck-border);
+  border-radius: 18px;
+  background: var(--precheck-selected);
+  font-size: 1.125rem;
+  font-weight: 750;
+}
+
+.adventure-preview img {
+  width: min(100%, 240px);
+  height: clamp(120px, 27dvh, 240px);
+  object-fit: contain;
+}
+
+.adventure-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adventure-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--forest-touch);
+  padding: 5px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.adventure-tabs button[aria-selected='true'] {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.adventure-items button {
+  align-content: center;
+  min-height: 86px;
+  padding-inline: 5px;
+  font-size: .875rem;
+}
+
+.adventure-item-art {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--precheck-selected);
+  color: var(--precheck-primary);
+}
+
+.adventure-item-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .adventure-friend:hover img {
+    transform: translateY(-4px);
+  }
+}
+
+@media (hover: hover) {
+  .adventure-friend:hover,
+  .adventure-items button:hover {
+    border-color: var(--precheck-primary);
+    background: var(--precheck-selected);
+  }
+}
+
+@media (max-width: 620px) {
+  .adventure-studio {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .adventure-preview {
+    padding: 12px;
+  }
+  .adventure-preview img {
+    height: clamp(96px, 16dvh, 128px);
+  }
+  .adventure-friends,
+  .adventure-items {
+    gap: 8px;
+  }
+  .adventure-friend {
+    padding-inline: 4px;
+  }
+  .adventure-items button {
+    min-height: 72px;
+  }
+  .adventure-customize .precheck-footer {
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .adventure-choose .precheck-footer {
+    grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-emblem,
+  .adventure-level,
+  .adventure-load-track > span {
+    animation: none;
+  }
+  .adventure-load-track > span {
+    transform: scaleX(.5);
+  }
+}
+
+@keyframes adventure-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes adventure-leaf {
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: rotate(9deg); }
+}
+
+@keyframes adventure-reveal {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: scale(1); }
+}
