@@ -847,6 +847,48 @@
   margin: 0;
 }
 
+.edu-joy-cake {
+  grid-area: lion;
+  position: relative;
+  z-index: 2;
+  justify-self: end;
+  align-self: center;
+  width: min(45%, 32cqh, 270px);
+  transform: translateY(42%);
+  pointer-events: none;
+}
+
+.edu-joy-cake[data-visible="false"] { visibility: hidden; }
+
+.edu-joy-cake img {
+  display: block;
+  width: 100%;
+  mask-image: radial-gradient(ellipse 65% 66%, black 60%, transparent 88%);
+}
+
+.edu-joy-cake img[hidden] { display: none; }
+
+.edu-joy-cake[data-smile="true"]::after {
+  content: "✦";
+  position: absolute;
+  top: 0;
+  right: 7%;
+  color: #fff1ae;
+  font-size: clamp(18px, 3vw, 48px);
+  text-shadow: 0 0 10px #b96313;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .edu-joy-cake[data-bitten="true"] img:not([hidden]) {
+    animation: joy-cake-bite 420ms ease-out;
+  }
+}
+
+@keyframes joy-cake-bite {
+  from { transform: translate(-24%, -35%) scale(.94); }
+  to { transform: none; }
+}
+
 .edu-joy-intro .edu-paper {
   grid-area: speech;
   justify-self: stretch;

@@ -177,12 +177,13 @@ export function voiceFor(text, { narrator = false, voice = null, spoken } = {}) 
 
 // spoken: what the machine voice reads when there is no recording (voiceFor). hold: the pause after the line
 // before onComplete (ms).
-export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue } = {}) {
+export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue, onPlaybackStart } = {}) {
   const active = useContext(NarrationActive)
   const voice = useContext(NarrationVoice)
   const { recording, speak, role } = voiceFor(text, { narrator, voice, spoken })
   const autoAdvance = Boolean(onComplete)
   const complete = useEffectEvent(() => onComplete?.())
+  const playbackStarted = useEffectEvent(() => onPlaybackStart?.())
   useEffect(() => {
     if (!active || !text) return
     let timer
@@ -209,7 +210,10 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
         recording: liveVoice ? undefined : recording,
         role,
         liveVoice,
-        onStart: autoAdvance ? () => advanceAfter(30000) : undefined,
+        onStart: () => {
+          if (autoAdvance) advanceAfter(30000)
+          playbackStarted()
+        },
         onEnd: autoAdvance ? () => advanceAfter(holdAfterNarration) : undefined,
       })
     }

@@ -82,7 +82,7 @@ function FacePatch({ imageId, x, y, width, height, scale = 1, className }) {
   )
 }
 
-function Eyes({ face, feeling, imageId, softEdge }) {
+function Eyes({ face, feeling, imageId, softEdge, smileEyes }) {
   const [rx, ry] = face.eyeR
   const id = useId()
   return (
@@ -105,7 +105,10 @@ function Eyes({ face, feeling, imageId, softEdge }) {
             <g mask={'url(#' + maskId + ')'}>
               <use href={'#' + imageId} x={(index === 0 ? -1 : 1) * (2 * rx + 6)} y={ry + 4} />
             </g>
-            <FacePatch
+            {smileEyes ? (
+              <path d={`M ${x - rx} ${y + 2} q ${rx} ${-ry} ${2 * rx} 0`}
+                fill="none" stroke={face.ink} strokeWidth="5" strokeLinecap="round" />
+            ) : <FacePatch
               imageId={imageId}
               x={x}
               y={y}
@@ -113,7 +116,7 @@ function Eyes({ face, feeling, imageId, softEdge }) {
               height={2 * ry + 6}
               scale={feeling === 'surprise' ? 1.16 : feeling === 'fear' ? 1.1 : feeling === 'disgust' ? 0.9 : 1}
               className="edu-character-eyes"
-            />
+            />}
           </React.Fragment>
         )
       })}
@@ -344,6 +347,7 @@ export function PaintedFriend({
   emoteKey,
   emoteNow = false,
   bow = false,
+  smileEyes = false,
 }) {
   // Faces are drawn for these feelings only; a new emotion without a drawn face looks calm.
   if (!DRAWN_FEELINGS.has(feeling)) feeling = 'neutral'
@@ -361,7 +365,7 @@ export function PaintedFriend({
   const bowed = bow && feeling === 'sad' && face.neck !== undefined
   const features = (
     <>
-      <Eyes {...{ face, feeling, imageId, softEdge }} />
+      <Eyes {...{ face, feeling, imageId, softEdge, smileEyes }} />
       <Brows {...{ face, feeling, imageId, softEdge }} />
       <Mouth {...{ face, feeling, imageId, softEdge }} />
     </>
@@ -411,11 +415,11 @@ export function PaintedFriend({
   )
 }
 
-export function GuidePortrait({ friend, className, active }) {
+export function GuidePortrait({ friend, className, active, smileEyes = false }) {
   const sceneActive = useContext(NarrationActive)
   return (
     <PaintedFriend cover kind={friend.id} src={friend.image} label={friend.name}
-      feeling="joy" active={active ?? sceneActive} charm={friend.charm} headwear={friend.headwear}
+      feeling="joy" smileEyes={smileEyes} active={active ?? sceneActive} charm={friend.charm} headwear={friend.headwear}
       className={className} />
   )
 }

@@ -251,6 +251,9 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
   const id = useId()
   const [latest, setLatest] = useState(null)
   const [scene, setScene] = useState(0)
+  const [playingScene, setPlayingScene] = useState(null)
+  const cakeBitten = cakeDemo && (scene === 3 || (scene === 2 && playingScene === 2))
+  const cakeSmile = cakeDemo && scene === 2 && playingScene === 2
   const liveJoy = live && feeling === 'joy'
   const fallbackLines = cakeDemo ? emotions.joy.cake_demo : emotions.joy.intro
   const imagery = liveJoy ? (cakeDemo ? null : JOY_IMAGERY[scene]) : 'face'
@@ -272,6 +275,7 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
   useNarration(liveJoy ? latest?.[scene] : meaning + ' ' + example,
     liveJoy ? advanceJoy : onNext, false, liveJoy ? {
       liveVoice: JOY_INTRO_VOICE, hold: scene < 3 ? 500 : 250, cue: scene,
+      onPlaybackStart: cakeDemo ? () => setPlayingScene(scene) : undefined,
     } : undefined)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
@@ -287,7 +291,13 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
         </figure>
       )}
       <div className="edu-intro-guide">
-        <GuidePortrait friend={friend} active={active} />
+        <GuidePortrait friend={friend} active={active} smileEyes={cakeSmile} />
+        {cakeDemo && (
+          <div className="edu-joy-cake" data-visible={scene > 0} data-bitten={cakeBitten} data-smile={cakeSmile}>
+            <img src={`${import.meta.env.BASE_URL}joy-cake-whole.png`} alt="딸기 케이크" hidden={scene === 0 || cakeBitten} />
+            <img src={`${import.meta.env.BASE_URL}joy-cake-bitten.png`} alt="한 입 먹은 딸기 케이크" hidden={!cakeBitten} />
+          </div>
+        )}
         <div className="edu-paper">
           <div className="edu-header">
             <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
