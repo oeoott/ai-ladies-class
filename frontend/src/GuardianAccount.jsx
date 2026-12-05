@@ -48,9 +48,11 @@ function Field({ id, label, error, ...props }) {
 }
 
 // --- 보호자 로그인 · 보호자 계정 만들기 ---
-export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn, onVerify }) {
+export function GuardianSignIn({ signup, onboarding, initialEmail, onOpen, onSignedIn, onVerify }) {
   const [email, setEmail] = useState(initialEmail || '')
   const [password, setPassword] = useState('')
+  const [childName, setChildName] = useState('')
+  const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const id = useId()
@@ -61,17 +63,20 @@ export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn, onVer
     event.preventDefault()
     if (busy) return
     const address = email.trim()
+    const name = childName.trim()
+    if (onboarding && signup && !name) return setError('아이 이름을 입력해 주세요.')
     if (!EMAIL.test(address)) return setError('이메일 주소를 확인해 주세요.')
     if (password.length < 8) return setError('비밀번호를 8자 이상 입력해 주세요.')
     setBusy(true)
     const result = await (signup ? api.signup(address, password) : api.login(address, password))
     if (!alive.current) return
     setBusy(false)
-    if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email })
+    const options = onboarding ? { remember, childName: signup ? name : '' } : {}
+    if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email, ...options })
     // Email verification on: sign-up answers without a token (the code is on its way), and signing in before
     // verifying answers 403. Both go to the code screen; the password stays in memory for the sign-in after it.
-    if (signup && result.data?.verificationRequired) return onVerify({ email: result.data.email, password, sent: true })
-    if (!signup && result.status === 403) return onVerify({ email: address, password, sent: false })
+    if (signup && result.data?.verificationRequired) return onVerify({ email: result.data.email, password, sent: true, ...options })
+    if (!signup && result.status === 403) return onVerify({ email: address, password, sent: false, ...options })
     if (signup && result.status === 409) return setError('이미 가입한 이메일이에요. 로그인해 주세요.')
     if (!signup && result.status === 401) return setError('이메일과 비밀번호를 확인해 주세요.')
     if (result.status === 422) return setError('이메일 주소와 비밀번호를 확인해 주세요.')
@@ -84,12 +89,22 @@ export function GuardianSignIn({ signup, initialEmail, onOpen, onSignedIn, onVer
         {signup ? '이 기기의 학습 기록을 계정에 보관해요.' : '로그인하면 학습 기록을 모아 대시보드로 볼 수 있어요.'}
       </p>
       <form className="forest-account-form" noValidate onSubmit={submit}>
+        {onboarding && signup && (
+          <Field id={id + '-child'} label="아이 이름" error={error} type="text" maxLength={12} value={childName}
+            onChange={(event) => { setChildName(event.target.value); setError('') }} />
+        )}
         <Field id={id + '-email'} label="이메일 주소" error={error} type="email" inputMode="email" autoComplete="email"
           autoCapitalize="none" spellCheck="false" maxLength={254} value={email}
           onChange={(event) => { setEmail(event.target.value); setError('') }} />
         <Field id={id + '-password'} label={signup ? '비밀번호 (8자 이상)' : '비밀번호'} error={error} type="password"
           autoComplete={signup ? 'new-password' : 'current-password'} maxLength={128} value={password}
           onChange={(event) => { setPassword(event.target.value); setError('') }} />
+        {onboarding && (
+          <label className="forest-auto-login">
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            자동 로그인
+          </label>
+        )}
         {error && <p className="forest-field-error" role="alert">{error}</p>}
         <button type="submit" className="forest-panel-primary" disabled={busy}>
           {busy ? '확인하고 있어요' : signup ? '가입하기' : '로그인'} <Icon name="next" size={18} />
@@ -261,7 +276,10 @@ export function GuardianVerifyEmail({ account, onSignedIn, onOpen }) {
     const result = await api.login(account.email, account.password)
     if (!alive.current) return
     setBusy(false)
-    if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email })
+    if (result.data?.token) return onSignedIn({
+      token: result.data.token, email: result.data.guardian.email,
+      remember: account.remember, childName: account.childName,
+    })
     setError(problem(result))
   }
 

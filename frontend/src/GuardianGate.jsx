@@ -42,6 +42,7 @@ export function GuardianGate({ onUnlock }) {
   const inputProps = { type: 'password', inputMode: 'numeric', pattern: '[0-9]{4}', maxLength: 4, required: true }
   return (
     <form className="forest-account-form" onSubmit={submit}>
+      {setup && <p className="forest-panel-note">보호자 설정으로 접속할 때 사용돼요.</p>}
       <label htmlFor="guardian-pin">{setup ? '새 비밀번호 (숫자 4자리)' : '비밀번호 (숫자 4자리)'}</label>
       <input {...inputProps} id="guardian-pin" name="pin" autoComplete={setup ? 'new-password' : 'current-password'} />
       {setup && <>

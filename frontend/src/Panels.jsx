@@ -280,6 +280,7 @@ function LearningReport({ records, recipient, onOpen }) {
 }
 
 const titles = {
+  firstVisit: '마음숲을 시작해요',
   guardian: '보호자 설정',
   speech: '음성 기능',
   gate: '보호자 비밀번호',
@@ -315,6 +316,7 @@ export function Panel(props) {
 
 function PanelDialog({
   mode,
+  onboarding,
   onClose,
   cardPortrait,
   onCardPortrait,
@@ -477,6 +479,17 @@ function PanelDialog({
         </div>
       )}
       {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
+      {mode === 'firstVisit' && (
+        <div className="forest-panel-menu">
+          {accountEnabled && (
+            <>
+              <button type="button" className="forest-panel-primary" onClick={() => onOpen('signupAccount')}>처음이에요</button>
+              <button type="button" className="forest-panel-secondary" onClick={() => onOpen('login')}>이미 가입했어요</button>
+            </>
+          )}
+          <button type="button" className="forest-panel-link" onClick={() => onOpen('signup')}>계정 없이 시작하기</button>
+        </div>
+      )}
       {mode === 'together' && (
         <div className="forest-portrait-choices parent-choices">
           <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
@@ -504,7 +517,7 @@ function PanelDialog({
       {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
       {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
-        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
       {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}

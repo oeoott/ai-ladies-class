@@ -237,6 +237,18 @@
   display: grid;
   gap: 9px;
 }
+.forest-panel .forest-account-form .forest-auto-login {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: var(--forest-touch);
+}
+.forest-panel .forest-account-form .forest-auto-login input {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  accent-color: var(--panel-green);
+}
 .forest-panel .forest-account-form label {
   font-size: 15px;
   font-weight: 700;

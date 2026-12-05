@@ -9,6 +9,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
+import { LearningPrecheck } from './LearningPrecheck.jsx'
 import { ReplayChoices } from './ReplayChoices.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
@@ -208,8 +209,8 @@ const BACK = {
 // Where ← goes in the first visit: one step back. The first question ('together') has no step before it.
 // 'signup' goes back to the screen it came from ('together' or 'bringParent'), set in App.
 const ONBOARDING_BACK = {
-  bringParent: 'together', gate: 'signup', portrait: 'gate', chooseFriend: 'portrait', friendHello: 'chooseFriend',
-  login: 'signup', signupAccount: 'login', forgotPassword: 'login', verifyEmail: 'login',
+  bringParent: 'together', portrait: 'gate', chooseFriend: 'portrait', friendHello: 'chooseFriend',
+  login: 'firstVisit', signupAccount: 'firstVisit', forgotPassword: 'login', verifyEmail: 'login',
 }
 function App() {
   const [session, setSession] = useState(startSession)
@@ -233,6 +234,8 @@ function App() {
   })
   // Guardian account (only with a server). Learning requests read it through setLearner below.
   const [guardian, setGuardianState] = useState(loadGuardian)
+  const rememberGuardian = useRef(true)
+  const signupChildName = useRef('')
   const guardianRef = useRef(guardian)
   const [linkNote, setLinkNote] = useState('')
   // 음성 기능: the guardian's choice on this device and whether the server has Azure Speech.
@@ -256,7 +259,7 @@ function App() {
   const setGuardian = useCallback((update) => {
     const next = typeof update === 'function' ? update(guardianRef.current) : update
     guardianRef.current = next
-    saveGuardian(next)
+    saveGuardian(next, rememberGuardian.current)
     setGuardianState(next)
   }, [])
   useEffect(() => {
@@ -273,6 +276,7 @@ function App() {
   const entry = useRef('welcome')
   const signupDraft = useRef(null)
   const history = useRef([])
+  const [showPrecheck, setShowPrecheck] = useState(false)
   const { page } = session
   const baseFriend = friends.find((f) => f.id === session.friendId) || friends[0]
   const name = session.friendNickname || baseFriend.name
@@ -426,7 +430,13 @@ function App() {
     setHasEntered(true)
     const next = beginWalk(session)
     setSession(next)
-    if (next.page === 'welcome') open('together', 'onboarding')
+    if (next.page === 'welcome') open('firstVisit', 'onboarding')
+    if (next.page === 'placement' && !next.onboarded) setShowPrecheck(true)
+  }
+  function finishPrecheck() {
+    history.current = []
+    patch({ onboarded: true, page: 'ready', placement: null, retestReturn: null })
+    setShowPrecheck(false)
   }
   function saveRecipient(email) {
     setRecipient(email)
@@ -543,12 +553,13 @@ function App() {
       } else {
         const current = sessionRef.current
         const made = await api.createChild(g.token, {
-          nickname: childNickname(current.friendNickname, friendName(current.friendId)),
+          nickname: childNickname(signupChildName.current || current.friendNickname, friendName(current.friendId)),
           character: friends.some((f) => f.id === current.friendId) ? current.friendId : friends[0].id,
         })
         child = made.data || (made.status === 409 ? (await api.listChildren(g.token)).data?.[0] : null) || null
       }
       if (!child || guardianRef.current.token !== g.token) return
+      signupChildName.current = ''
       setGuardian((current) => choseProfile(current, child))
       linkThisDevice()
     } finally {
@@ -583,19 +594,25 @@ function App() {
     setPanel(null)
   }
   // The first visit has ← too, one step back (ONBOARDING_BACK); 'signup' returns to where it was opened from.
-  const signupFrom = useRef('together')
+  const signupFrom = useRef('firstVisit')
   function openPanel(mode) {
-    if (mode === 'signup' && (panel === 'together' || panel === 'bringParent')) signupFrom.current = panel
+    if (mode === 'signup') signupFrom.current = panel
     setPanel(mode)
   }
   const backTo = entry.current === 'guardian' ? BACK[panel]
-    : entry.current === 'onboarding' ? (panel === 'signup' ? signupFrom.current : ONBOARDING_BACK[panel])
+    : entry.current === 'onboarding' ? (
+      panel === 'signup' ? signupFrom.current
+        : panel === 'gate' ? (guardian.token ? 'firstVisit' : 'signup')
+          : ONBOARDING_BACK[panel]
+    )
     : undefined
-  // First visit: a guardian who signs in (or makes an account) goes on to the 4-digit password, and the
-  // account email becomes the report address, as if typed on the email screen.
+  // On the first visit the account email also fills the report address.
   function signInFirstVisit(account) {
     if (account.email) saveRecipient(account.email)
-    signInWith(account, 'gate')
+    signupChildName.current = account.childName || ''
+    const needsSetup = Boolean(account.childName)
+    signInWith(account, needsSetup ? 'gate' : null)
+    if (!needsSetup) setShowPrecheck(true)
   }
   // Email verification: the email and password wait here, in memory only (never in storage), for the sign-in
   // right after the code. Dropped when the code screen closes and as soon as that sign-in is done.
@@ -605,6 +622,7 @@ function App() {
   }, [panel])
   const signInWith = (account, next) => {
     pendingAccount.current = null
+    rememberGuardian.current = account.remember !== false
     setGuardian((g) => signedIn(g, account))
     setPanel(next)
     settleChild()
@@ -651,7 +669,7 @@ function App() {
   }
   function consented(status) {
     setGuardian((g) => ({ ...g, consent: { ...readConsent(status), required: true } }))
-    setPanel(entry.current === 'onboarding' ? 'gate' : 'guardian')
+    setPanel(entry.current === 'onboarding' ? (showPrecheck ? null : 'gate') : 'guardian')
     // Now the child profile can be made (or this device linked to it).
     settleChild()
     linkThisDevice()
@@ -670,7 +688,7 @@ function App() {
           이 브라우저에는 기록을 저장할 수 없어요. 지금 열린 화면에서 산책을 계속할 수 있어요.
         </p>
       )}
-      {showEntrance && (
+      {showEntrance && !showPrecheck && (
         <ForestEntrance
           friend={friend}
           finished={page === 'welcome' && finished}
@@ -681,7 +699,7 @@ function App() {
           onEnter={enterForest}
         />
       )}
-      {!showEntrance && (
+      {!showEntrance && !showPrecheck && (
         <main
           id="main-content"
           className={'immersive-scene' + (page === 'lesson' ? ' has-route' : '')}
@@ -707,7 +725,8 @@ function App() {
                     <LevelTest progress={session} onUpdate={move} onDone={afterTest} friend={friend} active={!panel} />
                   )}
                   {page === 'ready' && (
-                    <LessonReady friend={friend} level={session.level} onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
+                    <LessonReady friend={friend} level={session.level}
+                      onStart={() => move({ page: 'lesson', step: 0, activity: null })} />
                   )}
                   {page === 'lesson' && (
                     <Lesson
@@ -772,15 +791,26 @@ function App() {
           </div>
         </main>
       )}
+      {showPrecheck && (
+        <LearningPrecheck
+          childName={guardian.profileName === baseFriend.name ? '' : guardian.profileName}
+          background={asset('art/forest-gate.webp')}
+          onComplete={finishPrecheck} />
+      )}
       <Panel
         mode={panel}
+        onboarding={entry.current === 'onboarding'}
         cardPortrait={session.cardPortrait}
         onCardPortrait={(cardPortrait) => {
           patch({ cardPortrait })
           setPanel(entry.current === 'onboarding' ? 'chooseFriend' : 'guardian')
         }}
         onUnlock={() => {
-          if (entry.current === 'onboarding') return setPanel('portrait')
+          if (entry.current === 'onboarding') {
+            setPanel(null)
+            setShowPrecheck(true)
+            return
+          }
           setPanel('guardian')
           askConsentIfNeeded('guardian')
         }}

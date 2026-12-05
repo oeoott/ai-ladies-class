@@ -1,0 +1,167 @@
+.learning-precheck.immersive-scene {
+  display: grid;
+  place-items: center;
+  grid-template-rows: auto;
+}
+.forest-panel.precheck-form {
+  position: relative;
+  inset: auto;
+  width: min(100%, 960px);
+  height: clamp(34rem, 70dvh, 40rem);
+  max-height: none;
+  padding: clamp(12px, 4vw, 28px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.precheck-form.precheck-intro {
+  grid-template-rows: auto auto auto;
+  align-content: center;
+}
+.learning-precheck h1 {
+  width: 100%;
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(2rem, 5vw, 4.2rem);
+  font-weight: 400;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.precheck-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 2px 5px 12px;
+}
+.precheck-question .precheck-body {
+  overflow-y: auto;
+  margin-inline: clamp(48px, 7vw, 76px);
+}
+.precheck-summary {
+  align-self: center;
+  text-align: center;
+  margin-block: clamp(12px, 4vh, 38px);
+}
+.learning-precheck .precheck-summary p {
+  max-width: 38rem;
+  margin: .75rem auto;
+  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+  font-weight: 750;
+}
+.precheck-progress {
+  width: min(100%, 600px);
+  justify-self: center;
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+.precheck-progress progress {
+  width: 100%;
+  height: .65rem;
+  accent-color: var(--panel-green);
+}
+.precheck-body fieldset {
+  width: min(100%, 600px);
+  justify-self: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.precheck-body legend {
+  padding: 0;
+  width: 100%;
+  font-size: clamp(1.15rem, 2.6vw, 1.8rem);
+  font-weight: 700;
+  text-align: center;
+}
+.precheck-options {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.precheck-options label,
+.precheck-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--forest-touch);
+  cursor: pointer;
+}
+.precheck-options label {
+  padding: 6px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  font-size: clamp(1.05rem, 2.3vw, 1.65rem);
+  font-weight: 650;
+}
+.precheck-options label:has(:checked) {
+  border-color: var(--panel-green);
+  background: var(--forest-trail);
+}
+.precheck-body :is(input[type='radio'], input[type='checkbox']) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--panel-green);
+}
+.precheck-body textarea {
+  min-height: var(--forest-touch);
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+}
+.precheck-body textarea {
+  width: 100%;
+  resize: vertical;
+}
+.precheck-body :is(input, textarea):disabled {
+  opacity: .6;
+}
+.forest-panel .precheck-start {
+  justify-self: center;
+  width: max(9rem, 33.333%);
+  min-height: clamp(54px, 9vh, 78px);
+  font-size: var(--forest-prompt-size);
+}
+.forest-panel .precheck-arrow {
+  position: absolute;
+  top: 55%;
+  transform: translateY(-50%);
+  width: clamp(48px, 6vw, 60px);
+  height: clamp(48px, 6vw, 60px);
+  padding: 0;
+}
+.precheck-arrow-back {
+  inset-inline-start: clamp(7px, 2vw, 24px);
+}
+.precheck-arrow-forward {
+  inset-inline-end: clamp(7px, 2vw, 24px);
+}
+.precheck-arrow:disabled {
+  opacity: .55;
+  cursor: default;
+}
+@media (min-width: 700px) {
+  .precheck-question {
+    grid-template-rows: 6rem minmax(0, 1fr);
+  }
+  .precheck-question .forest-panel-head {
+    margin-bottom: 0;
+  }
+  .precheck-body textarea {
+    resize: none;
+  }
+}
+@media (min-width: 950px) and (orientation: landscape) {
+  .precheck-question .precheck-body {
+    gap: 10px;
+  }
+  .precheck-question .precheck-body .forest-panel-note {
+    margin-bottom: 12px;
+  }
+  .precheck-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

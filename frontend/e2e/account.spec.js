@@ -62,7 +62,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   // Every tile has one small line, '아직 없어요' when there is nothing yet.
   for (const [tile, detail] of [
     [/학습 대시보드/, '아직 없어요'], [/학습 리포트/, '아직 없어요'], [/스티커판/, '아직 없어요'],
-    /* 학습 진단 전 */ [/학습 진단/, '아직 없어요'], [/숲 친구/, '사자'], [/표정 카드/, '남자아이'], [/보호자 계정/, '로그인 안 함'],
+    [/학습 진단/, '기본 과제'], [/숲 친구/, '사자'], [/표정 카드/, '남자아이'], [/보호자 계정/, '로그인 안 함'],
   ]) await expect(settings.getByRole('button', { name: tile }).locator('.forest-panel-row-detail')).toHaveText(detail)
   // One tile size for the two-column tiles; 보호자 계정 alone in its group is one low row across the panel,
   // the icon left of the name and its line.

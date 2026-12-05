@@ -122,44 +122,46 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const dialog = (page, name) => page.getByRole('dialog', { name })
 
-// First visit: start → with a parent → parent email → guardian PIN → face cards → friend → hello.
+// First visit: parent email, guardian PIN, then precheck.
 export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await button(page, '시작하기').click()
-  await dialog(page, '부모님과 함께 있나요?').getByRole('button', { name: '함께 있어요' }).click()
+  await button(dialog(page, '마음숲을 시작해요'), '계정 없이 시작하기').click()
   const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
-  const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
-  await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
-  await dialog(page, '어떤 친구와 함께할까요?').getByRole('button', { name: '사자 라온' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
+  await submitGuardianPin(page)
+  await completePrecheck(page)
 }
 
-// Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
-export async function placement(page, { hint = false } = {}) {
-  await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
-  if (hint) {
-    await button(page, emotions.sad.clue).click()
-    await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible()
-    await button(page, '단서 하나 더 보기').click()
-    await expect(page.getByText('입꼬리', { exact: false }).first()).toBeVisible()
-  }
-  await button(page, emotions.joy.clue).click()
-  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
-  await button(page, '다음 얼굴 보기').click()
-  await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
-  await button(page, emotions.surprise.clue).click()
-  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
-  await button(page, '준비 놀이 마치기').click()
+export async function completePrecheck(page) {
+  const precheck = page.locator('main.learning-precheck')
+  await expect(precheck).toBeVisible()
+  await button(precheck, '시작하기').click()
+  await expect(button(precheck, '다음')).toBeDisabled()
+  await precheck.getByRole('radio', { name: '간단한 단어를 읽을 수 있어요.' }).check()
+  await button(precheck, '다음').click()
+  await expect(button(precheck, '다음')).toBeDisabled()
+  await precheck.getByRole('radio', { name: '잘 모르겠어요.' }).check()
+  await button(precheck, '다음').click()
+  await expect(button(precheck, '다음')).toBeDisabled()
+  await precheck.getByRole('radio', { name: '간단한 문장으로 표현해요.' }).check()
+  await button(precheck, '다음').click()
+  await expect(button(precheck, '완료하기')).toBeDisabled()
+  await precheck.getByPlaceholder('예) 큰 소리, 강아지, 특정 단어 등').fill('큰 소리')
+  await button(precheck, '이전').click()
+  await expect(precheck.getByRole('radio', { name: '간단한 문장으로 표현해요.' })).toBeChecked()
+  await button(precheck, '다음').click()
+  const discomfort = precheck.getByPlaceholder('예) 큰 소리, 강아지, 특정 단어 등')
+  await expect(discomfort).toHaveValue('큰 소리')
+  await precheck.getByRole('checkbox', { name: '없습니다.' }).check()
+  await expect(discomfort).toBeDisabled()
+  await expect(discomfort).toHaveValue('')
+  await button(precheck, '완료하기').click()
   await expect(heading(page, '준비 놀이를 마쳤어요')).toBeVisible()
-  await button(page, '학습 시작하기').click()
 }
 
 // Lesson 1. basic: one wrong word, then the right one. expand: the word and its similar word.
-export async function emotionLesson(page, topicId, level) {
+export async function emotionLesson(page, topicId, level, { tryWrong = true } = {}) {
   const e = emotions[topicId]
   const p = e.practice
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
@@ -182,11 +184,13 @@ export async function emotionLesson(page, topicId, level) {
     await page.getByRole('button', { name: e.kin }).click()
     await button(page, '선택 확인하기').click()
   } else {
-    await button(page, e.opposite).click()
-    await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
-    await expect(page.locator('.edu-quiz-hint')).toContainText(p.example)
-    await button(page, '단서 하나 더 보기').click()
-    await expect(page.locator('.edu-quiz-hint')).toContainText(e.clue)
+    if (tryWrong) {
+      await button(page, e.opposite).click()
+      await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
+      await expect(page.locator('.edu-quiz-hint')).toContainText(p.example)
+      await button(page, '단서 하나 더 보기').click()
+      await expect(page.locator('.edu-quiz-hint')).toContainText(e.clue)
+    }
     await button(page, e.word).click()
   }
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
@@ -268,10 +272,21 @@ export async function finishTalk(page, topicId, extraChoice = 0, atEnding = null
 // Guardian menu behind the PIN.
 export async function openGuardian(page) {
   await page.getByRole('button', { name: '보호자', exact: true }).click()
-  const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByRole('button', { name: '열기' }).click()
+  await submitGuardianPin(page)
   await expect(dialog(page, '보호자 설정')).toBeVisible()
+}
+
+export async function submitGuardianPin(page) {
+  const gate = dialog(page, '보호자 비밀번호')
+  await expect(gate).toBeVisible()
+  if (await gate.getByLabel('비밀번호 한 번 더').isVisible()) {
+    await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
+    await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
+    await button(gate, '비밀번호 저장').click()
+  } else {
+    await gate.getByLabel('비밀번호 (숫자 4자리)', { exact: true }).fill(PIN)
+    await button(gate, '열기').click()
+  }
 }
 
 // --- Lesson 3 layout: where the friend, each prop and the card are drawn ---

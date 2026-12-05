@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
 import {
-  emotionLesson, emotions, finishTalk, friendFace, friendLine, mirrorLesson, onboard, openGuardian, placement,
+  emotionLesson, emotions, finishTalk, friendFace, friendLine, mirrorLesson, onboard, openGuardian,
   prepare, readStored, replyButton, saidNote, saidText, seedSession, STORAGE_KEY, storyToTalk, tales, today, topicIds,
 } from './helpers.js'
 
@@ -19,7 +19,7 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   const topicId = topicIds[0] // a new session starts with the first emotion in emotions.json
   const talk = tales[topicId].talk
   await onboard(page)
-  await placement(page, { hint: true }) // a hint in the level test → basic lesson
+  await page.getByRole('button', { name: '학습 시작하기', exact: true }).click()
   await emotionLesson(page, topicId, 'basic')
   await mirrorLesson(page, topicId)
   await storyToTalk(page, topicId, 1)

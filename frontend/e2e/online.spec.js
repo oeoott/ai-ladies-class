@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 import { BACKEND, ONLINE } from './ports.js'
 import {
   GUARDIAN_KEY, STORAGE_KEY, emotionLesson, emotions, finishTalk, friendLine, mirrorLesson, onboard, openGuardian,
-  placement, planVoice, prepare, readStored, saidNote, saidText, storyToTalk, tales, today, topicIds,
+  planVoice, prepare, readStored, saidNote, saidText, storyToTalk, tales, today, topicIds,
 } from './helpers.js'
 
 const mirrorBaseline = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
@@ -25,11 +25,11 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   const talk = tales[topicId].talk
   const email = `e2e-${info.project.name}-${Date.now()}@example.com`
   await onboard(page, { email })
-  await placement(page) // every face found at once → expand lesson
+  await page.getByRole('button', { name: '학습 시작하기', exact: true }).click()
   await expect.poll(async () => (await readStored(page, STORAGE_KEY)).walkId).toBeTruthy()
   const walkId = (await readStored(page, STORAGE_KEY)).walkId
 
-  await emotionLesson(page, topicId, 'expand')
+  await emotionLesson(page, topicId, 'basic', { tryWrong: false })
   await mirrorLesson(page, topicId, { camera: true })
   await storyToTalk(page, topicId, 0)
   await expect.poll(async () => (await readStored(page, STORAGE_KEY)).activity.talkId).toBeTruthy()
@@ -52,8 +52,8 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
     `/walks/${walkId}/complete`,
   ]))
   const body = (path) => sent.find((s) => s.path === path).body
-  expect(body('/walks')).toMatchObject({ topic_id: topicId, level: 'expand', day: today(), review: false })
-  expect(body(`/lessons/emotion/walks/${walkId}/answer`)).toEqual({ selected: [e.word, e.kin], used_hint: false })
+  expect(body('/walks')).toMatchObject({ topic_id: topicId, level: 'basic', day: today(), review: false })
+  expect(body(`/lessons/emotion/walks/${walkId}/answer`)).toEqual({ selected: [e.word], used_hint: false })
   // 학습 2: 요약 값만. 기준값이 임시(provisional)라 점수·별·기준 버전을 보내지 않는다 (AGENTS.md).
   // 가짜 카메라 영상에는 얼굴이 없어 tracked_sec 0, 확정 없이 마침. blendshape·영상 칸은 없다.
   const mirror = body(`/lessons/mirror/walks/${walkId}/record`)
@@ -71,7 +71,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   ])
 
   const walk = await (await request.get(`${BACKEND}/walks/${walkId}`)).json()
-  expect(walk).toMatchObject({ status: 'completed', topic_id: topicId, level: 'expand' })
+  expect(walk).toMatchObject({ status: 'completed', topic_id: topicId, level: 'basic' })
 
   // Sign up from the guardian menu; the device's records move to the new child profile.
   await openGuardian(page)

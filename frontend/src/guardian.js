@@ -105,10 +105,10 @@ export function loadGuardian() {
   return memoryGuardian
 }
 
-export function saveGuardian(guardian) {
+export function saveGuardian(guardian, remember = true) {
   memoryGuardian = guardian
   try {
-    localStorage.setItem(GUARDIAN_KEY, JSON.stringify(guardian))
+    localStorage.setItem(GUARDIAN_KEY, JSON.stringify(remember ? guardian : { ...guardian, token: null }))
   } catch {
     // the in-memory copy is used for this visit
   }
