@@ -246,26 +246,27 @@ const JOY_IMAGE_LABELS = {
   friends: '보고 싶었던 친구들을 만나는 라온',
 }
 
-function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext, live = false }) {
+function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext, live = false, cakeDemo = false }) {
   const heading = useRef(null)
   const id = useId()
   const [latest, setLatest] = useState(null)
   const [scene, setScene] = useState(0)
   const liveJoy = live && feeling === 'joy'
-  const imagery = liveJoy ? JOY_IMAGERY[scene] : 'face'
+  const fallbackLines = cakeDemo ? emotions.joy.cake_demo : emotions.joy.intro
+  const imagery = liveJoy ? (cakeDemo ? null : JOY_IMAGERY[scene]) : 'face'
   useEffect(() => {
     if (!liveJoy) return
     let mounted = true
     api.joyIntro().then((intro) => {
       if (!mounted) return
-      const lines = intro?.lines
-      setLatest(Array.isArray(lines) && lines.length === JOY_IMAGERY.length &&
-        lines.every((line) => typeof line === 'string' && line.trim()) ? lines : emotions.joy.intro)
+      const lines = cakeDemo ? intro?.cakeDemo : intro?.lines
+      setLatest(Array.isArray(lines) && lines.length === fallbackLines.length &&
+        lines.every((line) => typeof line === 'string' && line.trim()) ? lines : fallbackLines)
     })
     return () => { mounted = false }
-  }, [liveJoy])
+  }, [liveJoy, cakeDemo, fallbackLines])
   function advanceJoy() {
-    if (scene === JOY_IMAGERY.length - 1) onNext()
+    if (scene === fallbackLines.length - 1) onNext()
     else setScene(scene + 1)
   }
   useNarration(liveJoy ? latest?.[scene] : meaning + ' ' + example,
@@ -292,7 +293,7 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
             <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
           </div>
           {liveJoy
-            ? (latest || emotions.joy.intro)[scene].split('\n\n').map((paragraph, index) => <p key={index}>{paragraph}</p>)
+            ? (latest || fallbackLines)[scene].split('\n\n').map((paragraph, index) => <p key={index}>{paragraph}</p>)
             : <><p>{meaning}</p><p>{example}</p></>}
         </div>
       </div>
@@ -443,6 +444,12 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
     )
   }
   if (phase === 'experiment' || phase === 'reaction') {
+    if (feeling === 'joy') {
+      return (
+        <EmotionIntroduction key="joy-cake-demo" feeling={feeling} friend={friend} active={active} live cakeDemo
+          onNext={() => update({ practicePhase: 'discovery' })} />
+      )
+    }
     const revealed = phase === 'reaction'
     return (
       <Board
@@ -483,7 +490,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         illustration={
           <div className="edu-figure practice-field practice-field-detail">
             <FaceDetail feeling={feeling} />
-            <PracticeObject feeling={feeling} revealed />
+            {feeling !== 'joy' && <PracticeObject feeling={feeling} revealed />}
           </div>
         }
       >
