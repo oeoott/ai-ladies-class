@@ -83,15 +83,10 @@ export function LearningAdventure({ stage, onStage, onStart, labelId }) {
     <section className={'learning-adventure adventure-' + stage}>
       {stage === 'result' && (
         <div className="adventure-center">
-          <h1 {...titleProps}>아름이의 학습 레벨은</h1>
-          <div className="adventure-level">
-            <Star className="adventure-level-star" size={20} aria-hidden="true" />
-            <span>LEVEL</span><strong>2</strong>
-            <Leaf className="adventure-level-leaf" size={24} aria-hidden="true" />
-          </div>
-          <p className="adventure-result-line">입니다!</p>
+          <h1 {...titleProps} className="adventure-level" aria-label="학습 레벨 2">
+            <img src={import.meta.env.BASE_URL + 'art/level-2-badge.png'} width={1536} height={1024} alt="" />
+          </h1>
           <p>이제 아름이에게 맞는 학습을 시작해 볼까요?</p>
-          <p className="adventure-example">예시 학습 레벨</p>
         </div>
       )}
       {stage === 'choose' && (

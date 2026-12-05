@@ -125,7 +125,7 @@ const dialog = (page, name) => page.getByRole('dialog', { name })
 // First visit: parent email, guardian PIN, then precheck.
 export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await button(page, '시작하기').click()
-  await button(dialog(page, '마음숲을 시작해요'), '계정 없이 시작하기').click()
+  await button(dialog(page, '두들을 시작해요'), '계정 없이 시작하기').click()
   const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
@@ -170,7 +170,7 @@ export async function completePrecheck(page) {
   await expect(discomfort).toHaveValue('')
   await button(precheck, '완료하기').click()
   await expect(heading(precheck, '아름이의 학습 레벨을 분석하고 있어요!')).toBeVisible()
-  await expect(precheck.getByText('예시 학습 레벨')).toBeVisible()
+  await expect(heading(precheck, '학습 레벨 2')).toBeVisible()
   await button(precheck, '나의 캐릭터 선택하기').click()
   await expect(button(precheck, '이 친구로 할래요!')).toBeDisabled()
   await precheck.getByText('보리', { exact: true }).click()

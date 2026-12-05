@@ -1,20 +1,18 @@
 ﻿import { useId, useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft, ArrowRight, BookOpen, Check, Clock3, Hand, MessageCircle, MessagesSquare, Type,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Clock3 } from 'lucide-react'
 import { LearningAdventure } from './LearningAdventure.jsx'
 import './learning-precheck.css'
 
 const readingOptions = [
-  { icon: BookOpen, text: '아직 한글을 읽기 어려워요.' },
-  { icon: Type, text: '간단한 단어를 읽을 수 있어요.' },
-  { icon: BookOpen, text: '문장을 읽을 수 있어요.' },
+  '아직 한글을 읽기 어려워요.',
+  '간단한 단어를 읽을 수 있어요.',
+  '문장을 읽을 수 있어요.',
 ]
 const expressionOptions = [
-  { icon: Hand, text: '몸짓이나 그림 등으로 표현해요.' },
-  { icon: Type, text: '주로 단어로 표현해요.' },
-  { icon: MessageCircle, text: '간단한 문장으로 표현해요.' },
-  { icon: MessagesSquare, text: '긴 문장으로 표현할 수 있어요.' },
+  '몸짓이나 그림 등으로 표현해요.',
+  '주로 단어로 표현해요.',
+  '간단한 문장으로 표현해요.',
+  '긴 문장으로 표현할 수 있어요.',
 ]
 const introFriends = ['lion', 'rabbit', 'bear']
 const presets = ['5', '10', '15', '20']
@@ -29,11 +27,10 @@ const questionCount = questions.length
 function RadioCards({ name, options, value, onChange }) {
   return (
     <div className="precheck-options">
-      {options.map(({ icon: Icon, text }) => (
+      {options.map((text) => (
         <label key={text} className="precheck-choice">
           <input type="radio" name={name} value={text} checked={value === text}
             onChange={() => onChange(text)} />
-          <span className="precheck-choice-icon"><Icon size={20} aria-hidden="true" /></span>
           <span>{text}</span>
           <span className="precheck-choice-state" aria-hidden="true"><Check size={14} /></span>
         </label>
@@ -111,7 +108,7 @@ export function LearningPrecheck({ background, onComplete }) {
                   <>
                     <div className="precheck-time">
                       <div className="precheck-time-value">
-                        <span className="precheck-choice-icon"><Clock3 size={24} aria-hidden="true" /></span>
+                        <span className="precheck-time-icon"><Clock3 size={24} aria-hidden="true" /></span>
                         <input type="number" inputMode="numeric" min="1" step="1" placeholder="10"
                           aria-label="집중 시간 (분)" disabled={unknownTime} value={focusTime}
                           onChange={(event) => setFocusTime(event.target.value)} />
