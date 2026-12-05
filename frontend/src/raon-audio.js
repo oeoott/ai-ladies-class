@@ -14,7 +14,6 @@ export default {
   "동화 놀이를 마쳤어요. 스티커를 보러 갈까요?": "complete-story.mp3",
   "이때 어떻게 할까요?": "story-action.mp3",
   "말이나 몸짓을 골라요.": "express.mp3",
-  "기쁨은 좋은 일이 생겨서 기분이 좋은 거예요. 친구가 와서 활짝 웃었어요.": "joy-intro.mp3",
   "화분을 눌러 꽃봉오리에 물을 줘요.": "joy-activity.mp3",
   "“드디어 꽃이 폈어! 정말 기뻐.” 활짝 웃을 때 어디가 올라갔나요?": "joy-discovery.mp3",
   "입꼬리를 살짝 올려 봐요.": "joy-mirror.mp3",

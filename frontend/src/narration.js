@@ -36,7 +36,7 @@ export function stopNarration() {
   window.speechSynthesis?.cancel()
 }
 
-export function narrate(text, { onStart, onEnd, recording, role = 'raon' } = {}) {
+export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVoice } = {}) {
   stopNarration()
   if (!text || document.hidden || micOpen) return
   if (recording && window.Audio) {
@@ -67,7 +67,8 @@ export function narrate(text, { onStart, onEnd, recording, role = 'raon' } = {})
     const handle = {}
     current = handle
     const turn = provider.speak(text, {
-      voice: voices[role] || voices.raon,
+      voice: liveVoice || voices[role] || voices.raon,
+      buffered: Boolean(liveVoice),
       onStart: () => {
         if (current !== handle) return
         document.documentElement.dataset.talking = 'true'
@@ -83,13 +84,14 @@ export function narrate(text, { onStart, onEnd, recording, role = 'raon' } = {})
       onError: () => {
         if (current !== handle) return
         current = null
-        speakWithBrowser(text, { onStart, onEnd, role })
+        delete document.documentElement.dataset.talking
+        if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
       },
     })
     handle.stop = () => turn?.stop?.()
     return
   }
-  speakWithBrowser(text, { onStart, onEnd, role })
+  if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
 }
 
 // Chrome lists its voices only after a moment: the first line waits for them (at most 1.5 s), so it is read
@@ -175,7 +177,7 @@ export function voiceFor(text, { narrator = false, voice = null, spoken } = {}) 
 
 // spoken: what the machine voice reads when there is no recording (voiceFor). hold: the pause after the line
 // before onComplete (ms).
-export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000 } = {}) {
+export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue } = {}) {
   const active = useContext(NarrationActive)
   const voice = useContext(NarrationVoice)
   const { recording, speak, role } = voiceFor(text, { narrator, voice, spoken })
@@ -204,8 +206,9 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
       if (document.hidden) return
       if (autoAdvance) advanceAfter(readingTime + holdAfterNarration)
       narrate(speak, {
-        recording,
+        recording: liveVoice ? undefined : recording,
         role,
+        liveVoice,
         onStart: autoAdvance ? () => advanceAfter(30000) : undefined,
         onEnd: autoAdvance ? () => advanceAfter(holdAfterNarration) : undefined,
       })
@@ -222,5 +225,5 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
       window.removeEventListener('pagehide', pause)
       pause()
     }
-  }, [text, speak, active, autoAdvance, recording, role, hold])
+  }, [text, speak, active, autoAdvance, recording, role, hold, liveVoice, cue])
 }

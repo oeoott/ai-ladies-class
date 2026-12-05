@@ -235,28 +235,65 @@ function Board({ title, description, illustration, guide, className = '', childr
     </section>
   )
 }
-function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext }) {
+const JOY_INTRO_VOICE = { name: 'ko-KR-HyunsuNeural', rate: '+0%', pitch: '+5%', volume: 100 }
+const JOY_IMAGERY = [
+  null, null, 'face',
+  'toys', 'snack', 'friends',
+]
+const JOY_IMAGE_LABELS = {
+  toys: '장난감 기차를 가지고 노는 라온',
+  snack: '맛있는 간식을 먹는 라온',
+  friends: '보고 싶었던 친구들을 만나는 라온',
+}
+
+function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext, live = false }) {
   const heading = useRef(null)
   const id = useId()
-  useNarration(meaning + ' ' + example, onNext)
+  const [latest, setLatest] = useState(null)
+  const [scene, setScene] = useState(0)
+  const liveJoy = live && feeling === 'joy'
+  const imagery = liveJoy ? JOY_IMAGERY[scene] : 'face'
+  useEffect(() => {
+    if (!liveJoy) return
+    let mounted = true
+    api.joyIntro().then((intro) => {
+      if (!mounted) return
+      const lines = intro?.lines
+      setLatest(Array.isArray(lines) && lines.length === JOY_IMAGERY.length &&
+        lines.every((line) => typeof line === 'string' && line.trim()) ? lines : emotions.joy.intro)
+    })
+    return () => { mounted = false }
+  }, [liveJoy])
+  function advanceJoy() {
+    if (scene === JOY_IMAGERY.length - 1) onNext()
+    else setScene(scene + 1)
+  }
+  useNarration(liveJoy ? latest?.[scene] : meaning + ' ' + example,
+    liveJoy ? advanceJoy : onNext, false, liveJoy ? {
+      liveVoice: JOY_INTRO_VOICE, hold: scene < 3 ? 500 : 250, cue: scene,
+    } : undefined)
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [feeling])
 
   return (
-    <section className="edu-board edu-intro" aria-labelledby={id}>
-      <figure className="edu-figure">
-        <EmotionCard feeling={feeling} />
-      </figure>
+    <section className={`edu-board edu-intro${liveJoy ? ' edu-joy-intro' : ''}`} aria-labelledby={id}>
+      {imagery === 'face' && <figure className="edu-figure"><EmotionCard feeling={feeling} /></figure>}
+      {imagery && imagery !== 'face' && (
+        <figure className={`edu-joy-thought edu-joy-thought--${imagery}`} role="img" aria-label={JOY_IMAGE_LABELS[imagery]} key={imagery}>
+          <span style={{ backgroundImage: `url(${import.meta.env.BASE_URL}joy-intro-moments.png)` }} />
+        </figure>
+      )}
       <div className="edu-intro-guide">
         <GuidePortrait friend={friend} active={active} />
         <div className="edu-paper">
           <div className="edu-header">
             <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
           </div>
-          <p>{meaning}</p>
-          <p>{example}</p>
+          {liveJoy
+            ? (latest || emotions.joy.intro)[scene].split('\n\n').map((paragraph, index) => <p key={index}>{paragraph}</p>)
+            : <><p>{meaning}</p><p>{example}</p></>}
         </div>
       </div>
     </section>
@@ -400,6 +437,7 @@ function EmotionActivity({ fact, feeling, friend, state, update, next, expanded,
         active={active}
         meaning={practice.meaning}
         example={practice.example}
+        live
         onNext={() => update({ practicePhase: 'experiment' })}
       />
     )

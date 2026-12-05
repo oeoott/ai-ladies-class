@@ -810,6 +810,124 @@
 
 .edu-intro-guide p + p { margin-top: 0.55em; }
 
+.immersive-scene.has-route:has(.edu-joy-intro) {
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.immersive-scene:has(.edu-joy-intro) > .scene-content {
+  grid-area: 2 / 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.edu-intro.edu-joy-intro {
+  width: min(100%, 1440px);
+  height: 100%;
+  grid-template:
+    "lion illustration" minmax(0, 1fr)
+    "lion speech" auto / minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(8px, 2cqh, 20px) clamp(12px, 3vw, 50px);
+}
+
+.edu-intro.edu-joy-intro:not(:has(> figure)) {
+  grid-template: "lion speech" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.edu-joy-intro .edu-intro-guide { display: contents; }
+
+.edu-joy-intro .edu-intro-guide > .edu-portrait {
+  grid-area: lion;
+  width: min(100%, 64cqh, 590px);
+  height: auto;
+  aspect-ratio: 590 / 724;
+  margin: 0;
+}
+
+.edu-joy-intro .edu-paper {
+  grid-area: speech;
+  justify-self: stretch;
+  padding: clamp(12px, min(3vw, 4cqh), 42px);
+}
+
+.edu-joy-intro .edu-paper .edu-header:not(:last-child) {
+  margin-bottom: clamp(4px, 2cqh, 18px);
+}
+
+.edu-joy-intro .edu-header h1 {
+  font-size: clamp(1.25rem, min(3.5vw, 7cqh), 3rem);
+}
+
+.edu-joy-intro .edu-paper p {
+  font-size: clamp(0.9rem, min(2.1vw, 4.5cqh), 1.65rem);
+}
+
+.edu-joy-intro > .edu-figure {
+  grid-area: illustration;
+  align-self: end;
+  width: min(100%, 46cqh, 370px);
+  margin: 0;
+}
+
+.edu-joy-thought {
+  grid-area: illustration;
+  align-self: end;
+  position: relative;
+  width: min(100%, 84cqh, 720px);
+  aspect-ratio: 768 / 540;
+  margin: 0;
+}
+
+@media (orientation: portrait) {
+  .edu-intro.edu-joy-intro:has(> figure) {
+    grid-template:
+      "illustration illustration" minmax(0, 1fr)
+      "lion speech" auto / minmax(0, 0.8fr) minmax(0, 1fr);
+  }
+
+  .edu-joy-intro:has(> figure) .edu-intro-guide > .edu-portrait {
+    width: min(100%, 30cqh);
+  }
+
+  .edu-joy-thought { width: min(100%, 72cqh, 720px); }
+}
+
+.edu-joy-thought span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: 200% auto;
+  background-repeat: no-repeat;
+  mask-image: radial-gradient(ellipse closest-side, black 76%, transparent 100%);
+}
+
+.edu-joy-thought--toys span { background-position: left top; }
+.edu-joy-thought--snack span { background-position: right top; }
+.edu-joy-thought--friends span { background-position: center bottom; }
+
+.edu-joy-thought::before, .edu-joy-thought::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: #fff7df;
+  box-shadow: 0 2px 6px #61522c38;
+}
+
+.edu-joy-thought::before { width: 20px; height: 16px; bottom: 3%; left: 14%; }
+.edu-joy-thought::after { width: 12px; height: 10px; bottom: 0; left: 9%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .edu-joy-thought { animation: joy-thought-rise 380ms ease-out both; }
+}
+
+@keyframes joy-thought-rise {
+  from { opacity: 0; transform: translateY(14px) scale(.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 .edu-placement-prompt {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(70px, 19%);

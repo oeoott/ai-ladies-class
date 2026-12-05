@@ -1,9 +1,9 @@
 """학습 1: 감정 탐색 (표정 카드 단서 → 마음 낱말 고르기)."""
 import random
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
-from ..content import emotions
+from ..content import emotions, joy_intro
 from ..deps import open_walk
 from ..schemas import EmotionAnswer, EmotionLesson, EmotionResult, Level, TopicId, Walk
 from ..store import Store, get_store
@@ -20,6 +20,12 @@ router = APIRouter(prefix="/lessons/emotion", tags=["학습 1 감정 탐색"])
 def _words(topic_id: str, level: str) -> list[str]:
     f = emotions()[topic_id]
     return [f["word"], f["kin"], f["opposite"]] if level == "expand" else [f["word"], f["opposite"]]
+
+
+@router.get("/joy/intro")
+def joy_introduction(response: Response) -> dict[str, list[str]]:
+    response.headers["Cache-Control"] = "no-store"
+    return joy_intro()
 
 
 @router.get("/{topic_id}", response_model=EmotionLesson)

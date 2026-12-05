@@ -126,17 +126,47 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
 
   // voice: { name, rate, pitch, style } (voices.json) reads with that voice through SSML; without it the server's
   // default voice reads the plain text.
-  function speak(text, { onStart, onEnd, onError, voice } = {}) {
+  function speak(text, { onStart, onEnd, onError, voice, buffered = false } = {}) {
     stopSpeaking()
     if (listening) return { stop() {} } // never talk over the open microphone
     const turn = { synthesizer: null, player: null, done: null }
     speaking = turn
+    const finish = (callback) => {
+      if (speaking !== turn) return
+      stopSpeaking()
+      callback?.()
+    }
     ;(async () => {
       try {
         const sdk = await loadSdk()
         const speechConfig = await config(sdk)
         if (speaking !== turn) return
         if (!speechConfig) throw new Error('no token')
+        if (buffered) {
+          speechConfig.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+          const synthesizer = new sdk.SpeechSynthesizer(speechConfig, null)
+          turn.synthesizer = synthesizer
+          synthesizer.speakSsmlAsync(voiceSsml(text, voice), (result) => {
+            if (speaking !== turn) return
+            if (result.reason !== sdk.ResultReason.SynthesizingAudioCompleted || !result.audioData?.byteLength) {
+              finish(onError)
+              return
+            }
+            const url = URL.createObjectURL(new Blob([result.audioData], { type: 'audio/mpeg' }))
+            turn.done = () => URL.revokeObjectURL(url)
+            try {
+              const audio = new Audio(url)
+              turn.player = audio
+              audio.onplaying = () => { if (speaking === turn) onStart?.() }
+              audio.onended = () => finish(onEnd)
+              audio.onerror = () => finish(onError)
+              audio.play().catch(() => finish(onError))
+            } catch {
+              finish(onError)
+            }
+          }, () => finish(onError))
+          return
+        }
         const player = new sdk.SpeakerAudioDestination()
         turn.player = player
         turn.done = () => {}

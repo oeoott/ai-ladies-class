@@ -146,6 +146,7 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     ),
     endTalk: (conversationId) => post(`/conversations/${id(conversationId)}/end`),
     // Azure Speech: 서버에 설정이 있는지, 그리고 10분짜리 토큰 (키는 서버에만). 실패하면 null → 기존 방식으로
+    joyIntro: async () => (await call('GET', '/lessons/emotion/joy/intro')).data,
     speechStatus: async () => (root ? (await call('GET', '/speech/status', {})).data : null),
     speechToken: () => learn((who) => ({ path: '/speech/token', body: { childId: who.childId } }), { reply: true }),
 
@@ -199,7 +200,8 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
 
 let learnerSource = deviceLearner
 let refusedListener = () => {}
-export const api = createApi(import.meta.env?.VITE_API_URL, {
+const apiUrl = import.meta.env?.VITE_API_URL || (import.meta.env?.DEV ? 'http://localhost:8000' : '')
+export const api = createApi(apiUrl, {
   learner: () => learnerSource(),
   refused: (code, token) => refusedListener(code, token),
 })

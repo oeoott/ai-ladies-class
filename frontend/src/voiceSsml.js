@@ -8,7 +8,8 @@ const escape = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;
   .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 
 export function voiceSsml(text, voice) {
-  let body = `<prosody rate="${voice.rate}" pitch="${voice.pitch}">${escape(text)}</prosody>`
+  const volume = Number.isFinite(voice.volume) ? ` volume="${voice.volume}"` : ''
+  let body = `<prosody rate="${voice.rate}" pitch="${voice.pitch}"${volume}>${escape(text)}</prosody>`
   if (voice.style) body = `<mstts:express-as style="${voice.style}" styledegree="${voice.styleDegree || 1}">${body}</mstts:express-as>`
   return '<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" '
     + `xml:lang="ko-KR"><voice name="${voice.name}">${body}</voice></speak>`
