@@ -560,9 +560,10 @@ function PanelDialog({
       )}
       {mode === 'rest' && (
         <>
-          <div className="forest-rest-symbol" aria-hidden="true">
-            <Icon name="leaf" size={40} />
-          </div>
+          <picture className="forest-rest-lion">
+            <source media="(prefers-reduced-motion: reduce)" srcSet={import.meta.env.BASE_URL + 'art/rest-lion-still.webp'} />
+            <img src={import.meta.env.BASE_URL + 'art/rest-lion.gif'} alt="" width={420} height={415} />
+          </picture>
           <button className="forest-panel-primary" type="button" onClick={onClose}>
             <Play aria-hidden="true" /> 이어서 하기
           </button>
