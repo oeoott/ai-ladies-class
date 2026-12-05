@@ -1,216 +1,351 @@
-.learning-precheck.immersive-scene {
-  display: grid;
-  place-items: center;
-  grid-template-rows: auto;
+﻿.learning-precheck .precheck-form {
+  --precheck-primary: #365e48;
+  --precheck-hover: #294b38;
+  --precheck-card: #fffef8;
+  --precheck-selected: #eef2e5;
+  --precheck-border: #dde4d7;
+  --precheck-heading: #253d30;
+  --precheck-body: #526650;
+  width: min(640px, calc(100% - 32px));
+  max-height: 90dvh;
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid var(--precheck-border);
+  border-radius: 24px;
+  background: var(--precheck-card);
+  color: var(--precheck-heading);
+  box-shadow: 0 16px 48px rgb(22 48 37 / 20%);
+  line-height: 1.5;
 }
-.forest-panel.precheck-form {
-  position: relative;
-  inset: auto;
-  width: min(100%, 960px);
-  height: clamp(34rem, 82dvh, 42rem);
-  max-height: none;
-  padding: clamp(12px, 4vw, 28px);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+
+.learning-precheck .precheck-form::backdrop {
+  background: rgb(23 45 34 / 42%);
 }
-.precheck-form.precheck-intro {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  align-items: center;
+
+@media (min-width: 700px) {
+  .learning-precheck .precheck-form.precheck-intro {
+    width: min(720px, calc(100% - 32px));
+  }
+  .precheck-form.precheck-intro .precheck-friends {
+    width: min(100%, 396px);
+    height: clamp(104px, 22dvh, 168px);
+  }
+  .precheck-form.precheck-intro h1 {
+    font-size: 1.875rem;
+  }
 }
-.precheck-intro-friend {
-  justify-self: center;
-  width: clamp(88px, 15vmin, 144px);
-  height: clamp(88px, 15vmin, 144px);
-  object-fit: contain;
-  margin-block: clamp(8px, 2.5vh, 24px);
-}
-.precheck-form.precheck-intro .forest-panel-head {
-  margin-bottom: 0;
-}
-.precheck-form.precheck-intro h1 {
-  font-family: inherit;
-  font-size: clamp(1.55rem, 3.6vw, 2.65rem);
-  font-weight: 780;
-  line-height: 1.32;
-}
-.precheck-intro .precheck-body {
-  align-content: center;
-}
-.learning-precheck h1 {
-  width: 100%;
+
+.precheck-form h1 {
   margin: 0;
-  font-family: inherit;
-  font-size: clamp(1.7rem, 4.2vw, 3.2rem);
-  font-weight: 780;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-.precheck-body {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-  padding: 2px 5px 12px;
-}
-.precheck-question .precheck-body {
-  overflow-y: auto;
-  margin-inline: clamp(48px, 7vw, 76px);
-}
-.precheck-summary {
-  align-self: center;
-  text-align: center;
-}
-.learning-precheck .precheck-summary p {
-  max-width: 38rem;
-  margin: .75rem auto;
-  font-size: clamp(1.15rem, 2.4vw, 1.5rem);
-  font-weight: 750;
-}
-.precheck-progress {
-  width: min(100%, 680px);
-  justify-self: center;
-  display: grid;
-  gap: 6px;
+  font-size: clamp(1.375rem, 3vw, 1.5rem);
   font-weight: 700;
-}
-.precheck-track {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding-inline-end: .75rem;
-}
-.precheck-track::after {
-  position: absolute;
-  inset-inline-end: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 3px solid var(--panel-green);
-  border-radius: 50%;
-  background: var(--forest-card);
-  content: '';
-}
-.precheck-progress progress {
-  appearance: none;
-  width: 100%;
-  height: 1.25rem;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--forest-pill-radius);
-  background: var(--panel-border);
-  accent-color: var(--panel-green);
-}
-.precheck-progress progress::-webkit-progress-bar {
-  background: var(--panel-border);
-}
-.precheck-progress progress::-webkit-progress-value {
-  background: var(--panel-green);
-}
-.precheck-progress progress::-moz-progress-bar {
-  background: var(--panel-green);
-}
-.precheck-body fieldset {
-  width: min(100%, 680px);
-  justify-self: center;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.precheck-body legend {
-  padding: 0;
-  width: 100%;
-  font-size: clamp(1.05rem, 2.15vw, 1.45rem);
   line-height: 1.4;
-  font-weight: 700;
-  text-align: center;
   text-wrap: balance;
 }
+
+.precheck-form h1:focus {
+  outline: none;
+}
+
+.precheck-description,
+.precheck-meta {
+  margin: 8px 0 0;
+  color: var(--precheck-body);
+  font-size: .9375rem;
+}
+
+.precheck-progress {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--precheck-body);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.precheck-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.precheck-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--forest-pill-radius);
+  background: var(--precheck-border);
+}
+
+.precheck-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--precheck-primary);
+  transition: width 220ms ease;
+}
+
+.precheck-summary {
+  text-align: center;
+}
+
+.precheck-summary h1 {
+  font-size: clamp(1.5rem, 4vw, 1.75rem);
+}
+
+.precheck-meta {
+  margin-top: 16px;
+  font-size: .875rem;
+}
+
+.precheck-friends {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  width: min(100%, 360px);
+  height: clamp(104px, 20dvh, 152px);
+  margin: 0 auto 20px;
+}
+
+.precheck-friends img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.precheck-complete-icon,
+.precheck-choice-icon {
+  display: grid;
+  place-items: center;
+  background: var(--precheck-selected);
+  color: var(--precheck-primary);
+}
+
+.precheck-complete-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+}
+
+.precheck-answer {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
 .precheck-options {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
 }
-.precheck-options label,
+
+.precheck-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1px solid var(--precheck-border);
+  border-radius: 14px;
+  background: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.precheck-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.precheck-choice:has(input:checked) {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-selected);
+}
+
+.precheck-choice:has(input:focus-visible) {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 2px;
+}
+
+.precheck-choice-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.precheck-choice-state {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--precheck-border);
+  border-radius: 50%;
+  color: transparent;
+  background: #fff;
+}
+
+.precheck-choice:has(input:checked) .precheck-choice-state {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.precheck-time,
+.precheck-check {
+  border: 1px solid var(--precheck-border);
+  border-radius: 14px;
+  background: var(--precheck-selected);
+}
+
+.precheck-time {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+}
+
+.precheck-time-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 650;
+}
+
+.precheck-time-value input,
+.precheck-answer textarea {
+  padding: 12px 16px;
+  border: 1px solid var(--precheck-border);
+  border-radius: 12px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.precheck-time-value input {
+  width: min(8rem, 45%);
+  min-height: 52px;
+  text-align: center;
+  font-size: 1.5rem;
+}
+
+.precheck-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.precheck-chips button {
+  min-width: 60px;
+  min-height: var(--forest-touch);
+  padding: 4px 12px;
+  border: 1px solid var(--precheck-border);
+  border-radius: var(--forest-pill-radius);
+  color: inherit;
+  background: #fff;
+  font-weight: 600;
+}
+
+.precheck-chips button[aria-pressed='true'] {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
 .precheck-check {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: var(--forest-touch);
-  cursor: pointer;
-}
-.precheck-options label {
-  padding: 6px 16px;
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  font-size: clamp(1.05rem, 2.1vw, 1.4rem);
-  font-weight: 650;
-}
-.precheck-options label:has(:checked) {
-  border-color: var(--panel-green);
-  background: var(--forest-trail);
-}
-.precheck-body :is(input[type='radio'], input[type='checkbox']) {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  accent-color: var(--panel-green);
-}
-.precheck-body textarea {
+  gap: 8px;
   min-height: var(--forest-touch);
   padding: 8px 12px;
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  font: inherit;
-  color: inherit;
+  font-size: .9375rem;
+  cursor: pointer;
 }
-.precheck-body textarea {
+
+.precheck-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--precheck-primary);
+}
+
+.precheck-answer textarea {
   width: 100%;
+  height: 128px;
+  padding: 16px;
   resize: vertical;
+  font-size: 1rem;
 }
-.precheck-body :is(input, textarea):disabled {
-  opacity: .6;
+
+.precheck-answer textarea:focus,
+.precheck-time-value input:focus {
+  border-color: var(--precheck-primary);
+  outline: 1px solid var(--precheck-primary);
 }
-.forest-panel .precheck-start {
-  justify-self: center;
-  width: 100%;
-  min-height: clamp(52px, 7vh, 64px);
-  border-radius: var(--forest-pill-radius);
-  font-size: 1.125rem;
-}
-.forest-panel .precheck-arrow {
-  position: absolute;
-  top: 55%;
-  transform: translateY(-50%);
-  width: clamp(48px, 6vw, 60px);
-  height: clamp(48px, 6vw, 60px);
-  padding: 0;
-}
-.precheck-arrow-back {
-  inset-inline-start: clamp(7px, 2vw, 24px);
-}
-.precheck-arrow-forward {
-  inset-inline-end: clamp(7px, 2vw, 24px);
-}
-.precheck-arrow:disabled {
+
+.precheck-form :is(button, input, textarea):disabled {
   opacity: .55;
   cursor: default;
 }
-@media (min-width: 700px) {
-  .precheck-question {
-    grid-template-rows: 6rem minmax(0, 1fr);
+
+.precheck-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--precheck-border);
+}
+
+.precheck-footer-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.precheck-form .precheck-footer button {
+  min-height: 48px;
+  padding: 8px;
+  border-radius: 12px;
+  font-size: .9375rem;
+  font-weight: 650;
+}
+
+.precheck-form .precheck-footer .forest-panel-primary {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+}
+.precheck-form .precheck-footer .forest-panel-secondary {
+  border-color: var(--precheck-border);
+  background: transparent;
+  color: var(--precheck-primary);
+}
+
+@media (hover: hover) {
+  .precheck-choice:hover,
+  .precheck-form .precheck-footer .forest-panel-secondary:hover,
+  .precheck-chips button:not(:disabled):not([aria-pressed='true']):hover {
+    background: var(--precheck-selected);
   }
-  .precheck-question .forest-panel-head {
-    margin-bottom: 0;
-  }
-  .precheck-body textarea {
-    resize: none;
+  .precheck-form .precheck-footer .forest-panel-primary:not(:disabled):hover {
+    background: var(--precheck-hover);
   }
 }
-@media (min-width: 950px) and (orientation: landscape) {
-  .precheck-question .precheck-body {
-    gap: 10px;
+
+@media (max-width: 420px) {
+  .precheck-wide-break {
+    display: none;
   }
-  .precheck-question .precheck-body .forest-panel-note {
-    margin-bottom: 12px;
+  .precheck-choice {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precheck-track > span {
+    transition: none;
   }
 }
