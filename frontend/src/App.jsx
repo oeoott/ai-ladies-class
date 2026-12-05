@@ -250,7 +250,7 @@ function App() {
   // recording are read in the friend's / narrator's voice (voices.json). Listening uses Azure only when the
   // guardian chose it (the child's voice goes to Azure); otherwise on-device recognition.
   useEffect(() => {
-    const engine = speechServer ? createAzureSpeech({ getToken: () => api.speechToken() }) : null
+    const engine = speechServer ? createAzureSpeech({ getToken: () => api.speechToken(deviceId()) }) : null
     setAzureSpeech(engine && speech.provider === 'azure' ? engine : null)
     setSpeechProvider(engine && { speak: engine.speak, stopSpeaking: engine.stopSpeaking })
     return () => engine?.cancelListening()

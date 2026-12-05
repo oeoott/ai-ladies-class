@@ -148,7 +148,14 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // Azure Speech: 서버에 설정이 있는지, 그리고 10분짜리 토큰 (키는 서버에만). 실패하면 null → 기존 방식으로
     joyIntro: async () => (await call('GET', '/lessons/emotion/joy/intro')).data,
     speechStatus: async () => (root ? (await call('GET', '/speech/status', {})).data : null),
-    speechToken: () => learn((who) => ({ path: '/speech/token', body: { childId: who.childId } }), { reply: true }),
+    // fallbackChildId: reading aloud sends only the app's own sentences, so when no learner can be used (a linked
+    // device whose sign-in is gone) the token is asked for with this device's id instead of falling back to the
+    // browser voice.
+    speechToken: async (fallbackChildId) => {
+      const data = await learn((who) => ({ path: '/speech/token', body: { childId: who.childId } }), { reply: true })
+      if (data || !fallbackChildId || !root) return data
+      return (await call('POST', '/speech/token', { body: { childId: fallbackChildId }, limit: timeout })).data
+    },
 
     // 보호자 화면: 항상 보호자 토큰을 붙인다
     signup: (email, password) => call('POST', '/auth/signup', { body: { email, password } }),

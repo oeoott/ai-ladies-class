@@ -68,7 +68,9 @@ export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVo
     current = handle
     const turn = provider.speak(text, {
       voice: liveVoice || voices[role] || voices.raon,
-      buffered: Boolean(liveVoice),
+      // Always played as one audio element: the talking state follows its real playing / ended events (the SDK
+      // speaker's end comes late), so the mouth stops when the voice does.
+      buffered: true,
       onStart: () => {
         if (current !== handle) return
         document.documentElement.dataset.talking = 'true'

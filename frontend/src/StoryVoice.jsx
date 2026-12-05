@@ -31,7 +31,9 @@ export const LISTEN_MAX_MS = 10000
 // only a tapped choice gets the choice's own line); without onHeard a choice's words pick that choice. onStatus gets
 // { listening, message, words } so the lesson can show '듣고 있어요', the words heard so far in my bubble and the
 // friend's 'listen' pose. Only the buttons are rendered here.
-export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = false, active, primary = false }) {
+// manualEnd: never stop on quiet; only '다 말했어요' ends it, and
+// then onHeard gets what was heard ('' for nothing). onFail: listening could not run (instead of the choices).
+export function StoryVoice({ choices, onReply, onHeard, onStatus, onFail, manualEnd = false, waiting = false, active, primary = false }) {
   const look = primary ? 'edu-primary' : 'edu-secondary'
   const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
   const supported = voiceSupported()
@@ -57,6 +59,11 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
 
   // The 2-second quiet and 10-second limits, the same for both engines. finish() keeps what was heard.
   function timers(request, finish) {
+    if (manualEnd) {
+      request.stopTimers = () => {}
+      request.heardSomething = () => {}
+      return
+    }
     let quiet
     const limit = setTimeout(finish, LISTEN_MAX_MS)
     request.stopTimers = () => { clearTimeout(quiet); clearTimeout(limit) }
@@ -70,6 +77,11 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
   function heard(sentence) {
     const text = sentence?.trim()
     setWords('')
+    if (manualEnd) {
+      setStatus('idle')
+      setMessage('')
+      return onHeard?.(text || '')
+    }
     if (!text) return useChoices()
     const index = choices.findIndex((choice) => normalize(choice) === normalize(text))
     setStatus('idle')
@@ -136,6 +148,7 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
   }, [active])
 
   function useChoices(heard = false) {
+    if (onFail) { setStatus('idle'); setWords(''); setMessage(''); return onFail() }
     setStatus('idle')
     setWords('')
     setMessage(heard ? VOICE_LINES.heardUseChoices : VOICE_LINES.useChoices)
@@ -186,6 +199,7 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
       const sofar = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim()
       const finish = () => {
         if (pending.current !== request) return
+        request.ended = true
         pending.current = null
         request.stopTimers()
         try { recognition.stop() } catch { /* already stopped */ }
@@ -211,7 +225,13 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
         setWords(sofar())
         if (sofar()) request.heardSomething()
       }
-      recognition.onerror = recognition.onend = finish
+      // manualEnd: the browser stops on its own after a quiet while; listen again until '다 말했어요'.
+      recognition.onerror = recognition.onend = () => {
+        if (manualEnd && pending.current === request && !request.ended) {
+          try { recognition.start(); return } catch { /* could not restart */ }
+        }
+        finish()
+      }
       stopNarration()
       setMicOpen(true)
       recognition.start()
