@@ -1767,3 +1767,248 @@
   .joy-quiz .joy-quiz-line p { padding-block: 5px; }
   .joy-quiz-question { gap: 6px; padding-block: 8px; }
 }
+
+/* 기쁨 동화 블록 성 쌓기 (JoyBlockTale.jsx): laid out as the other tales (TaleScene places the friend; its size and
+   feet in forest-tale.css match theirs). The castle stands on the floor right of the friend, 70% of its height. */
+.joy-raon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.joy-raon > .edu-portrait {
+  width: 100%;
+  height: 100%;
+}
+/* Building: lean toward the castle and a small hop per block (1.2 s), then one happy wiggle. */
+.joy-raon[data-move='hop-a'] { animation: joy-hop-a 1200ms ease-in-out both; }
+.joy-raon[data-move='hop-b'] { animation: joy-hop-b 1200ms ease-in-out both; }
+.joy-raon[data-move='carry'] { animation: joy-carry 3400ms ease-in-out both; }
+@keyframes joy-carry {
+  0%, 14.7% { transform: none; }
+  73.5%, 85.3% { transform: rotate(7deg); }
+}
+.joy-raon[data-move='hop-last'] { animation: joy-hop-a 1200ms ease-in-out, joy-wiggle 900ms ease-in-out 1200ms; }
+@keyframes joy-hop-a {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(6deg); }
+  45% { transform: rotate(4deg) translateY(-7%); }
+  65% { transform: rotate(2deg); }
+}
+@keyframes joy-hop-b {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(6deg); }
+  45% { transform: rotate(4deg) translateY(-7%); }
+  65% { transform: rotate(2deg); }
+}
+@keyframes joy-wiggle {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-7deg); }
+  45% { transform: rotate(7deg); }
+  70% { transform: rotate(-4deg); }
+  85% { transform: rotate(3deg); }
+}
+.joy-castle {
+  position: absolute;
+  left: calc(100% + 8%);
+  bottom: 0;
+  height: 70%;
+  aspect-ratio: 1 / 1.4;
+  pointer-events: none;
+}
+.joy-stage {
+  position: absolute;
+  inset: 0;
+}
+.joy-stage > img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.joy-castle.is-look .joy-stage {
+  filter: drop-shadow(0 0 10px #fff6df) drop-shadow(0 0 4px var(--forest-action));
+}
+/* A new stage fades in over the last one, which fades out (0.5 s). */
+.joy-stage.is-in { animation: joy-fade-in 500ms ease both; }
+.joy-stage.is-out { animation: joy-fade-out 500ms ease both; }
+@keyframes joy-fade-in { from { opacity: 0; } }
+@keyframes joy-fade-out { to { opacity: 0; } }
+/* The finished castle in three parts that make the whole picture: the blocks, and the sparkle lines left and right
+   (measured on block_completed.png), which swell once when the fade is done. */
+.joy-done-body {
+  clip-path: polygon(29% 0, 75% 0, 75% 44%, 83% 44%, 83% 64%, 100% 64%, 100% 100%, 0 100%, 0 64%, 21% 64%, 21% 44%, 29% 44%);
+}
+.joy-spark-l {
+  clip-path: polygon(0 0, 29% 0, 29% 44%, 21% 44%, 21% 64%, 0 64%);
+  transform-origin: 15% 40%;
+}
+.joy-spark-r {
+  clip-path: polygon(75% 0, 100% 0, 100% 64%, 83% 64%, 83% 44%, 75% 44%);
+  transform-origin: 88% 40%;
+}
+.joy-stage.is-in .joy-spark { animation: joy-spark 600ms ease-in-out 500ms; }
+@keyframes joy-spark {
+  45% { transform: scale(1.18); }
+}
+/* The last block, the size it has on the castle from the start: in the friend's raised paw (--from-x / -y, set by
+   JoyBlockTale for the friend), carried over in a low curve (2 s), held just above the top (0.4 s), then set down
+   (0.5 s, ease-in-out). Across (the box) and up and down (the picture) move apart, so the path bends. */
+.joy-castle-red {
+  position: absolute;
+  width: 168%;
+  left: -34%;
+  bottom: 57%;
+  animation: joy-red-x 3400ms linear both;
+}
+.joy-castle-red > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  animation: joy-red-y 3400ms linear both;
+}
+.joy-castle-red.is-set, .joy-castle-red.is-set > img { animation: none; }
+@keyframes joy-red-x {
+  0%, 14.7% { translate: var(--from-x, 0) 0; animation-timing-function: ease-in-out; }
+  73.5%, 100% { translate: 0 0; }
+}
+@keyframes joy-red-y {
+  0% { translate: 0 var(--from-y, 0); opacity: 0; }
+  4% { opacity: 1; }
+  14.7% { translate: 0 var(--from-y, 0); animation-timing-function: ease-out; }
+  44% { translate: 0 -40%; animation-timing-function: ease-in; }
+  73.5% { translate: 0 -18%; }
+  85.3% { translate: 0 -18%; animation-timing-function: ease-in-out; }
+  100% { translate: 0 0; opacity: 1; }
+}
+/* The stage is the board itself (the screen below the top bar): the friend and the castle together in its middle,
+   feet on 70% of its height, at least 12% of it above the friend's head; the bottom area 4% up from its bottom. */
+.edu-board.joy-board {
+  position: relative;
+  align-self: stretch;
+  justify-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 60dvh;
+  container-type: size;
+  display: block;
+}
+.joy-board .tale-diorama .tale-cast {
+  /* 1.2 x 1.15 = 1.38 times as tall as the friend in the other tales on the same screen (TaleScene with the 1536x1024 pictures, 슬픔:
+     --cast-h 423.3 at the cover scale, at most FRIEND_SHARE 0.4134 x MOST_FRIEND 1.2 of the height), but its head
+     and bubble stay below the progress bar with the scene's own gap (clamp(14px, 2.4vh, 30px)) above the bubble. */
+  --joy-room: calc(18% + 140px + clamp(14px, 2.4vh, 30px));
+  --joy-h: min(1.38 * 423.3 * max(100vw / 1536, 100dvh / 1024), 1.38 * 0.4961 * 100dvh, 100cqh - var(--joy-room));
+  height: var(--joy-h);
+  /* the pair (friend 252 / 317 wide, 8% of it apart, castle 70% high, 1 : 1.4) with its middle at 45% across */
+  left: calc(45% - var(--joy-h) * 0.6793);
+  top: auto;
+  /* feet at 82% of the stage, never on the buttons (4% + 80px + a little) */
+  bottom: max(18%, calc(4% + 92px));
+}
+@media (orientation: portrait) {
+  .joy-board .tale-diorama .tale-cast {
+    /* 슬픔 portrait: --cast-h 245.6, FRIEND_SHARE 0.2398 */
+    --joy-h: min(1.38 * 245.6 * max(100vw / 1536, 100dvh / 1024), 1.38 * 0.2878 * 100dvh, 100cqh - var(--joy-room));
+  }
+}
+/* The card's place without the card: at the bottom middle of the screen (4% up), my words just above the buttons.
+   The friend keeps clear of it as of a card (TaleScene). */
+.edu-board.joy-board:has(.tale-figure) .edu-paper.joy-paper {
+  position: absolute;
+  z-index: 3; /* my words show over the friend and the castle where they meet */
+  left: 50%;
+  bottom: 4%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 0;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.edu-board.joy-board:has(.tale-figure) .joy-paper:not(:has(button, .edu-talk-mine)) {
+  visibility: hidden;
+}
+.joy-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
+}
+.joy-paper > .edu-talk-mine {
+  max-width: min(560px, 100%);
+  margin: 0;
+}
+/* The tales' own buttons and choices, bigger here: 80px high, 24px, at least 280px wide (the choices 320px). */
+.joy-paper :is(.edu-primary, .edu-secondary, .edu-reply) {
+  min-height: 80px;
+  min-width: min(280px, calc(50vw - 22px));
+  font-size: 24px;
+  margin: 0;
+}
+/* The buttons as on the mirror screen (.edu-mirror-book): round ends, its padding and the main button's inset
+   shadow; colours, edges and hover / press are the .edu-board button rules themselves. */
+.joy-paper :is(.edu-primary, .edu-secondary) {
+  border-radius: 999px;
+  padding: 10px 15px;
+}
+.joy-paper .edu-primary {
+  box-shadow: inset 0 -3px 0 #164a35;
+}
+.joy-paper .edu-primary:disabled {
+  box-shadow: none;
+}
+.joy-paper .edu-reply {
+  min-width: min(320px, calc(50vw - 22px));
+}
+/* Why it was happy: lesson 1's picture cards (.edu-placement, .edu-picture-choice) as they are, two big cards with
+   their words under the picture; the grid as wide as in lesson 1 (min(100%, 76vw, 82vh, 710px), 100% being the
+   screen here). */
+.joy-paper .joy-choices {
+  width: min(calc(100vw - 24px), 76vw, 82vh, 710px);
+  margin: 0;
+}
+.joy-card-picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.joy-card-picture > img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.joy-card-picture[data-card='done'] > img {
+  left: 7%;
+  top: 11%;
+  width: 86%;
+}
+/* the four blocks fallen on the floor, each the size it has on the castle (yellow 1536x1024, blue 1769x889,
+   green 1315x1196, red 1774x887 pictures with their margins) */
+.joy-card-picture > [data-block='yellow'] { width: 95%; left: -12.5%; top: 38.3%; rotate: -6deg; }
+.joy-card-picture > [data-block='blue'] { width: 68%; left: 41%; top: 56.9%; rotate: 18deg; }
+.joy-card-picture > [data-block='green'] { width: 54%; left: 43%; top: 17.5%; rotate: -14deg; }
+.joy-card-picture > [data-block='red'] { width: 77%; left: -10.5%; top: 16.8%; rotate: 160deg; }
+.joy-card-words {
+  display: block;
+  padding: 8px 4px 4px;
+  font-size: 24px;
+  text-align: center;
+}
+.joy-choices .edu-picture-choice.is-wrong {
+  animation: joy-shake 420ms ease-in-out;
+}
+@keyframes joy-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .joy-castle-red, .joy-castle-red > img, .joy-stage, .joy-spark, .joy-choices .edu-picture-choice.is-wrong, .joy-raon[data-move] { animation: none; }
+}

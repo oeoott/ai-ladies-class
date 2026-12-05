@@ -10,6 +10,7 @@ import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
 import { LearningPrecheck } from './LearningPrecheck.jsx'
+import { JOY_PRAISE } from './JoyBlockTale.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
@@ -131,9 +132,10 @@ function LessonReady({ friend, level, onStart }) {
   )
 }
 
-function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, praiseLine }) {
   const completionTitle = '동화 놀이를 마쳤어요'
-  const praise = '친구의 반응을 살펴보고 이야기를 나눴어요!'
+  // praiseLine: a tale's own closing line (기쁨 블록 성: JOY_PRAISE).
+  const praise = praiseLine || '친구의 반응을 살펴보고 이야기를 나눴어요!'
   const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
   useNarration(page === 'stickers' ? bookLine : praise)
   const title = useRef(null)
@@ -292,7 +294,8 @@ function App() {
   const learning = !showEntrance && (page === 'lesson' || page === 'placement')
   const inTale = page === 'lesson' && session.step === 2
   // Lesson 3: the tale's one background picture for every scene (taleBackgrounds.js).
-  const landscape = inTale ? taleBackground(topic.id) : 'art/forest-gate.webp'
+  // 기쁨 블록 성: its end screen (praise) keeps the tale's room picture.
+  const landscape = inTale || (page === 'praise' && topic.id === 'joy') ? taleBackground(topic.id) : 'art/forest-gate.webp'
   const finished = session.records.some((r) => r.date === session.day)
   const patch = useCallback((values) => setSession((current) => ({ ...current, ...values })), [])
   const sessionRef = useRef(session)
@@ -367,6 +370,17 @@ function App() {
         : current)
     })
   }, [walkKey])
+  // 기쁨 블록 성 동화 ends on its own sticker screen: 산책 마치기 → the entrance, 스티커판 보기 → the sticker board.
+  // A replay never goes back into the tale it was picked from (that tale's talk would carry on).
+  function endJoyTale(next) {
+    history.current = []
+    setResuming(false)
+    if (session.walkId) api.completeWalk(session.walkId)
+    setSession((current) => {
+      const done = current.replay ? finishReplay(current) : finishWalk(current)
+      return next === 'stickers' ? { ...done, page: 'stickers' } : forToday({ ...done, page: 'welcome' })
+    })
+  }
   function endReplay() {
     history.current = []
     if (session.walkId) api.completeWalk(session.walkId)
@@ -722,6 +736,7 @@ function App() {
                       progress={session}
                       onUpdate={move}
                       onReplayDone={endReplay}
+                      onEndTale={endJoyTale}
                       onComplete={() => {
                         setResuming(false)
                         history.current = []
@@ -736,6 +751,7 @@ function App() {
                   {(page === 'praise' || page === 'stickers') && (
                     <Reward
                       page={page}
+                      praiseLine={topic.id === 'joy' ? JOY_PRAISE : undefined}
                       friend={friend}
                       records={session.records}
                       nextTopic={session.onboarded ? nextStickerTopic(session) : null}

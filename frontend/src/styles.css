@@ -118,10 +118,7 @@ svg {
 }
 /* Landscape: zoom from the bottom-right corner, picture at its left edge. */
 .tale-landscape[data-tale='joy'] {
-  object-position: 0% center;
-  --tale-zoom: 1.2;
-  --tale-shift-x: -10%;
-  --tale-shift-y: -10%;
+  object-position: 50% 100%;
 }
 .tale-landscape[data-tale='anger'] {
   object-position: 0% center;
@@ -135,10 +132,7 @@ svg {
   }
   /* Portrait: zoom from the top-right corner. */
   .tale-landscape[data-tale='joy'] {
-    object-position: 5% center;
-    --tale-zoom: 1.2;
-    --tale-shift-x: -10%;
-    --tale-shift-y: 10%;
+    object-position: 50% 100%;
   }
   .tale-landscape[data-tale='anger'] {
     object-position: 10% center;

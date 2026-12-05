@@ -63,7 +63,8 @@ function CloudPlayground() {
 function frameAt(img, px, py) {
   const css = getComputedStyle(img)
   const W = img.offsetWidth, H = img.offsetHeight
-  const [nw, nh] = PICTURE
+  // The picture's own size once loaded (the block castle room is not 1536x1024).
+  const [nw, nh] = img.naturalWidth ? [img.naturalWidth, img.naturalHeight] : PICTURE
   const s = Math.max(W / nw, H / nh)
   const ox = (W - nw * s) * px, oy = (H - nh * s) * py
   const [cx, cy] = css.transformOrigin.split(' ').map(parseFloat)

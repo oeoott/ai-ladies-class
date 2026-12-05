@@ -17,6 +17,7 @@ import { StoryVoice, VOICE_LINES, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
+import { JOY_PRAISE, JoyBlockTale } from './JoyBlockTale.jsx'
 import { connectServerTalk, friendFace, heardLocally, localReply, namedTalk, nextEmote, quotedWords, saidLine, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
@@ -71,7 +72,7 @@ function topicId(topic) {
   }
   return FIRST_TOPIC
 }
-function animalKind(friend) {
+export function animalKind(friend) {
   if (/rabbit|bunny|토끼/i.test(friend?.id + ' ' + friend?.species)) return 'rabbit'
   if (/bear|곰/i.test(friend?.id + ' ' + friend?.species)) return 'bear'
   return 'lion'
@@ -80,7 +81,7 @@ function withFriend(name) {
   const code = name.charCodeAt(name.length - 1) - 0xac00
   return name + (code >= 0 && code < 11172 && code % 28 !== 0 ? '과' : '와')
 }
-function Action({ children, ...props }) {
+export function Action({ children, ...props }) {
   return (
     <button type="button" className="edu-primary" {...props}>
       {children}
@@ -120,7 +121,7 @@ function EmotionCard({ feeling, alt = FEELINGS[feeling].clue, photo }) {
     />
   )
 }
-function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false }) {
+export function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false }) {
   const kind = animalKind(friend)
   const clue = feeling === 'neutral' ? '편안하게 기다리고 있어요.' : FEELINGS[feeling].clue
   return (
@@ -194,7 +195,7 @@ function FaceDetail({ feeling }) {
   )
 }
 // onVoiceDone: called once the line has been read (and its short hold), e.g. to read the next line.
-function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, spokenLine, voiceHold, liveVoice, recordingUrl, focusKey = title, narrator = false, onVoiceDone }) {
+export function Board({ title, description, illustration, guide, className = '', children, voiceLine = description || title, spokenLine, voiceHold, liveVoice, recordingUrl, focusKey = title, narrator = false, onVoiceDone }) {
   useNarration(voiceLine, onVoiceDone, narrator, { spoken: spokenLine, hold: voiceHold, liveVoice, recordingUrl })
   const heading = useRef(null)
   const id = useId()
@@ -1462,7 +1463,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
     </Board>
   )
 }
-function LessonStickerCalendar({ day, friend, step }) {
+export function LessonStickerCalendar({ day, friend, step }) {
   const [, month, date] = day.split('-').map(Number)
   return (
     <section className="edu-sticker-calendar" aria-label="산책 스티커 달력">
@@ -1491,7 +1492,7 @@ function LessonStickerCalendar({ day, friend, step }) {
     </section>
   )
 }
-export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, topic, active = true }) {
+export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale, friend, topic, active = true }) {
   const feeling = topicId(topic),
     fact = FEELINGS[feeling],
     step = Number(progress.step) || 0
@@ -1508,7 +1509,7 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, t
     const praise = [
       '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
       '편한 방법으로 표정을 연습하고 마음을 전했어요!',
-      '친구의 반응을 살펴보고 이야기를 나눴어요!',
+      feeling === 'joy' ? JOY_PRAISE : '친구의 반응을 살펴보고 이야기를 나눴어요!',
     ][step]
     const joyMirror = step === 1 && feeling === 'joy'
     return (
@@ -1550,6 +1551,12 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, friend, t
         next={next}
         walkId={progress.walkId}
       />
+    )
+  // 기쁨: the block castle tale (JoyBlockTale.jsx) instead of the tale.
+  if (feeling === 'joy')
+    return (
+      <JoyBlockTale friend={friend} state={state} update={update} active={active} childName={progress.childName}
+        onDone={progress.replay ? () => onEndTale('welcome') : progress.reviewTopicId ? next : onComplete} />
     )
   return (
     <StoryActivity

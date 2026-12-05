@@ -666,3 +666,11 @@
   border-width: 15px 11px 0;
   border-top-color: var(--forest-card);
 }
+
+/* 기쁨 동화 블록 성 쌓기 (room picture 870x341, drawn 2.4x on the iPad landscape, 3.46x portrait): the friend the
+   same size as in 슬픔·놀람 (41% / 24% of the screen height); the friend and the castle together in the middle of
+   the screen, feet at about 73% of the height, above the buttons at the bottom. */
+.tale-diorama[data-world='joy-block'] { --cast-h: 141; --cast-u: 338.8; --cast-v: 250; }
+@media (orientation: portrait) {
+  .tale-diorama[data-world='joy-block'] { --cast-h: 81.8; --cast-u: 379.5; --cast-v: 250; }
+}
