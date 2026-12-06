@@ -35,10 +35,9 @@ test('처음이에요: 이름과 계정 정보를 입력하고 보호자 비밀�
   await expect(button(agree, '가입하기')).toBeDisabled()
   await agree.getByLabel('전체 동의').check()
   await button(agree, '가입하기').click()
-  await expect(dialog(page, '보호자 비밀번호').getByText('보호자 설정으로 접속할 때 사용돼요.')).toBeVisible()
+  await expect(dialog(page, '보호자 비밀번호').getByText('보호자 메뉴에 들어갈 때 이 비밀번호를 사용해요.', { exact: false })).toBeVisible()
   await submitGuardianPin(page)
-  await expect(page.locator('main.learning-precheck h1')).toContainText('아름이에 대해 알려주세요!')
-  await expect(page.locator('main.learning-precheck h1')).not.toContainText('김아름')
+  await expect(page.locator('main.learning-precheck h1')).toHaveText('김아름이에 대해 알려 주세요')
   await completePrecheck(page)
   // 자동 로그인 체크가 없어져 토큰은 기기에 남지 않는다. 서버 기록은 같은 계정으로 로그인해 확인한다.
   const guardian = await readStored(page, GUARDIAN_KEY)

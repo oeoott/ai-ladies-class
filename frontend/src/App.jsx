@@ -245,6 +245,8 @@ function App() {
   const [guardian, setGuardianState] = useState(loadGuardian)
   const rememberGuardian = useRef(true)
   const signupChildName = useRef('')
+  // 첫 방문 회원가입 단계 다음에 나오는 보호자 비밀번호 창이면 true (단계 점 4/4). 계정 없이 시작하기에서는 false.
+  const [signupGate, setSignupGate] = useState(false)
   const guardianRef = useRef(guardian)
   const [linkNote, setLinkNote] = useState('')
   // 음성 기능: the guardian's choice on this device and whether the server has Azure Speech.
@@ -471,6 +473,7 @@ function App() {
   }
   function completeAccount(email) {
     saveRecipient(email)
+    setSignupGate(false)
     setPanel(entry.current === 'onboarding' ? 'gate' : 'report')
   }
   // Signed in: the child profile follows the forest friend and its name (sent, not awaited).
@@ -640,6 +643,7 @@ function App() {
       setSpeech(saveSpeechSetting(azure ? 'azure' : 'device', { consent: azure }))
     }
     const needsSetup = Boolean(account.childName)
+    setSignupGate(needsSetup)
     signInWith(account, needsSetup ? 'gate' : null)
     if (!needsSetup) setShowPrecheck(true)
   }
@@ -852,11 +856,13 @@ function App() {
       {showPrecheck && (
         <LearningPrecheck
           background={asset('art/forest-gate.webp')}
+          childName={childName}
           onComplete={finishPrecheck} />
       )}
       <Panel
         mode={panel}
         onboarding={entry.current === 'onboarding'}
+        signupGate={entry.current === 'onboarding' && signupGate}
         cardPortrait={session.cardPortrait}
         onCardPortrait={(cardPortrait) => {
           patch({ cardPortrait })
