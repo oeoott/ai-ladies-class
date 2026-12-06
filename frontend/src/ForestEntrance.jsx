@@ -2,7 +2,6 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { FriendLook } from './FriendLook.jsx'
-import { DoodleTitle } from './DoodleTitle.jsx'
 import './entrance.css'
 
 const walkDuration = 780
@@ -46,7 +45,11 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
         alt=""
         fetchPriority="high"
       />
-      <DoodleTitle />
+      <div className="entrance-sign">
+        <span className="entrance-sign-pin left" aria-hidden="true" />
+        <span className="entrance-sign-pin right" aria-hidden="true" />
+        <h1 id="entrance-title">두들</h1>
+      </div>
       <div className="entrance-clearing">
         <div
           className="entrance-walker"
