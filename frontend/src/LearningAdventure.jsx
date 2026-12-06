@@ -24,7 +24,9 @@ export function LearningAdventure({ stage, onStage, onStart, labelId }) {
 
   useLayoutEffect(() => {
     heading.current.focus({ preventScroll: true })
-    heading.current.closest('dialog').scrollTop = 0
+    const dialog = heading.current.closest('dialog')
+    if (dialog) dialog.scrollTop = 0
+    else window.scrollTo(0, 0)
   }, [stage])
 
   useEffect(() => {
