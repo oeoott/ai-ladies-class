@@ -135,10 +135,11 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     // 학습 3 동화·대화 (대화 시작·턴은 화면이 답을 기다린다)
     pickStoryAction: (walkId, actionIndex) => post(`/lessons/story/walks/${id(walkId)}/action`, { actionIndex }),
     // actionIndex: 화면에서 지금 고른 행동. 행동 저장(pickStoryAction)이 늦거나 실패해도 대화가 이 행동으로 시작한다
-    startTalk: (walkId, { character, actionIndex } = {}) => (
+    startTalk: (walkId, { character, actionIndex, castleStage } = {}) => (
       learn({
         path: `/lessons/story/walks/${id(walkId)}/talk`,
-        body: { ...(character ? { character } : {}), ...(Number.isInteger(actionIndex) ? { actionIndex } : {}) },
+        body: { ...(character ? { character } : {}), ...(Number.isInteger(actionIndex) ? { actionIndex } : {}),
+          ...(castleStage ? { castleStage } : {}) },
       }, { reply: true, wait: talkTimeout })
     ),
     sendTalkTurn: (conversationId, { choiceIndex = null, text = null, inputMode = 'picture' }) => (

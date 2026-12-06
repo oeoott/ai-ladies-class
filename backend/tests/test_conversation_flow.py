@@ -63,6 +63,46 @@ def system_of(fake, nth=-1):
     return bodies[nth]["messages"][0]["content"]
 
 
+def test_castle_voice_retries_off_topic_and_answers_both_scenes(store, monkeypatch, with_keys):
+    fake = use(monkeypatch, FakeAzure(safety=(0,) * 8, replies=[
+        llm(reply=None, off_topic=True),
+        llm(reply="천천히 하라고 말해 줘서 고마워!", expression="joy"),
+        llm(reply="성이 완성돼도 슬플 수 있어.", expression="sad"),
+    ]))
+    c = client(store)
+    wid = start(c)["id"]
+    opened = c.post(f"/lessons/story/walks/{wid}/talk", json={"castle_stage": "cheer"}).json()
+    conv_id = opened["conversation_id"]
+    assert "응원" in opened["ask"]
+    assert say(c, conv_id, "오늘 저녁 뭐야")["off_topic"]
+    first = say(c, conv_id, "천천히 올리면 돼!")
+    assert first["resolved_by"] == "llm" and not first["finished"]
+    assert first["reply"] == "천천히 하라고 말해 줘서 고마워!"
+    assert "블록 성 쌓기" in system_of(fake)
+    second = say(c, conv_id, "나는 조금 슬퍼")
+    assert second["resolved_by"] == "llm" and second["finished"]
+    assert second["expression"] == "sad"
+    assert "너는 지금 기분이 어때?" in system_of(fake)
+    messages = [body for body in fake.bodies if "messages" in body][-1]["messages"]
+    assert messages[-3:] == [
+        {"role": "user", "content": "천천히 올리면 돼!"},
+        {"role": "assistant", "content": first["reply"]},
+        {"role": "user", "content": "나는 조금 슬퍼"},
+    ]
+
+
+def test_castle_can_resume_at_feeling_without_inventing_previous_words(monkeypatch, with_keys):
+    fake = use(monkeypatch, FakeAzure(replies=[llm(reply="나랑 함께해서 기뻤구나!")]))
+    c = client()
+    wid = start(c)["id"]
+    opened = c.post(f"/lessons/story/walks/{wid}/talk", json={"castle_stage": "feeling"}).json()
+    assert "기분" in opened["ask"]
+    out = say(c, opened["conversation_id"], "나랑 같이 만들어서 좋았어!")
+    assert out["finished"] and out["resolved_by"] == "llm"
+    request = [body for body in fake.bodies if "messages" in body][-1]
+    assert [message["role"] for message in request["messages"]] == ["system", "user"]
+
+
 # ---------- 고른 행동과 이전 턴이 모델 문맥에 들어간다 ----------
 def test_chosen_action_and_its_result_are_in_the_model_context(store, monkeypatch, with_keys):
     fake = use(monkeypatch, FakeAzure(safety=(0,) * 4))

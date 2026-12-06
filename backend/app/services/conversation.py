@@ -38,6 +38,26 @@ def chat_url(endpoint: str) -> str:
     return root + CHAT_PATH
 RESOLVED_BY = ("button", "exact", "llm", "fallback")
 
+CASTLE_TALE = {
+    "title": "블록 성 쌓기",
+    "pages": ["{친구}와 아이가 힘을 합쳐 블록 성을 쌓는다."],
+    "situation": "첫 장면에서는 마지막 블록을 올리기 전이고, 둘째 장면에서는 성을 완성한 뒤다.",
+    "explanation": "아이는 먼저 친구에게 응원을 건네고, 성을 완성한 뒤 자기 기분을 이야기한다.",
+    "actions": [],
+    "talk": {
+        "ask": "마지막 블록을 쌓을 수 있게 응원해 줄래?",
+        "choices": ["할 수 있어!", "천천히 올려 봐!"],
+        "replies": ["응원해 줘서 고마워!", "그래, 천천히 올려 볼게!"],
+        "again": "블록 성이 완성됐어! 너는 지금 기분이 어때?",
+        "extra": ["기뻐!", "그냥 그래."],
+        "ends": ["완성해서 기쁘구나!", "그런 기분이 들었구나."],
+    },
+}
+
+
+def talk_tale(conv: dict) -> dict:
+    return CASTLE_TALE if conv.get("castle") else tales()[conv["topic_id"]]
+
 
 def opening(topic_id: str) -> tuple[str, list[str]]:
     talk = tales()[topic_id]["talk"]
@@ -106,8 +126,8 @@ def _ask_model(conv: dict, turn: int, said: str, deadline: float, day: str, gene
     s = config.settings
     if not s.openai_enabled:
         return None
-    messages = prompts.build_messages(tales()[conv["topic_id"]], turn, friend_name(conv.get("friend")), said,
-                                      model_context(conv))
+    messages = prompts.build_messages(talk_tale(conv), turn, friend_name(conv.get("friend")), said,
+                                      model_context(conv), castle=bool(conv.get("castle")))
     for attempt in range(FORMAT_TRIES):
         if not _may_call(conv, day, generated_today + attempt, reserve):
             return None
@@ -169,7 +189,8 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
     돌려주는 값: {"reply", "expression", "said", "resolved_by"} 또는 {"fallback": True, "choices", "resolved_by": "fallback"}
     (+ "off_topic": 모델이 이야기 밖이라고 판단했을 때 True)."""
     turn = conv["turn"]
-    talk = tales()[conv["topic_id"]]["talk"]
+    tale = talk_tale(conv)
+    talk = tale["talk"]
     choices, lines, expressions = _script(talk, turn)
 
     def script(index: int, resolved_by: str, said: str | None = None) -> dict:
@@ -190,21 +211,23 @@ def take_turn(conv: dict, choice_index: int | None, text: str | None, input_mode
     if redirect:
         if redirect != "Unclear":
             conv.setdefault("safety", []).append({"blocked": True, "categories": [redirect]})
-        return fallback()
+        return {**fallback(), "off_topic": bool(conv.get("castle") and redirect == "Unclear")}
 
     deadline = azure.deadline_in(TURN_TIMEOUT)
     masked, pii_by_azure = safety.mask_pii_checked(text, deadline)  # 이후로는 마스킹된 문장만 쓴다
     if not _safe(conv, masked, prompts.INPUT_MAX_SEVERITY, deadline):
         return fallback()
     # 보기와 글자가 같은 말: 모델이 없을 때만 바로 대본 답. 모델이 있으면 아이 말에 맞춘 답을 모델에게 받는다.
-    index = _match_text(masked, choices)
+    index = None if conv.get("castle") else _match_text(masked, choices)
     if index is not None and not config.settings.openai_enabled:
         return script(index, "exact")
     if not _may_send(pii_by_azure):
         return script(index, "exact") if index is not None else fallback()
 
     output = _ask_model(conv, turn, masked, deadline, day, generated_today, reserve)
-    resolved = prompts.resolve(tales()[conv["topic_id"]], turn, output)
+    resolved = prompts.resolve(tale, turn, output)
+    if conv.get("castle") and resolved is not None and not resolved["generated"]:
+        resolved = None
     if resolved is not None and resolved["generated"] and not _safe(conv, resolved["reply"], prompts.OUTPUT_MAX_SEVERITY, deadline):
         resolved = None
     if resolved is None:

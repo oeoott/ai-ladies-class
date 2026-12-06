@@ -96,9 +96,19 @@ def start_talk(body: TalkStartIn | None = None, walk: Walk = Depends(learning_op
     """body는 선택. 숲 친구 id(character)로 질문의 {친구}와 AI 응답의 친구 이름을 정한다 (없으면 라온).
     개인정보 동의가 필요한 서버에서는 learning_open_walk가 학습 권한을 확인한다."""
     body = body or TalkStartIn()
+    if body.castle_stage and (walk.topic_id != "joy" or body.action_index is not None):
+        raise HTTPException(422, "이 산책에서는 블록 성 대화를 시작할 수 없어요.")
     if body.action_index is not None and body.action_index >= len(tales()[walk.topic_id]["actions"]):
         raise HTTPException(422, "없는 행동이에요.")
     conv = store.create_conversation(walk, friend=body.character)
+    if body.castle_stage:
+        conv["castle"] = True
+        conv["turn"] = int(body.castle_stage == "feeling")
+        if not store.update_conversation(conv):
+            raise HTTPException(409, CONFLICT)
+        talk = conversation.talk_tale(conv)["talk"]
+        ask, choices = (talk["again"], talk["extra"]) if conv["turn"] else (talk["ask"], talk["choices"])
+        return TalkStart(conversation_id=conv["id"], ask=ask, choices=choices)
     # 모델 문맥의 고른 행동 (마지막이 지금 결과):
     # - 화면이 보낸 action_index가 지금 결과다. /action 기록이 늦거나 순서가 바뀌거나 실패해도 이 값을 쓴다.
     # - 그 앞은 이 산책의 story_action 기록(먼저 해 본 행동). 화면이 번호를 보내지 않으면 기록의 마지막을 쓴다.
@@ -170,7 +180,7 @@ def talk_turn(
     if finished:
         return TalkTurnOut(reply=result["reply"], finished=True, expression=result.get("expression"),
                            resolved_by=result["resolved_by"])
-    talk = tales()[conv["topic_id"]]["talk"]
+    talk = conversation.talk_tale(conv)["talk"]
     return TalkTurnOut(reply=result["reply"], finished=False, ask=named(talk["again"], conv.get("friend")),
                        choices=talk["extra"], expression=result.get("expression"),
                        resolved_by=result["resolved_by"])

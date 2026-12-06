@@ -158,13 +158,24 @@ def _history_messages(history: list[dict]) -> list[dict]:
 
 
 def build_messages(tale: dict, turn: int, friend_name: str, transcript: str,
-                   context: dict | None = None) -> list[dict]:
+                   context: dict | None = None, *, castle: bool = False) -> list[dict]:
     """friend_name: 받침에 따라 '라온이', '보리', '두리' (content.friend_name). transcript: 마스킹된 아이 말.
     context(선택): {"actions": [고른 행동 번호...], "history": [{"said", "reply"}...]} (conversation.py가 대화 문서에서 만든다)."""
     context = context or {}
     ask, choices, _, _ = _lines(tale, turn)
     named = lambda text: text.replace("{친구}", friend_name)  # noqa: E731
     rules = REPLY_RULES[min(turn, len(REPLY_RULES) - 1)].format(max_chars=MAX_REPLY_CHARS)
+    if castle:
+        reply_guidance = (
+            "아이의 응원이나 블록에 대한 말을 구체적으로 받아 주고 고마움을 표현한다. 아직 성을 완성했다고 말하지 않는다."
+            if turn == 0 else
+            "아이가 실제로 표현한 감정을 인정한다. 기쁘다고 단정하거나 감정을 평가하지 않는다."
+        )
+        rules = (
+            f"1~2문장, {MAX_REPLY_CHARS}자 이내의 반말로, 아이가 방금 한 말에 맞춰 답한다. "
+            f"{reply_guidance} 질문하지 않는다. 화면에는 음성 입력만 있고 위 보기는 분류 예시다. "
+            "장면에 맞는 감정 표현은 보기와 달라도 주제 이탈로 처리하지 않는다."
+        )
     system = SYSTEM_PROMPT.format(
         title=tale["title"], friend_name=friend_name, story=" ".join(named(p) for p in tale["pages"]),
         situation=tale["situation"], explanation=tale["explanation"],
