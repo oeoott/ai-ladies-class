@@ -249,7 +249,7 @@ export function LearningPrecheck({ background, onComplete }) {
           )}
           <footer className={'precheck-footer' + (question ? '' : ' precheck-footer-single')}>
             {question && (
-              <button type="button" className="forest-panel-secondary" onClick={() => setStep(step - 1)}>
+              <button type="button" className="forest-panel-secondary precheck-back" onClick={() => setStep(step - 1)}>
                 <ArrowLeft size={18} aria-hidden="true" /> 이전
               </button>
             )}

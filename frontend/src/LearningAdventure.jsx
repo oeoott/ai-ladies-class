@@ -74,7 +74,7 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
       {stage === 'choose' && (
         <>
           <header className="adventure-center">
-            <h1 {...titleProps}>함께 모험을 떠날 친구를 골라볼까요?</h1>
+            <h1 {...titleProps}>함께할 친구를 골라볼까요?</h1>
             <p>아름이와 함께할 특별한 친구를 선택해 주세요.</p>
           </header>
           <div className="adventure-friends" role="radiogroup" aria-labelledby={labelId}>
@@ -114,7 +114,7 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
       )}
       <footer className={'precheck-footer' + (stage === 'result' ? ' precheck-footer-single' : '')}>
         {stage !== 'result' && (
-          <button type="button" className="forest-panel-secondary"
+          <button type="button" className={'forest-panel-secondary' + (stage === 'customize' ? ' precheck-back' : '')}
             onClick={() => onStage(stage === 'customize' ? 'choose' : 'result')}>
             <ArrowLeft size={18} aria-hidden="true" /> 이전
           </button>
