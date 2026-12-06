@@ -137,7 +137,7 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
   }
   await button(page, '시작하기').click()
   await button(page.getByRole('group', { name: '계정 선택' }), '처음이에요').click()
-  const signup = page.getByRole('main', { name: '부모님 이메일', exact: true })
+  const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
   await submitGuardianPin(page)
@@ -319,7 +319,6 @@ export async function openGuardian(page) {
 
 export async function submitGuardianPin(page) {
   const gate = dialog(page, '보호자 비밀번호')
-    .or(page.getByRole('main', { name: '보호자 비밀번호', exact: true }))
   await expect(gate).toBeVisible()
   if (await gate.getByLabel('비밀번호 한 번 더').isVisible()) {
     await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)

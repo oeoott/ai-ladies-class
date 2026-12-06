@@ -15,7 +15,6 @@ import { api } from './api.js'
 import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
 import { mediaSummary } from './mediaAccess.js'
 import { topics } from './session.js'
-import { isOnboardingPage, OnboardingChoices, OnboardingPage } from './OnboardingPage.jsx'
 import './panels.css'
 import './entry-panels.css'
 
@@ -321,47 +320,8 @@ const entryIcons = {
 }
 
 export function Panel(props) {
-  if (props.onboarding && isOnboardingPage(props.mode)) {
-    return (
-      <OnboardingPage mode={props.mode} title={props.mode === 'firstVisit' ? '두들에 온 걸 환영해!' : titles[props.mode]} onBack={props.onBack}>
-        <EntryForm {...props} />
-      </OnboardingPage>
-    )
-  }
   if (!titles[props.mode]) return null
   return <PanelDialog {...props} />
-}
-
-function EntryForm({
-  mode, onboarding, onOpen, onUnlock, onAccountDone, onSignupDraft, signupEmail,
-  recipient, guardian, accountEnabled, onSignedIn, onVerify, pendingAccount, onVerified,
-  onConsented, onExpired,
-}) {
-  const initialEmail = guardian.email || recipient || signupEmail
-  switch (mode) {
-    case 'firstVisit':
-      return <OnboardingChoices accountEnabled={accountEnabled} onOpen={onOpen} />
-    case 'gate':
-      return <GuardianGate onUnlock={onUnlock} />
-    case 'login':
-    case 'signupAccount':
-      return <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding}
-        onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify} initialEmail={initialEmail} />
-    case 'consent':
-      return <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />
-    case 'verifyEmail':
-      return <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />
-    case 'forgotPassword':
-      return <GuardianResetPassword initialEmail={initialEmail} onOpen={onOpen} />
-    case 'account':
-    case 'signup':
-      return <Account key={mode} initialEmail={mode === 'signup' ? signupEmail : recipient}
-        onDraft={mode === 'signup' ? onSignupDraft : undefined} signup={mode === 'signup'}
-        onAccountDone={onAccountDone}
-        onLogin={mode === 'signup' && accountEnabled && !guardian.token ? () => onOpen('login') : undefined} />
-    default:
-      return null
-  }
 }
 
 function PanelDialog({
@@ -549,8 +509,7 @@ function PanelDialog({
       {mode === 'bringParent' && (
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
-      <EntryForm {...{ mode, onboarding, onOpen, onUnlock, onAccountDone, onSignupDraft, signupEmail,
-        recipient, guardian, accountEnabled, onSignedIn, onVerify, pendingAccount, onVerified, onConsented, onExpired }} />
+      {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
       {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media, speech }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia}
@@ -558,9 +517,26 @@ function PanelDialog({
       )}
       {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
       {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
+      {(mode === 'login' || mode === 'signupAccount') && (
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
+          initialEmail={guardian.email || recipient || signupEmail} />
+      )}
+      {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}
+      {mode === 'verifyEmail' && <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />}
+      {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
       {mode === 'deleteAccount' && <GuardianDeleteAccount {...{ guardian, onOpen, onDeleted, onExpired }} />}
       {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild, media }} kind={dashboardKind} />}
+      {(mode === 'account' || mode === 'signup') && (
+        <Account
+          key={mode}
+          initialEmail={mode === 'signup' ? signupEmail : recipient}
+          onDraft={mode === 'signup' ? onSignupDraft : undefined}
+          signup={mode === 'signup'}
+          onAccountDone={onAccountDone}
+          onLogin={mode === 'signup' && accountEnabled && !guardian.token ? () => onOpen('login') : undefined}
+        />
+      )}
       {mode === 'report' && <LearningReport {...{ records, recipient, onOpen }} />}
       {mode === 'records' && <RecordBook records={records} onOpen={onOpen} />}
       {mode === 'speech' && (
