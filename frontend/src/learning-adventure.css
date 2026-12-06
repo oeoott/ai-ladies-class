@@ -19,6 +19,90 @@
 
 .learning-adventure.adventure-result > .precheck-footer {
   justify-content: center;
+  margin-top: 12px;
+}
+/* '함께할 캐릭터 선택하기': 타일 줄과 같은 너비, 공통 주요 버튼 높이 56px */
+.learning-precheck .adventure-result > .precheck-footer > .forest-panel-primary {
+  width: 100%;
+  max-width: none;
+  min-height: var(--forest-primary-height);
+}
+
+/* 분석 중: 다른 보호자 창(.is-start)과 같은 틀, 너비 560px. 한 줄(본문 크기)과 굵기 8px 진행 막대만. */
+.learning-precheck .precheck-form.adventure-stage-loading {
+  width: min(560px, calc(100vw - 36px));
+  padding: var(--guardian-login-padding-y) var(--guardian-login-padding);
+  border-width: 1px;
+  box-shadow: var(--forest-card-shadow-thin);
+}
+.learning-precheck .precheck-form.adventure-stage-loading::backdrop,
+.learning-precheck .precheck-form.adventure-stage-result::backdrop {
+  background: rgb(20 47 40 / 22%);
+}
+.precheck-form .adventure-loading h1 {
+  font-family: inherit;
+  font-size: calc(var(--forest-text-small) * var(--guardian-login-scale));
+  font-weight: 700;
+  line-height: 1.45;
+}
+.adventure-loading .adventure-load-track {
+  max-width: none;
+  height: 8px;
+  margin: 24px 0 0;
+}
+
+/* 결과: 배지가 창 밖으로 나가 보이거나 가로 스크롤 막대가 생기지 않게 창 안에서 자른다. 그림자 없는 얇은 틀.
+   글자 한 단계씩 크게(제목, 활동 이름, 안내 문구), 배지 조금 크게, 세 칸 고른 간격. */
+.learning-precheck .precheck-form.adventure-stage-result {
+  /* 너비 720px(타일 세 개가 여유 있게), 안쪽 여백 사방 48px, 화면 정중앙(모달 기본) */
+  width: min(720px, calc(100vw - 36px));
+  padding: 48px;
+  overflow-x: hidden;
+  /* 카드 그림자의 아래 단단한 줄(0 4px 0)이 회색 막대처럼 보여 뺀다: 안쪽 테두리와 부드러운 그림자만 */
+  box-shadow: inset 0 0 0 4px #fff2ce, 0 12px 28px #29412626;
+}
+.precheck-form .adventure-result h1 {
+  font-size: calc(var(--forest-text-title) * 1.2);
+}
+.adventure-result .adventure-results {
+  gap: 16px;
+  margin-top: 32px;
+}
+/* 활동 타일: 크림보다 한 톤 밝은 바탕, 얇은 테두리, 둥근 모서리. 위에 배지(120px), 12px 아래 활동 이름. */
+.adventure-result .adventure-result-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 12px;
+  border: 1px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+}
+.adventure-result .adventure-result-cell dt {
+  order: 1;
+  font-size: var(--forest-text-body);
+}
+.adventure-result .adventure-result-cell dd {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.adventure-result .adventure-result-badge {
+  height: 120px;
+}
+.adventure-result .adventure-result-badge:not([data-level='2'])::before {
+  width: 88px;
+  font-size: 2.25rem;
+}
+.adventure-result .adventure-results dd > span {
+  font-size: var(--forest-text-small);
+}
+/* 버튼 위 작은 안내: 버튼과 12px */
+.adventure-result .adventure-result-note {
+  margin: 32px 0 0;
+  color: var(--precheck-body);
+  font-size: var(--forest-text-small);
 }
 
 .adventure-emblem,
@@ -186,9 +270,7 @@
   border: 1.5px solid var(--precheck-border);
   border-radius: var(--forest-card-radius);
   background: var(--precheck-selected);
-  font-family: var(--display);
   font-size: var(--forest-text-small);
-  font-weight: var(--display-weight);
 }
 
 .adventure-preview .friend-look {
@@ -287,4 +369,313 @@
 @keyframes adventure-reveal {
   from { opacity: 0; transform: scale(.94); }
   to { opacity: 1; transform: scale(1); }
+}
+
+/* 친구 고르기·꾸미기 (아이 화면): 학습 화면 카드 틀·글꼴·버튼. 두 화면은 같은 창 크기(880 × 640px, 화면이 작으면 맞게)라
+   넘어갈 때 창이 튀지 않는다. 위에서부터 제목 / 가운데 내용 / 아래 버튼. */
+.learning-precheck .precheck-form:is(.adventure-stage-choose, .adventure-stage-customize) {
+  width: min(880px, calc(100vw - 36px));
+  /* 두 화면 같은 최소 높이(넘어갈 때 튀지 않게). 꾸미기는 내용이 늘면 화면 높이 - 위아래 48px까지 늘어난다 */
+  height: auto;
+  min-height: min(640px, calc(100dvh - 96px));
+  max-height: calc(100dvh - 96px);
+}
+.learning-precheck .precheck-form[open]:is(.adventure-stage-choose, .adventure-stage-customize) {
+  display: flex;
+  flex-direction: column;
+}
+.learning-adventure:is(.adventure-choose, .adventure-customize) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.learning-adventure:is(.adventure-choose, .adventure-customize) h1 {
+  font-size: var(--forest-lesson-title-size);
+}
+.learning-adventure:is(.adventure-choose, .adventure-customize) :is(.adventure-friends, .adventure-studio) {
+  align-self: center;
+  margin-top: var(--forest-space-3);
+}
+.learning-adventure:is(.adventure-choose, .adventure-customize) > .precheck-footer {
+  margin-top: var(--forest-space-3);
+}
+/* '이전' 공통 보조, 다음 공통 주요(높이 56px). 꺼진 상태는 공통 꺼짐(흐린 초록, 그림자 없음). */
+.learning-precheck .learning-adventure > .precheck-footer > .forest-panel-secondary.forest-panel-secondary {
+  border: 1.5px solid var(--forest-line);
+  box-shadow: none;
+}
+.learning-precheck .learning-adventure > .precheck-footer > .forest-panel-primary:disabled {
+  border-color: #d8dfd8;
+  background: #e2e8e1;
+  color: #57665d;
+  box-shadow: none;
+  opacity: 1;
+}
+
+/* 1. 친구 고르기: 이름 없이 그림만, 카드 높이 280px, 그림 230px. 고른 카드는 공통 선택 상태
+   (.edu-choice.is-selected)이고 1.03배. 카드 사이 20px. */
+.adventure-choose .adventure-friends {
+  gap: 20px;
+}
+.adventure-choose .adventure-friend {
+  align-content: center;
+  gap: 12px;
+  min-height: 280px;
+  padding: var(--forest-space-3) 12px;
+  border-radius: var(--forest-card-radius);
+  background: #fffef9;
+  font-size: var(--forest-text-body);
+  transition: transform 160ms ease-out;
+}
+.adventure-choose .adventure-friend img {
+  height: 230px;
+}
+.adventure-choose .adventure-friend.is-selected {
+  border-color: var(--forest-action);
+  background: #edf5ec;
+  box-shadow: 0 0 0 1px var(--forest-action) inset;
+  transform: scale(1.03);
+}
+@media (prefers-reduced-motion: reduce) {
+  .adventure-choose .adventure-friend {
+    transition: none;
+  }
+}
+
+/* 2. 친구 꾸미기 (아이 화면). 세 칸 grid: 제목 / 가운데 / 버튼, 칸 사이 32px, 창 안쪽 여백 48px.
+   가운데는 같은 너비(1:1)·같은 높이(400px)의 밝은 상자 두 개(사이 24px): 왼쪽 미리보기, 오른쪽 장식 고르기. */
+.learning-precheck .precheck-form.adventure-stage-customize {
+  padding: 48px;
+}
+.learning-adventure.adventure-customize {
+  row-gap: 32px;
+}
+.learning-adventure.adventure-customize > :is(.adventure-studio, .precheck-footer) {
+  margin-top: 0;
+}
+.learning-adventure.adventure-customize .adventure-studio {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-self: center;
+}
+.adventure-customize :is(.adventure-preview, .adventure-inventory) {
+  height: min(400px, calc(100dvh - 330px));
+  min-height: 0;
+  margin: 0;
+  padding: 20px 24px;
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-card-radius);
+  background: var(--forest-card-highlight);
+}
+
+/* 왼쪽: 캐릭터(최대 240px, 칸 높이 - 이름표 자리 72px까지)와 그 아래 이름표를 한 묶음으로 칸 안 세로 가운데.
+   캐릭터·장식은 칸 안쪽 여백 안에서만 보인다(overflow: hidden). 발밑에 아주 연한 둥근 그림자. */
+.adventure-customize .adventure-preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  overflow: hidden;
+}
+.adventure-customize .adventure-stand {
+  position: relative;
+  flex: 0 1 auto;
+  width: 100%;
+  /* 칸 높이 - 이름표 자리(이름표 56 + 간격 6 + 안내 한 줄 약 22 + 위 간격 16 ≈ 100px) */
+  height: min(240px, calc(100% - 100px));
+  min-height: 0;
+}
+.adventure-customize .adventure-stand::before {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 30%;
+  width: 40%;
+  height: 14px;
+  border-radius: 50%;
+  background: #47563e42;
+  filter: blur(4px);
+}
+.adventure-customize .adventure-stand .friend-look {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  object-fit: contain;
+}
+/* 이름표: 이름(본문 크기 굵게) + 작은 연필 버튼(누르는 자리 44px). 고치는 중에는 그 자리에 흰 입력칸. */
+.adventure-customize .adventure-nametag-area {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 100%;
+}
+/* 이름표 아래 안내: 작은 회녹색 글씨 */
+.adventure-customize .adventure-name-hint {
+  margin: 0;
+  color: var(--forest-muted);
+  font-size: calc(var(--guardian-text-note) * 1.1);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.adventure-customize .adventure-nametag {
+  display: flex;
+  height: var(--forest-lesson-action-height);
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--forest-lesson-action-height);
+  max-width: 100%;
+  color: var(--forest-ink);
+  font-size: calc(var(--forest-text-body) * 1.2);
+  font-weight: 700;
+}
+.adventure-customize .adventure-nametag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.adventure-customize .adventure-name-edit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--forest-touch);
+  height: var(--forest-touch);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #355f4b;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .adventure-customize .adventure-name-edit:hover {
+    background: var(--precheck-selected);
+  }
+}
+.adventure-customize .adventure-name {
+  width: min(100%, 200px);
+  height: 48px;
+  min-height: 0;
+  padding: 0 16px;
+  border: 1.5px solid var(--forest-action);
+  border-radius: var(--forest-button-radius);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--forest-action);
+  color: var(--forest-ink);
+  font-family: inherit;
+  font-size: var(--forest-text-body);
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+.adventure-customize .adventure-name:is(:focus, :focus-visible) {
+  outline: none;
+}
+.adventure-customize .adventure-name::placeholder {
+  color: var(--forest-muted);
+  font-size: var(--forest-text-small);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* 오른쪽: 위에 알약 탭 두 개(고른 탭 진한 초록 바탕 흰 글자, 본문 크기), 아래 고른 종류만 2열 격자.
+   칸 120 × 120px(그림 64px, 이름은 그림 아래 작은 글씨), 칸 사이 16px. 두 종류 모두 2줄이라 탭을 바꿔도 높이가 같다. */
+.adventure-customize .adventure-inventory {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 16px;
+}
+.adventure-customize .adventure-tabs {
+  justify-self: center;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-pill-radius);
+  background: #fff;
+}
+.adventure-customize .adventure-tabs button {
+  min-height: var(--forest-touch);
+  padding: 0 var(--forest-space-2);
+  border: 0;
+  border-radius: var(--forest-pill-radius);
+  background: transparent;
+  color: #355f4b;
+  font-family: inherit;
+  font-size: calc(var(--forest-text-body) * 0.85);
+  font-weight: 700;
+  cursor: pointer;
+}
+.adventure-customize .adventure-tabs button[aria-selected='true'] {
+  background: var(--forest-action);
+  color: #fff;
+}
+/* 격자: 탭 아래 남은 공간에서 세로 가운데. 칸 = (안쪽 너비 - 16px) ÷ 2, 정사각형, 최대 140px
+   (남은 높이에 두 줄이 들어가지 않으면 그만큼 작게). */
+.adventure-customize .adventure-tabpanel {
+  container-type: size;
+  display: grid;
+  place-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.learning-adventure.adventure-customize .studio-group {
+  margin: 0;
+}
+/* 묶음 이름은 탭이 대신한다(화면 읽기용으로만 남김) */
+.learning-adventure.adventure-customize .studio-group legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.adventure-customize .studio-choices {
+  --cell: min(140px, calc((100cqw - 16px) / 2), calc((100cqh - 16px) / 2));
+  grid-template-columns: repeat(2, var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: 16px;
+}
+.learning-adventure.adventure-customize .studio-choice {
+  width: 100%;
+  height: 100%;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1.5px solid var(--forest-line);
+  background: #fffef9;
+  font-size: var(--forest-text-small);
+  font-weight: 700;
+}
+.adventure-customize .studio-choice-art {
+  height: 64px;
+}
+.adventure-customize .studio-choice-art :is(img, svg) {
+  max-height: 64px;
+}
+/* 모든 아이템: 그림(64px) 자리 → 아래 이름, 같은 크기·굵기·위치. '없음'도 같은 자리에 빗금 동그라미 */
+.learning-adventure.adventure-customize .studio-choice {
+  grid-template-rows: 64px auto;
+  align-content: center;
+}
+.adventure-customize .studio-choice-art .studio-none-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--forest-muted);
+  stroke-width: 2;
+}
+/* 이름: 칸마다 줄이지 않고 모두 같은 크기, 한 줄 (작은 글씨에서 가장 긴 '하늘색 모자'가 120px 칸에 들어가게 조금 줄임) */
+.adventure-customize .studio-choice-label {
+  /* 작은 글씨(--forest-text-small)와 같은 값에서 cqh만 뺀 것: 격자 칸이 크기 컨테이너라 cqh가 칸 높이를 따라가 작아진다 */
+  font-size: calc(clamp(1rem, 1.9vw, 1.35rem) * 0.92);
+  white-space: nowrap;
+}
+/* '없음'(그림 없음)도 같은 크기 칸. 고른 칸은 공통 선택 상태 */
+.learning-adventure.adventure-customize .studio-choice[aria-pressed='true'] {
+  border-color: var(--forest-action);
+  background: #edf5ec;
+  box-shadow: 0 0 0 1px var(--forest-action) inset;
 }

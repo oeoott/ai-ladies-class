@@ -1,5 +1,5 @@
 ﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Leaf } from 'lucide-react'
+import { Ban, Check, Pencil } from 'lucide-react'
 import { FriendLook } from './FriendLook.jsx'
 import { AccessoryChoices } from './FriendStudio.jsx'
 import './learning-adventure.css'
@@ -20,6 +20,21 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
   const [headwear, setHeadwear] = useState(null)
   const [charm, setCharm] = useState(null)
   const [nickname, setNickname] = useState('')
+  // 꾸미기: 이름표 고치기(연필) 중인지, 오른쪽 탭('headwear' 머리 장식 / 'charm' 가방 장식)
+  const [editingName, setEditingName] = useState(false)
+  const [tab, setTab] = useState('headwear')
+  const pencil = useRef(null)
+  const returnToPencil = useRef(false)
+  useEffect(() => {
+    if (editingName || !returnToPencil.current) return
+    returnToPencil.current = false
+    pencil.current?.focus()
+  }, [editingName])
+  function finishName({ focusPencil = false } = {}) {
+    if (focusPencil) returnToPencil.current = true
+    setNickname((value) => value.trim())
+    setEditingName(false)
+  }
   const heading = useRef(null)
   const selected = friends.find((option) => option.id === friend)
 
@@ -38,10 +53,9 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
 
   if (stage === 'loading') {
     return (
+      // 분석 중: 아이콘·그림 없이 한 줄과 진행 막대만
       <section className="adventure-center adventure-loading">
-        <span className="adventure-emblem"><Leaf size={36} aria-hidden="true" /></span>
-        <h1 {...titleProps}>아름이의 학습 레벨을 분석하고 있어요!</h1>
-        <p>아름이에게 꼭 맞는 학습을 준비하고 있어요.<br />잠시만 기다려 주세요.</p>
+        <h1 {...titleProps}>아이에게 맞는 학습을 준비하고 있어요</h1>
         <div className="precheck-track adventure-load-track" aria-hidden="true"
           style={{ '--adventure-duration': loadingMs + 'ms' }}><span /></div>
       </section>
@@ -52,39 +66,41 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
     <section className={'learning-adventure adventure-' + stage}>
       {stage === 'result' && (
         <div className="adventure-center">
-          <h1 {...titleProps}>보호자 자가 진단 결과</h1>
+          <h1 {...titleProps}>진단 결과</h1>
           <dl className="adventure-results">
-            {results.map(({ name, level, total }, index) => (
+            {results.map(({ name, level }, index) => (
               <div key={name} className="adventure-result-cell">
                 <dt>{name}</dt>
                 <dd>
-                  <div className="adventure-result-badge" data-level={level ?? '–'} aria-hidden="true"
-                    style={{ '--badge-delay': (160 + index * 320) + 'ms' }}>
+                  {/* 배지에 레벨이 있으니 점수 줄은 두지 않는다(미확인만 글자로). 세 배지가 0.15초 간격으로 서서히 */}
+                  <div className="adventure-result-badge" data-level={level ?? '–'}
+                    role={level === null ? undefined : 'img'} aria-label={level === null ? undefined : '레벨 ' + level}
+                    aria-hidden={level === null ? 'true' : undefined}
+                    style={{ '--badge-delay': (index * 150) + 'ms' }}>
                     {level === 2 && (
                       <img src={import.meta.env.BASE_URL + 'art/level-2-badge.webp'} width={384} height={256} alt="" />
                     )}
                   </div>
-                  <span>{level === null ? '미확인' : `레벨 ${level} · ${total}/20점`}</span>
+                  {level === null && <span>미확인</span>}
                 </dd>
               </div>
             ))}
           </dl>
+          <p className="adventure-result-note">레벨에 맞게 학습 난이도를 조절해요.</p>
         </div>
       )}
       {stage === 'choose' && (
         <>
           <header className="adventure-center">
-            <h1 {...titleProps}>함께 모험을 떠날 친구를 골라볼까요?</h1>
-            <p>아름이와 함께할 특별한 친구를 선택해 주세요.</p>
+            <h1 {...titleProps}>함께할 친구를 골라요</h1>
           </header>
           <div className="adventure-friends" role="radiogroup" aria-labelledby={labelId}>
             {friends.map((option) => (
-              <label key={option.id} className="adventure-friend">
-                <input type="radio" name={labelId + '-friend'} value={option.id}
+              <label key={option.id} className={'adventure-friend' + (option.id === friend ? ' is-selected' : '')}>
+                {/* 이름 글자는 두지 않고 그림만 크게. 화면 읽기용 이름은 aria-label */}
+                <input type="radio" name={labelId + '-friend'} value={option.id} aria-label={option.name}
                   checked={option.id === friend} onChange={() => setFriend(option.id)} />
                 <FriendArt friend={option} />
-                <span>{option.name}</span>
-                <Check className="adventure-selected" size={18} aria-hidden="true" />
               </label>
             ))}
           </div>
@@ -93,22 +109,65 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
       {stage === 'customize' && (
         <>
           <header className="adventure-center">
-            <h1 {...titleProps}>나만의 모험 친구 꾸미기</h1>
-            <p>마음에 드는 아이템으로 친구를 꾸며주세요!</p>
+            <h1 {...titleProps}>친구를 꾸며요</h1>
           </header>
+          {/* 가운데: 왼쪽 미리보기 / 오른쪽 장식 고르기, 같은 크기의 밝은 상자 두 개 */}
           <div className="adventure-studio">
             <figure className="adventure-preview">
-              <FriendLook friend={{ ...selected, image: import.meta.env.BASE_URL + 'art/' + selected.id + '.webp', headwear, charm }} />
-              <figcaption>{nickname.trim() || selected.name}</figcaption>
+              <div className="adventure-stand">
+                <FriendLook friend={{ ...selected, image: import.meta.env.BASE_URL + 'art/' + selected.id + '.webp', headwear, charm }} />
+              </div>
+              {/* 이름표: 지금 이름(비어 있으면 고른 친구 이름) + 연필. 연필을 누르면 그 자리에서 입력,
+                  Enter나 바깥을 누르면 저장하고 이름표로 돌아간다. 비워서 저장하면 기본 이름. */}
+              <figcaption className="adventure-nametag-area">
+              {/* 이름표 자리(높이 고정): 고치는 중에는 같은 자리에 입력칸 + 체크 버튼, 다른 요소는 움직이지 않는다 */}
+              <div className="adventure-nametag">
+                {editingName ? (
+                  <>
+                    <input className="adventure-name" autoFocus value={nickname} aria-label="친구 이름"
+                      onChange={(event) => setNickname(event.target.value)}
+                      onBlur={() => finishName()}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === 'Escape') {
+                          event.preventDefault()
+                          event.stopPropagation()
+                          finishName({ focusPencil: true })
+                        }
+                      }}
+                      placeholder="이름 입력" maxLength={12} autoComplete="off" spellCheck={false} />
+                    <button type="button" className="adventure-name-edit adventure-name-done" aria-label="이름 저장"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={(event) => finishName({ focusPencil: event.detail === 0 })}>
+                      <Check size={22} aria-hidden="true" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span>{nickname.trim() || selected.name}</span>
+                    <button ref={pencil} type="button" className="adventure-name-edit" aria-label="이름 바꾸기"
+                      onClick={() => setEditingName(true)}>
+                      <Pencil size={20} aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+              <p className="adventure-name-hint">연필을 누르면 이름을 바꿀 수 있어요</p>
+              </figcaption>
             </figure>
             <div className="adventure-inventory">
-              <AccessoryChoices headwear={headwear} charm={charm} onHeadwear={setHeadwear} onCharm={setCharm} />
+              <div className="adventure-tabs" role="tablist" aria-label="장식 종류">
+                {[['headwear', '머리 장식'], ['charm', '가방 장식']].map(([value, label]) => (
+                  <button key={value} type="button" role="tab" id={labelId + '-tab-' + value}
+                    aria-selected={tab === value} aria-controls={labelId + '-tabpanel'}
+                    onClick={() => setTab(value)}>{label}</button>
+                ))}
+              </div>
+              <div className="adventure-tabpanel" role="tabpanel" id={labelId + '-tabpanel'}
+                aria-labelledby={labelId + '-tab-' + tab}>
+                <AccessoryChoices headwear={headwear} charm={charm} onHeadwear={setHeadwear} onCharm={setCharm} only={tab}
+                  noneIcon={<Ban className="studio-none-icon" aria-hidden="true" />} />
+              </div>
             </div>
-          </div>
-          <div className="studio-name">
-            <label htmlFor={labelId + '-nickname'}>캐릭터 이름 <span>(선택)</span></label>
-            <input id={labelId + '-nickname'} value={nickname} onChange={(event) => setNickname(event.target.value)}
-              placeholder={selected.name} maxLength={12} autoComplete="off" spellCheck={false} />
           </div>
         </>
       )}
@@ -116,13 +175,12 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
         {stage !== 'result' && (
           <button type="button" className="forest-panel-secondary"
             onClick={() => onStage(stage === 'customize' ? 'choose' : 'result')}>
-            <ArrowLeft size={18} aria-hidden="true" /> 이전
+            이전
           </button>
         )}
         <button type="button" className="forest-panel-primary" disabled={stage === 'choose' && !selected}
           onClick={() => stage === 'customize' ? onStart({ friendId: friend, friendHeadwear: headwear, friendCharm: charm, friendNickname: nickname.trim() }) : onStage(stage === 'result' ? 'choose' : 'customize')}>
-          {stage === 'result' ? '나의 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요!' : '모험 시작하기!'}
-          <ArrowRight size={18} aria-hidden="true" />
+          {stage === 'result' ? '함께할 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요' : '산책 시작하기'}
         </button>
       </footer>
     </section>

@@ -19,31 +19,33 @@ export function StudioChoice({ selected, label, onClick, children, showCheck = t
   )
 }
 
-export function AccessoryChoices({ headwear, charm, onHeadwear, onCharm }) {
+// only: 'headwear' 또는 'charm'이면 그 묶음만 (학습 진단 뒤 친구 꾸미기의 탭). 없으면 두 묶음 다.
+// noneIcon: '없음' 칸에 둘 그림(주면 다른 칸과 같은 자리에). 없으면 '없음'은 글자만.
+export function AccessoryChoices({ headwear, charm, onHeadwear, onCharm, only, noneIcon = null }) {
   return (
     <>
-    <fieldset className="studio-group">
+    {only !== 'charm' && <fieldset className="studio-group">
       <legend>머리 장식</legend>
       <div className="studio-choices">
         {headwearOptions.map((option) => (
           <StudioChoice showCheck={false} key={option ?? 'none'} selected={headwear === option} label={option ? headwearName(option) : '없음'}
             onClick={() => onHeadwear(option)}>
-            {option && <img src={headwearImage(option)} alt="" />}
+            {option ? <img src={headwearImage(option)} alt="" /> : noneIcon}
           </StudioChoice>
         ))}
       </div>
-    </fieldset>
-    <fieldset className="studio-group">
+    </fieldset>}
+    {only !== 'headwear' && <fieldset className="studio-group">
       <legend>가방 장식</legend>
       <div className="studio-choices">
         {charms.map((option) => (
           <StudioChoice showCheck={false} key={option ?? 'none'} selected={charm === option} label={option ? charmName(option) : '없음'}
             onClick={() => onCharm(option)}>
-            {option && <svg viewBox="-32 -32 64 64" aria-hidden="true"><CharmShape charm={option} /></svg>}
+            {option ? <svg viewBox="-32 -32 64 64" aria-hidden="true"><CharmShape charm={option} /></svg> : noneIcon}
           </StudioChoice>
         ))}
       </div>
-    </fieldset>
+    </fieldset>}
     </>
   )
 }

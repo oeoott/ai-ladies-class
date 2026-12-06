@@ -110,7 +110,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   // Every label on one line, the name in full (only the letters get smaller).
   const labels = await studio.locator('.studio-choice-label').evaluateAll((all) => all.map((l) => ({
     text: l.textContent, fits: l.getBoundingClientRect().width <= l.parentElement.clientWidth, lines: l.getClientRects().length })))
-  expect(labels.map((l) => l.text)).toContain('하늘색 탐험 모자')
+  expect(labels.map((l) => l.text)).toContain('하늘색 모자')
   for (const label of labels) expect(label, label.text).toMatchObject({ fits: true, lines: 1 })
   // The preview beside the choices, as tall as they are and close to square.
   const [preview, choices] = await Promise.all([studio.locator('.studio-portrait').boundingBox(), studio.locator('.studio-controls').boundingBox()])
