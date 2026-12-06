@@ -1,22 +1,23 @@
 ﻿import { useId, useLayoutEffect, useRef, useState } from 'react'
-import {
-  ArrowLeft, ArrowRight, BookOpen, Check, Clock3, Hand, MessageCircle, MessagesSquare, Type,
-} from 'lucide-react'
+import { Check, Info } from 'lucide-react'
 import { LearningAdventure } from './LearningAdventure.jsx'
+import { childNameForms } from './JoyBlockTale.jsx'
 import './learning-precheck.css'
 
 const readingOptions = [
-  { icon: BookOpen, text: '한글을 읽지 못해요.' },
-  { icon: Type, text: '간단한 단어를 읽을 수 있어요.' },
-  { icon: BookOpen, text: '문장을 읽고 이해할 수 있어요.' },
+  { text: '한글을 읽지 못해요.' },
+  { text: '간단한 단어를 읽을 수 있어요.' },
+  { text: '문장을 읽고 이해할 수 있어요.' },
 ]
 const expressionOptions = [
-  { icon: Hand, text: '말로 표현하기 어려워요.' },
-  { icon: Type, text: '단어 단위로 표현할 수 있어요.' },
-  { icon: MessageCircle, text: '간단한 문장으로 표현할 수 있어요.' },
-  { icon: MessagesSquare, text: '길고 복잡한 문장으로 표현할 수 있어요.' },
+  { text: '말로 표현하기 어려워요.' },
+  { text: '단어 단위로 표현할 수 있어요.' },
+  { text: '간단한 문장으로 표현할 수 있어요.' },
+  { text: '길고 복잡한 문장으로 표현할 수 있어요.' },
 ]
 const introFriends = ['lion', 'rabbit', 'bear']
+// 안내 창 아래 정보 칩. '언제든 다시 할 수 있어요'는 이 진단을 다시 하는 기능이 없어 넣지 않는다
+// (보호자 메뉴 '학습 진단 다시 하기'는 아이의 준비 놀이를 다시 한다).
 const presets = ['5', '10', '15', '20']
 const basicQuestions = [
   { title: '아동의 한글 읽기 능력은 어느 정도인가요?' },
@@ -64,6 +65,7 @@ const ratings = [
 const ratedQuestions = areas.flatMap(({ name, items }) => items.map((title) => ({ title, area: name })))
 const questions = [...basicQuestions, ...ratedQuestions]
 const questionCount = questions.length
+const introChips = [questionCount + '문항', '보호자가 답해요']
 
 function areaResults(answers) {
   let offset = 0
@@ -79,11 +81,10 @@ function areaResults(answers) {
 function RadioCards({ name, options, value, onChange }) {
   return (
     <div className="precheck-options">
-      {options.map(({ icon: Icon, text }) => (
+      {options.map(({ text }) => (
         <label key={text} className="precheck-choice">
           <input type="radio" name={name} value={text} checked={value === text}
             onChange={() => onChange(text)} />
-          <span className="precheck-choice-icon"><Icon size={20} aria-hidden="true" /></span>
           <span>{text}</span>
           <span className="precheck-choice-state" aria-hidden="true"><Check size={14} /></span>
         </label>
@@ -92,7 +93,23 @@ function RadioCards({ name, options, value, onChange }) {
   )
 }
 
-export function LearningPrecheck({ background, onComplete }) {
+// '잘 모르겠어요'·'특별히 없어요': 선택 버튼의 작은 알약 모양, 오른쪽에 선택지와 같은 동그라미. 다시 누르면 해제.
+function PrecheckToggle({ label, description, checked, onChange }) {
+  return (
+    <label className="precheck-toggle">
+      <input type="checkbox" checked={checked} aria-description={description}
+        onChange={(event) => onChange(event.target.checked)} />
+      <span>{label}</span>
+      <span className="precheck-choice-state" aria-hidden="true"><Check size={14} /></span>
+    </label>
+  )
+}
+// 선택지형 문항의 맨 마지막 선택지 (다른 선택지와 같은 크기)
+const unknownOption = { text: '잘 모르겠어요' }
+
+// 시작 안내 창: 숲 친구 세 마리(작게), 아이 이름이 들어간 제목, 설명 한 줄, 정보 칩, '질문 시작하기'.
+export function LearningPrecheck({ background, onComplete, childName = '' }) {
+  const nameBase = (childNameForms(childName) || childNameForms('아름')).base
   const [step, setStep] = useState(0)
   const [adventure, setAdventure] = useState(null)
   const [reading, setReading] = useState('')
@@ -106,6 +123,8 @@ export function LearningPrecheck({ background, onComplete }) {
   const heading = useRef(null)
   const answer = useRef(null)
   const scoreGuide = useRef(null)
+  // 답 칸이 넘쳐 아래에 더 있을 때만 true: 아래쪽을 살짝 흐리게(.has-more). 끝까지 내리면 false.
+  const [more, setMore] = useState(false)
   const id = useId()
   const question = questions[step - 1]
   const ratingIndex = step - basicQuestions.length - 1
@@ -132,6 +151,21 @@ export function LearningPrecheck({ background, onComplete }) {
     if (answer.current) answer.current.scrollTop = 0
   }, [step])
 
+  useLayoutEffect(() => {
+    const element = answer.current
+    if (!element) return setMore(false)
+    const update = () => setMore(element.scrollHeight - element.scrollTop - element.clientHeight > 1)
+    update()
+    element.addEventListener('scroll', update, { passive: true })
+    const observer = globalThis.ResizeObserver ? new ResizeObserver(update) : null
+    observer?.observe(element)
+    for (const child of element.children) observer?.observe(child)
+    return () => {
+      element.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [step, adventure])
+
   function submit(event) {
     event.preventDefault()
     if (!canContinue) return
@@ -143,7 +177,7 @@ export function LearningPrecheck({ background, onComplete }) {
     <main id="main-content" className="immersive-scene learning-precheck" aria-label="사전 학습 체크">
       <img className="scene-landscape" src={background} alt="" />
       <dialog ref={dialog}
-        className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '') + (adventure === 'customize' ? ' adventure-wide' : '')}
+        className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '') + (adventure === 'customize' || adventure === 'choose' ? ' adventure-wide' : '') + (adventure ? ' adventure-stage-' + adventure : '')}
         aria-labelledby={id + '-title'} aria-describedby={step === 0 ? id + '-description' : undefined}
         onCancel={(event) => event.preventDefault()}>
         {adventure ? (
@@ -151,71 +185,85 @@ export function LearningPrecheck({ background, onComplete }) {
         ) : <form className={question ? 'precheck-question' : undefined} onSubmit={submit} autoComplete="off">
           {question ? (
             <>
+              {/* 위 칸: 진행 막대와 '1 / 16' */}
               <header className="precheck-progress">
-                <div><span>학습 준비</span><span aria-hidden="true">{step} / {questionCount}</span></div>
+                <div>
+                  <span aria-hidden="true">{step} / {questionCount}</span>
+                </div>
                 <div className="precheck-track" role="progressbar" aria-label="학습 준비 진행 단계"
                   aria-valuemin={0} aria-valuemax={questionCount} aria-valuenow={step}>
                   <span style={{ width: (step / questionCount * 100) + '%' }} />
                 </div>
               </header>
-              <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{question.title}</h1>
-              <div ref={answer} className="precheck-answer" role={step === 1 || step === 3 ? 'radiogroup' : undefined}
+              {/* 가운데 칸: 질문과 답 묶음을 세로 가운데로 */}
+              <div className="precheck-body">
+              <div className="precheck-title">
+                <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{question.title}</h1>
+                {/* 척도 문항만: 제목 바로 아래 왼쪽 작은 보조 텍스트 버튼 */}
+                {rating && (
+                  <button type="button" className="precheck-scale-guide-trigger" aria-haspopup="dialog"
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true })
+                      scoreGuide.current.showModal()
+                    }}><Info size={18} aria-hidden="true" /> 점수 기준 보기</button>
+                )}
+              </div>
+              <div ref={answer} className={'precheck-answer' + (more ? ' has-more' : '')} role={step === 1 || step === 3 ? 'radiogroup' : undefined}
                 aria-labelledby={step === 1 || step === 3 ? id + '-title' : undefined}>
-                {step === 1 && <RadioCards name={id + '-reading'} options={readingOptions} value={reading} onChange={setReading} />}
+                {step === 1 && <RadioCards name={id + '-reading'} options={[...readingOptions, unknownOption]} value={reading} onChange={setReading} />}
                 {step === 2 && (
                   <>
-                    <div className="precheck-time">
+                    {/* '잘 모르겠어요'를 고르면 흐려진다. 다시 입력하거나 칩을 누르면 '잘 모르겠어요'가 풀린다. */}
+                    <div className={'precheck-time' + (unknownTime ? ' is-muted' : '')}>
                       <div className="precheck-time-value">
-                        <span className="precheck-choice-icon"><Clock3 size={24} aria-hidden="true" /></span>
                         <input type="number" inputMode="numeric" min="1" step="1" placeholder="10"
-                          aria-label="집중 시간 (분)" disabled={unknownTime} value={focusTime}
-                          onChange={(event) => setFocusTime(event.target.value)} />
+                          aria-label="집중 시간 (분)" value={focusTime}
+                          onChange={(event) => { setFocusTime(event.target.value); setUnknownTime(false) }} />
                         <span>분</span>
                       </div>
                       <div className="precheck-chips" role="group" aria-label="집중 시간 빠른 선택">
                         {presets.map((value) => (
-                          <button type="button" key={value} disabled={unknownTime}
-                            aria-pressed={!unknownTime && focusTime === value} onClick={() => setFocusTime(value)}>
+                          <button type="button" key={value}
+                            aria-pressed={!unknownTime && focusTime === value}
+                            onClick={() => { setFocusTime(value); setUnknownTime(false) }}>
                             {value}분
                           </button>
                         ))}
                       </div>
                     </div>
-                    <label className="precheck-check">
-                      <input type="checkbox" checked={unknownTime} onChange={(event) => setUnknownTime(event.target.checked)} />
-                      잘 모르겠어요.
-                    </label>
                   </>
                 )}
-                {step === 3 && <RadioCards name={id + '-expression'} options={expressionOptions} value={expression} onChange={setExpression} />}
+                {step === 3 && <RadioCards name={id + '-expression'} options={[...expressionOptions, unknownOption]} value={expression} onChange={setExpression} />}
                 {step === 4 && (
                   <>
                     <textarea rows={4} placeholder="불편해하는 대상을 입력해 주세요" aria-labelledby={id + '-title'}
-                      disabled={none} value={discomfort} onChange={(event) => setDiscomfort(event.target.value)} />
-                    <label className="precheck-check">
-                      <input type="checkbox" checked={none} onChange={(event) => {
-                        setNone(event.target.checked)
-                        if (event.target.checked) setDiscomfort('')
-                      }} />
-                      특별히 없어요.
-                    </label>
+                      className={none ? 'is-muted' : undefined} value={discomfort}
+                      onChange={(event) => { setDiscomfort(event.target.value); setNone(false) }} />
+                    <PrecheckToggle label="특별히 없어요" checked={none} onChange={(checked) => {
+                      setNone(checked)
+                      if (checked) setDiscomfort('')
+                    }} />
                   </>
                 )}
                 {rating && (
                   <div className="precheck-scale">
-                    <div className="precheck-scale-labels" aria-hidden="true">
-                      <span>도움이 필요해요</span><span>스스로 할 수 있어요</span>
-                    </div>
-                    <div className="precheck-scale-points" role="radiogroup" aria-labelledby={id + '-title'}>
-                      {ratings.map(({ value, label, detail }) => (
-                        <label key={value} className={value === 'unknown' ? 'precheck-scale-unknown' : 'precheck-scale-point'}>
-                          <input type="radio" name={id + '-rating-' + ratingIndex}
-                            aria-label={label} aria-description={detail}
-                            checked={scores[ratingIndex] === value}
-                            onChange={() => setScores({ ...scores, [ratingIndex]: value })} />
-                          <span aria-hidden="true">{value === 'unknown' ? label : value}</span>
-                        </label>
-                      ))}
+                    {/* 위에서부터: 양 끝 설명 → 숫자 줄 → 고른 점수 설명(한 줄 고정 칸) → '잘 모르겠어요'.
+                        '잘 모르겠어요'를 고르면 숫자 줄이 흐려지고, 숫자를 고르면 풀린다. */}
+                    <div className={'precheck-scale-numbers' + (scores[ratingIndex] === 'unknown' ? ' is-muted' : '')}>
+                      <div className="precheck-scale-labels" aria-hidden="true">
+                        <span>도움이 필요해요</span><span>스스로 할 수 있어요</span>
+                      </div>
+                      <div className="precheck-scale-points" role="radiogroup" aria-labelledby={id + '-title'}>
+                        {ratings.filter(({ value }) => value !== 'unknown').map(({ value, label, detail }) => (
+                          <label key={value} className="precheck-scale-point">
+                            <input type="radio" name={id + '-rating-' + ratingIndex}
+                              aria-label={label} aria-description={detail}
+                              checked={scores[ratingIndex] === value}
+                              onChange={() => setScores({ ...scores, [ratingIndex]: value })} />
+                            <span aria-hidden="true">{value}</span>
+                          </label>
+                        ))}
+                      </div>
                     </div>
                     <p className="precheck-scale-feedback" aria-live="polite">
                       {ratings.find(({ value }) => value === scores[ratingIndex])?.detail}
@@ -223,39 +271,43 @@ export function LearningPrecheck({ background, onComplete }) {
                   </div>
                 )}
               </div>
-              {rating && (
-                <div className="precheck-scale-guide-slot">
-                  <button type="button" className="precheck-scale-guide-trigger" aria-haspopup="dialog"
-                    onClick={(event) => {
-                      event.currentTarget.focus({ preventScroll: true })
-                      scoreGuide.current.showModal()
-                    }}>점수 기준 보기</button>
-                </div>
-              )}
+              </div>
             </>
           ) : (
             <div className="precheck-summary">
-              <div className="precheck-friends" aria-hidden="true">
+              <div className="precheck-intro-friends" aria-hidden="true">
                 {introFriends.map((friend) => <img key={friend} src={import.meta.env.BASE_URL + 'art/' + friend + '.webp'} alt="" />)}
               </div>
-              <h1 ref={heading} id={id + '-title'} tabIndex={-1}>
-                학습을 시작하기 전에<br />아름이에 대해 알려주세요!
-              </h1>
+              <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{nameBase}에 대해 알려 주세요</h1>
               <p id={id + '-description'} className="precheck-description">
-                아름이에게 꼭 맞는 학습을 준비할 수 있도록 보호자님께 몇 가지 질문을 드릴게요.
+                아이에게 꼭 맞는 학습을 준비하기 위한 질문이에요.
               </p>
-              <p className="precheck-meta">총 {questionCount}문항 · 최근 4주간의 행동을 기준으로 답해 주세요.</p>
+              <ul className="precheck-chips">
+                {introChips.map((chip) => <li key={chip}>{chip}</li>)}
+              </ul>
             </div>
           )}
           <footer className={'precheck-footer' + (question ? '' : ' precheck-footer-single')}>
             {question && (
               <button type="button" className="forest-panel-secondary" onClick={() => setStep(step - 1)}>
-                <ArrowLeft size={18} aria-hidden="true" /> 이전
+                이전
               </button>
             )}
+            {/* 집중 시간·척도 문항의 '잘 모르겠어요': 답과 떨어뜨려 '이전'과 '다음 질문' 한가운데 */}
+            {step === 2 && <PrecheckToggle label="잘 모르겠어요" checked={unknownTime} onChange={setUnknownTime} />}
+            {rating && (
+              <PrecheckToggle label="잘 모르겠어요" description={ratings.find(({ value }) => value === 'unknown').detail}
+                checked={scores[ratingIndex] === 'unknown'}
+                onChange={(checked) => {
+                  const next = { ...scores }
+                  if (checked) next[ratingIndex] = 'unknown'
+                  else delete next[ratingIndex]
+                  setScores(next)
+                }} />
+            )}
             <button type="submit" className="forest-panel-primary" disabled={!canContinue}>
-              {step === 0 ? '시작하기' : step === questionCount ? '결과보기' : '다음 질문'}
-              {step === questionCount ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
+              {step === 0 ? '질문 시작하기' : step === questionCount ? '결과보기' : '다음 질문'}
+              {step === questionCount && <Check size={18} aria-hidden="true" />}
             </button>
           </footer>
         </form>}
@@ -263,12 +315,18 @@ export function LearningPrecheck({ background, onComplete }) {
           <dialog ref={scoreGuide} className="forest-panel precheck-scale-guide" aria-labelledby={id + '-score-guide'}
             onCancel={(event) => event.stopPropagation()}>
             <h2 id={id + '-score-guide'}>점수 기준</h2>
+            {/* 각 줄: 척도와 같은 초록 테두리 동그라미 숫자(미확인은 화면 버튼 이름 '잘 모르겠어요' 알약 배지) + 설명 */}
             <dl>
-              {ratings.map(({ label, detail }) => (
-                <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
+              {ratings.map(({ value, label, detail }) => (
+                <div key={label} className={value === 'unknown' ? 'is-unknown' : undefined}>
+                  <dt aria-label={value === 'unknown' ? '잘 모르겠어요' : label}>
+                    <span aria-hidden="true">{value === 'unknown' ? '잘 모르겠어요' : value}</span>
+                  </dt>
+                  <dd>{detail}</dd>
+                </div>
               ))}
             </dl>
-            <button type="button" className="forest-panel-primary" onClick={() => scoreGuide.current.close()}>닫기</button>
+            <button type="button" className="forest-panel-secondary" onClick={() => scoreGuide.current.close()}>닫기</button>
           </dialog>
         )}
       </dialog>
