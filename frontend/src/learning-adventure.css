@@ -56,16 +56,18 @@
   height: auto;
 }
 
+.precheck-form .adventure-result .precheck-footer .forest-panel-primary {
+  min-height: 58px;
+  font-family: var(--display);
+  font-size: 1.125rem;
+  font-weight: 400;
+}
+
 .adventure-friends,
 .adventure-items {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-}
-
-.adventure-items {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-self: center;
 }
 
 .adventure-friends,
@@ -74,7 +76,8 @@
 }
 
 .adventure-friend,
-.adventure-items button {
+.adventure-items button,
+.adventure-tabs button {
   position: relative;
   border: 1px solid var(--precheck-border);
   border-radius: 14px;
@@ -113,7 +116,8 @@
   transition: transform 180ms ease;
 }
 
-.adventure-friend:has(:checked) {
+.adventure-friend:has(:checked),
+.adventure-items button[aria-pressed='true'] {
   border-color: var(--precheck-primary);
   background: var(--precheck-selected);
 }
@@ -155,10 +159,41 @@
   font-weight: 750;
 }
 
-.adventure-preview .friend-look {
+.adventure-preview img {
   width: min(100%, 240px);
   height: clamp(120px, 27dvh, 240px);
   object-fit: contain;
+}
+
+.adventure-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adventure-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--forest-touch);
+  padding: 5px;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.adventure-tabs button[aria-selected='true'] {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.adventure-items button {
+  align-content: center;
+  min-height: 86px;
+  padding-inline: 5px;
+  font-size: .875rem;
 }
 
 .adventure-item-art {
@@ -184,7 +219,8 @@
 }
 
 @media (hover: hover) {
-  .adventure-friend:hover {
+  .adventure-friend:hover,
+  .adventure-items button:hover {
     border-color: var(--precheck-primary);
     background: var(--precheck-selected);
   }
@@ -199,7 +235,7 @@
   .adventure-preview {
     padding: 12px;
   }
-  .adventure-preview .friend-look {
+  .adventure-preview img {
     height: clamp(96px, 16dvh, 128px);
   }
   .adventure-friends,
@@ -208,6 +244,9 @@
   }
   .adventure-friend {
     padding-inline: 4px;
+  }
+  .adventure-items button {
+    min-height: 72px;
   }
   .adventure-customize .precheck-footer {
     margin-top: 16px;

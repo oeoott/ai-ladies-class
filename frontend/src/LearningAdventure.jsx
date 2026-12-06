@@ -1,6 +1,9 @@
 ﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Leaf } from 'lucide-react'
-import { FriendLook, headwearImage, headwearName } from './FriendLook.jsx'
+import {
+  ArrowLeft, ArrowRight, Backpack, Check, CircleOff, Compass, Crown, Flower2, Glasses, Leaf,
+  Ribbon, Shirt, Sparkles, Star, Sun,
+} from 'lucide-react'
+import { headwearImage } from './FriendLook.jsx'
 import './learning-adventure.css'
 
 const loadingMs = 2000
@@ -10,7 +13,20 @@ const friends = [
   { id: 'bear', name: '두리' },
 ]
 
-const headwearOptions = ['straw-hat', 'flower-pin']
+const inventory = [
+  { label: '모자', icon: Crown, items: [
+    ['없음', CircleOff], ['밀짚모자', Sun, 'sky-hat'], ['탐험 모자', Compass],
+    ['꽃 왕관', Flower2], ['베레모', Crown], ['리본', Ribbon],
+  ] },
+  { label: '의상', icon: Shirt, items: [
+    ['기본 의상', Shirt], ['탐험가 조끼', Compass], ['멜빵바지', Shirt],
+    ['니트', Shirt], ['망토', Sparkles], ['스카프', Ribbon],
+  ] },
+  { label: '액세서리', icon: Backpack, items: [
+    ['없음', CircleOff], ['작은 가방', Backpack], ['안경', Glasses],
+    ['나비넥타이', Ribbon], ['꽃 장식', Flower2, 'flower-pin'], ['별 장식', Star],
+  ] },
+]
 
 function FriendArt({ friend }) {
   return <img src={import.meta.env.BASE_URL + 'art/' + friend.id + '.webp'} alt="" />
@@ -18,9 +34,12 @@ function FriendArt({ friend }) {
 
 export function LearningAdventure({ stage, onStage, onStart, labelId }) {
   const [friend, setFriend] = useState(null)
-  const [headwear, setHeadwear] = useState(null)
+  const [category, setCategory] = useState(0)
+  const [items, setItems] = useState({})
   const heading = useRef(null)
+  const tabs = useRef([])
   const selected = friends.find((option) => option.id === friend)
+  const group = inventory[category]
 
   useLayoutEffect(() => {
     heading.current.focus({ preventScroll: true })
@@ -32,6 +51,19 @@ export function LearningAdventure({ stage, onStage, onStart, labelId }) {
     const timer = window.setTimeout(() => onStage('result'), loadingMs)
     return () => window.clearTimeout(timer)
   }, [stage, onStage])
+
+  function moveTab(event, index) {
+    const target = {
+      ArrowLeft: (index + inventory.length - 1) % inventory.length,
+      ArrowRight: (index + 1) % inventory.length,
+      Home: 0,
+      End: inventory.length - 1,
+    }[event.key]
+    if (target === undefined) return
+    event.preventDefault()
+    setCategory(target)
+    tabs.current[target]?.focus()
+  }
 
   const titleProps = { ref: heading, id: labelId, tabIndex: -1 }
 
@@ -84,21 +116,32 @@ export function LearningAdventure({ stage, onStage, onStart, labelId }) {
           </header>
           <div className="adventure-studio">
             <figure className="adventure-preview">
-              <FriendLook friend={{ ...selected, image: import.meta.env.BASE_URL + 'art/' + selected.id + '.webp', headwear }}
-                alt={selected.name + (headwear ? ', ' + headwearName(headwear) : '')} />
+              <FriendArt friend={selected} />
               <figcaption>{selected.name}</figcaption>
             </figure>
-            <div className="adventure-items" role="group" aria-label="머리 장식">
-              {headwearOptions.map((option) => (
-                <button key={option} type="button" aria-pressed={headwear === option}
-                  onClick={() => setHeadwear((current) => current === option ? null : option)}>
-                  <span className="adventure-item-art">
-                    <img src={headwearImage(option)} data-headwear={option} alt="" />
-                  </span>
-                  <span>{headwearName(option)}</span>
-                  <Check className="adventure-selected" size={16} aria-hidden="true" />
-                </button>
-              ))}
+            <div className="adventure-inventory">
+              <div className="adventure-tabs" role="tablist" aria-label="꾸미기 카테고리">
+                {inventory.map(({ label, icon: Icon }, index) => (
+                  <button key={label} type="button" role="tab" ref={(element) => { tabs.current[index] = element }}
+                    id={labelId + '-tab-' + index} aria-controls={labelId + '-items'} aria-selected={category === index}
+                    tabIndex={category === index ? 0 : -1}
+                    onClick={() => setCategory(index)} onKeyDown={(event) => moveTab(event, index)}>
+                    <Icon size={18} aria-hidden="true" /> {label}
+                  </button>
+                ))}
+              </div>
+              <div className="adventure-items" role="tabpanel" id={labelId + '-items'} aria-labelledby={labelId + '-tab-' + category}>
+                {group.items.map(([name, Icon, image]) => (
+                  <button key={name} type="button" aria-pressed={items[category] === name}
+                    onClick={() => setItems((current) => ({ ...current, [category]: name }))}>
+                    <span className="adventure-item-art">
+                      {image ? <img src={headwearImage(image)} alt="" /> : <Icon size={28} aria-hidden="true" />}
+                    </span>
+                    <span>{name}</span>
+                    <Check className="adventure-selected" size={16} aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </>
@@ -107,12 +150,13 @@ export function LearningAdventure({ stage, onStage, onStart, labelId }) {
         {stage !== 'result' && (
           <button type="button" className="forest-panel-secondary"
             onClick={() => onStage(stage === 'customize' ? 'choose' : 'result')}>
-            이전
+            <ArrowLeft size={18} aria-hidden="true" /> 이전
           </button>
         )}
         <button type="button" className="forest-panel-primary" disabled={stage === 'choose' && !selected}
-          onClick={() => stage === 'customize' ? onStart(selected.id, headwear) : onStage(stage === 'result' ? 'choose' : 'customize')}>
+          onClick={() => stage === 'customize' ? onStart() : onStage(stage === 'result' ? 'choose' : 'customize')}>
           {stage === 'result' ? '나의 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요!' : '모험 시작하기!'}
+          <ArrowRight size={18} aria-hidden="true" />
         </button>
       </footer>
     </section>

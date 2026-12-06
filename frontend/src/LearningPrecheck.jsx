@@ -1,5 +1,5 @@
 ﻿import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Clock3 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Clock3 } from 'lucide-react'
 import { LearningAdventure } from './LearningAdventure.jsx'
 import './learning-precheck.css'
 
@@ -162,11 +162,12 @@ export function LearningPrecheck({ background, onComplete }) {
           <footer className={'precheck-footer' + (question ? '' : ' precheck-footer-single')}>
             {question && (
               <button type="button" className="forest-panel-secondary" onClick={() => setStep(step - 1)}>
-                이전
+                <ArrowLeft size={18} aria-hidden="true" /> 이전
               </button>
             )}
             <button type="submit" className="forest-panel-primary" disabled={!canContinue}>
               {step === 0 ? '시작하기' : step === questionCount ? '완료하기' : '다음 질문'}
+              {step === questionCount ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </footer>
         </form>}

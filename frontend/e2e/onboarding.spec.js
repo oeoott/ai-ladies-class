@@ -22,7 +22,6 @@ test('처음이에요: 이름과 계정 정보를 입력하고 보호자 비밀�
   const email = `first-signup-${info.project.name}-${Date.now()}@example.com`
   await prepare(page)
   await page.goto(ONLINE)
-  const entranceFontSize = await button(page, '시작하기').evaluate((element) => getComputedStyle(element).fontSize)
   await firstVisit(page, '처음이에요')
   const signup = dialog(page, '계정 만들기')
   await expect(signup.getByText('이 기기의 학습 기록을 계정에 보관해요.')).toHaveCount(0)
@@ -44,7 +43,8 @@ test('처음이에요: 이름과 계정 정보를 입력하고 보호자 비밀�
   await expect(page.locator('main.learning-precheck h1')).toContainText('아름이에 대해 알려주세요!')
   await expect(page.locator('main.learning-precheck h1')).not.toContainText('김아름')
   const precheckButton = button(page.locator('.precheck-intro'), '시작하기')
-  await expect(precheckButton).toHaveCSS('font-size', entranceFontSize)
+  await expect(precheckButton).toHaveCSS('height', '62px')
+  await expect(precheckButton).toHaveCSS('font-size', `${signupFontSize + 4}px`)
   await expect(precheckButton).toHaveCSS('background-color', 'rgb(40, 110, 73)')
   await completePrecheck(page)
   const guardian = await readStored(page, GUARDIAN_KEY)
