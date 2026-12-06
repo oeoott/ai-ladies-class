@@ -983,6 +983,11 @@
     animation: edu-text-out 250ms ease-out both;
   }
 }
+@keyframes edu-face-spot-in {
+  0% { opacity: 0; scale: 1; }
+  45% { opacity: 1; scale: 1.08; }
+  100% { opacity: 1; scale: 1; }
+}
 @keyframes edu-text-in {
   from { opacity: 0; }
 }
@@ -1117,14 +1122,16 @@
 .edu-joy-intro > .edu-figure > .edu-emotion-card {
   width: 100%;
 }
-/* 그림 속 얼굴 살펴보기 장면: 얼굴 그림만 조금(24px) 더 아래로. */
+/* 그림 속 얼굴 살펴보기 장면: 얼굴 그림만 조금 더 아래로(40px), 조금 더 크게(1.1배). */
 .edu-joy-intro > .edu-figure {
   position: relative;
-  margin-top: calc(var(--forest-joy-photo-top) + 24px);
+  width: calc(var(--joy-figure-h) * 1.1);
+  margin-top: calc(var(--forest-joy-photo-top) + 40px);
 }
 /* 부위 표시 (Activities.jsx FaceSpot, 자리는 face_parts.json의 퍼센트): 그림 안쪽(카드 여백 7px + 테두리 1px
-   안)에서 부위 둘레에 따뜻한 주황 둥근 테두리, 그 바깥은 아주 살짝 어둡게. 0.5초 동안 서서히 나타나고, 바뀔 때는
-   앞 표시가 0.4초 동안 사라진 뒤 새 표시. 확대·깜빡임 없음. 움직임 줄이기면 바로 보인다. */
+   안)에서 부위 둘레에 진한 주황 둥근 테두리(5px)와 바깥 은은한 빛 번짐, 그 바깥은 살짝 어둡게.
+   나타날 때 한 번만 0.8초 동안 서서히 나타나며 살짝 커졌다 돌아온다(반복·깜빡임 없음). 바뀔 때는 앞 표시가
+   0.4초 동안 사라진 뒤 새 표시. 움직임 줄이기면 커지는 효과 없이 바로 보인다. */
 .edu-face-spot {
   position: absolute;
   inset: 8px;
@@ -1139,13 +1146,13 @@
   width: var(--w);
   height: var(--h);
   box-sizing: border-box;
-  border: 3px solid #e8892f;
+  border: 5px solid #d9701c;
   border-radius: 50%;
-  box-shadow: 0 0 0 100vmax #1f2a2024;
+  box-shadow: 0 0 14px 4px #d9701c8c, inset 0 0 10px 2px #d9701c59, 0 0 0 100vmax #1f2a203d;
 }
 @media (prefers-reduced-motion: no-preference) {
   .edu-face-spot-ring {
-    animation: edu-text-in 500ms ease-out both;
+    animation: edu-face-spot-in 800ms ease-in-out both;
   }
   .edu-face-spot-ring.is-leaving {
     animation: edu-text-out 400ms ease-out both;
