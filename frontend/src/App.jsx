@@ -5,6 +5,7 @@ import { readSpeechSetting, saveSpeechSetting } from './speechSettings.js'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Pause, PawPrint, Play, ShieldCheck, Sprout } from 'lucide-react'
 import { ForestEntrance } from './ForestEntrance.jsx'
+import { isOnboardingPage } from './OnboardingPage.jsx'
 import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
@@ -291,6 +292,7 @@ function App() {
   }
   const topic = topics.find((t) => t.id === lessonTopicId(session)) || topics[0]
   const showEntrance = !hasEntered || page === 'welcome'
+  const showOnboarding = entry.current === 'onboarding' && isOnboardingPage(panel)
   const learning = !showEntrance && (page === 'lesson' || page === 'placement')
   const inTale = page === 'lesson' && session.step === 2
   // Lesson 3: the tale's one background picture for every scene (taleBackgrounds.js).
@@ -684,7 +686,7 @@ function App() {
   return (
     <NarrationVoice.Provider value={friend.id}>
       <MediaAccess.Provider value={mediaAccess(guardian.consent, media)}>
-      {!showEntrance && (
+      {(!showEntrance || showOnboarding) && (
         <a href="#main-content" className="skip-link">
           본문으로 가기
         </a>
@@ -694,20 +696,16 @@ function App() {
           이 브라우저에는 기록을 저장할 수 없어요. 지금 열린 화면에서 산책을 계속할 수 있어요.
         </p>
       )}
-      {showEntrance && !showPrecheck && (
+      {showEntrance && !showPrecheck && !showOnboarding && (
         <ForestEntrance
           friend={friend}
           finished={page === 'welcome' && finished}
           resuming={['placement', 'ready', 'lesson'].includes(page)}
-          hidden={Boolean(panel && panel !== 'firstVisit')}
-          choosingAccount={panel === 'firstVisit'}
-          accountEnabled={api.enabled}
-          onNewAccount={() => openPanel(api.enabled ? 'signupAccount' : 'signup')}
-          onLogin={() => openPanel('login')}
+          hidden={Boolean(panel)}
           onEnter={enterForest}
         />
       )}
-      {!showEntrance && !showPrecheck && (
+      {!showEntrance && !showPrecheck && !showOnboarding && (
         <main
           id="main-content"
           className={'immersive-scene' + (page === 'lesson' ? ' has-route' : '')}
@@ -800,13 +798,13 @@ function App() {
           </div>
         </main>
       )}
-      {showPrecheck && (
+      {showPrecheck && !showOnboarding && (
         <LearningPrecheck
           background={asset('art/forest-gate.webp')}
           onComplete={finishPrecheck} />
       )}
       <Panel
-        mode={panel === 'firstVisit' ? null : panel}
+        mode={panel}
         onboarding={entry.current === 'onboarding'}
         cardPortrait={session.cardPortrait}
         onCardPortrait={(cardPortrait) => {
@@ -859,7 +857,10 @@ function App() {
         onSignOut={signOut}
         onExpired={onExpired}
         onDeleted={forgetAccount}
-        onBack={backTo ? () => setPanel(backTo) : undefined}
+        onBack={panel === 'firstVisit' ? () => {
+          setPanel(null)
+          setHasEntered(false)
+        } : backTo ? () => setPanel(backTo) : undefined}
         level={session.onboarded ? session.level : null}
       />
       </MediaAccess.Provider>

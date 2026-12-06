@@ -242,11 +242,6 @@
   min-height: clamp(64px, 10svh, 96px);
   padding-inline: 10px;
 }
-.entrance-actions[role='group'] .entrance-button {
-  gap: 6px;
-  font-size: clamp(17px, 2.5vw, 30px);
-  word-break: keep-all;
-}
 @media (max-height: 550px) and (orientation: landscape) {
   .entrance-actions .entrance-button {
     min-height: 56px;
