@@ -166,8 +166,17 @@
   font-size: 14px;
   color: var(--panel-muted);
 }
-/* Guardian settings: a heading per group and a two-column grid of tiles (icon, name, small detail).
-   Same colours and border as the menu rows; every tile is the same height. */
+.forest-panel.is-guardian {
+  width: min(760px, calc(100vw - 36px));
+}
+
+@media (min-width: 700px) {
+  .forest-panel.is-guardian .guardian-main-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Guardian tiles use the same colours and border as the menu rows. */
 .forest-panel .forest-panel-groups {
   display: grid;
   gap: 18px;
