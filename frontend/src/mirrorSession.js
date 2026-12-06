@@ -18,7 +18,7 @@ export function baselineApproved(baseline) {
     && baseline.approval.version === baseline.version
 }
 
-// 그 감정을 사진으로 재서 승인 범위에 든 경우만 (일부 감정만 잰 기준값이면 나머지 감정은 채점하지 않는다).
+// 그 감정을 사진으로 쟀는지 (임시 값이면 false). 채점 여부는 정하지 않는다: 승인된 기준값이면 임시 값 감정도 채점한다.
 export function feelingMeasured(baseline, feeling) {
   const spec = baseline?.emotions?.[feeling]
   return Boolean(spec) && (spec.status === undefined || spec.status === 'measured')
@@ -31,8 +31,9 @@ export function scoringEnabled(baseline, force = false) {
 export function createMirrorSession(baseline, feeling, { force = false } = {}) {
   const scorer = createMirrorScorer(baseline)
   const scoring = scoringEnabled(baseline, force)
-  // force(팀 시험 ?mirrorScore=1)는 임시 값 감정도 채점한다. 아이 화면은 승인 + 그 감정을 잰 경우만
-  const supported = scoring && Boolean(baseline.emotions?.[feeling]) && (force === true || feelingMeasured(baseline, feeling))
+  // 승인된 기준값이면 아이 화면도 기준값에 있는 모든 감정을 채점한다. 사진으로 잰 감정(기쁨·놀람)은 측정값,
+  // 나머지는 임시 값(provisional)으로 채점한다 (팀 결정 2026-12-06). 기준값 자체가 승인 전이면 force만 켠다.
+  const supported = scoring && Boolean(baseline.emotions?.[feeling])
   if (supported) scorer.setTarget(feeling)
   let attempts = 0
   let denied = false

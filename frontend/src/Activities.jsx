@@ -20,7 +20,7 @@ import { StoryVoice, VOICE_LINES, voiceSupported } from './StoryVoice.jsx'
 import { useMediaAccess } from './mediaAccess.js'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
-import { JOY_PRAISE, JoyBlockTale } from './JoyBlockTale.jsx'
+import { childNameForms, JOY_PRAISE, JoyBlockTale } from './JoyBlockTale.jsx'
 import { connectServerTalk, friendFace, heardLocally, localReply, namedTalk, nextEmote, quotedWords, saidLine, takeTurn, talkReply, usableTalk, waves } from './storyTalk.js'
 
 // Emotion words and clues, from the shared emotions.json (one entry per emotion).
@@ -594,7 +594,7 @@ function JoyQuiz({ fact, friend, state, update, next, active, walkId, phase }) {
   const line = result || retry ? message : message + ' ' + quiz.question
   const spoken = result ? line.replace('!', '~!')
     : retry ? '음~, ' + line
-      : (isFace ? '와~, ' : '자~, ') + line
+      : isFace ? line : '자~, ' + line
   useNarration(line,
     result ? () => isFace ? update({ practicePhase: 'words', cue: null }) : next() : undefined,
     false, { liveVoice: JOY_INTRO_VOICE, hold: 1200, spoken })
@@ -958,12 +958,6 @@ const JOY_MIRROR_LINES = [
   '입꼬리가 위로 올라가고, 눈도 반달처럼 살짝 웃고 있지?',
   '아름이도 사진 속 친구처럼 기쁜 표정을 직접 만들어 보자!',
 ]
-const JOY_MIRROR_PRAISE = [
-  '두 번째 스티커까지 모았네!',
-  '기쁜 표정이 정말 멋졌어!',
-  '이제 동화 속으로 들어가서 내가 기뻐하는 이야기도 함께 볼까?',
-]
-
 function MirrorActivity({ fact, feeling, friend, active, state, update, next, walkId }) {
   // Score on the device (mirrorScore). Only the summary is recorded on the server.
   const mirror = useRef(null)
@@ -1628,14 +1622,19 @@ const LESSON_DONE = ['감정 탐색을 마쳤어요', '표정 거울을 마쳤�
 // 학습을 마친 화면 (학습 1·2·3 같은 모양: 날짜와 3칸 스티커 달력, 버튼 하나). 라온이가 차례로 읽는다.
 // 기쁨은 다른 기쁨 화면과 같은 최신 목소리(Azure, JOY_INTRO_VOICE)로 읽고, Azure가 없을 때만 녹음(raon-audio.js).
 // 감정 탐색 끝: 제목만. 기쁨 동화 끝: 칭찬(음성만, 글은 없음) → '동화 놀이를 마쳤어요. 스티커를 보러 갈까요?'.
-function LessonComplete({ step, feeling, friend, active, day, label, onNext, stickers }) {
+function LessonComplete({ step, feeling, friend, active, day, label, onNext, stickers, childName }) {
   const title = LESSON_DONE[step]
   const joy = feeling === 'joy'
   const joyMirror = step === 1 && joy
   const praise = step === 1 ? '편한 방법으로 표정을 연습하고 마음을 전했어요!'
     : step === 2 ? (joy ? JOY_PRAISE : '친구의 반응을 살펴보고 이야기를 나눴어요!') : null
   const shownPraise = step === 0 || joyMirror || (step === 2 && joy) ? undefined : praise
-  const lines = joyMirror ? [JOY_MIRROR_PRAISE.join(' ')]
+  // 기쁨 감정 탐색·표정 거울 끝: 라온이가 아이 이름을 불러 칭찬한다 (이름이 없으면 '아름').
+  const child = joy && step < 2 ? childNameForms(childName) || childNameForms('아름') : null
+  const lines = child
+    ? [step === 0
+      ? `${child.call} 정말 잘했어! 이제 ${child.base}도 나처럼 기쁜 표정을 직접 만들어 볼까?`
+      : `${child.base} 두 번째 스티커까지 모았네! 기쁜 표정이 정말 멋졌어! 이제 동화 속으로 들어가서 내가 기뻐하는 이야기도 함께 볼까?`]
     : step === 0 ? [title]
       : stickers ? [praise, title + '. 스티커를 보러 갈까요?']
         : [title, praise]
@@ -1669,6 +1668,7 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale
     const toStickers = step === 2 && !progress.replay && !progress.reviewTopicId
     return (
       <LessonComplete key={step} step={step} feeling={feeling} friend={friend} active={active} day={progress.day}
+        childName={progress.childName}
         label={progress.replay ? '놀이 마치기' : toStickers ? '도장판 보기' : step === 2 ? '산책 마치기' : '다음으로'}
         onNext={progress.replay ? onReplayDone : toStickers ? () => onEndTale('stickers')
           : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}
