@@ -49,7 +49,7 @@ test('가입 → 인증 → 동의 → 대시보드: 필수 항목에 체크해�
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill(PASSWORD)
   await signup.getByRole('button', { name: '가입하기' }).click()
 
@@ -89,7 +89,7 @@ test('동의하지 않은 채 메뉴를 다시 열면 동의 화면이 다시 �
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill(PASSWORD)
   await signup.getByRole('button', { name: '가입하기' }).click()
   const consent = page.getByRole('dialog', { name: '개인정보 수집·이용 동의' })

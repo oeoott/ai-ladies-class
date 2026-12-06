@@ -7,19 +7,20 @@ import './entrance.css'
 
 const walkDuration = 780
 
-export function ForestEntrance({ friend, finished, resuming = false, onEnter, hidden = false }) {
+export function ForestEntrance({ friend, finished, resuming = false, onEnter, hidden = false,
+  choosingAccount, accountEnabled, onNewAccount, onLogin }) {
   const [walking, setWalking] = useState(false)
   const [loadedWalkImage, setLoadedWalkImage] = useState(null)
   const timer = useRef(null)
   const locked = useRef(false)
+  const entrance = useRef(null)
 
   useEffect(() => {
-    if (hidden) {
-      locked.current = false
-      setWalking(false)
-    }
+    locked.current = false
+    setWalking(false)
+    if (choosingAccount) entrance.current?.focus()
     return () => window.clearTimeout(timer.current)
-  }, [hidden])
+  }, [hidden, choosingAccount])
 
   function enter() {
     if (locked.current || hidden) return
@@ -36,6 +37,8 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
   return (
     <main
       id="main-content"
+      ref={entrance}
+      tabIndex={choosingAccount ? -1 : undefined}
       className={'forest-entrance' + (walking ? ' is-entering' : '') + (hidden ? ' is-in-forest' : '')}
       style={{ '--entrance-walk-duration': walkDuration + 'ms' }}
       aria-labelledby="entrance-title"
@@ -66,8 +69,16 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
           )}
         </div>
       </div>
-      <div className="entrance-actions">
-        <button
+      <div className="entrance-actions" aria-label={choosingAccount ? '계정 선택' : undefined}
+        role={choosingAccount ? 'group' : undefined}>
+        {choosingAccount ? <>
+          <button type="button" className="entrance-button" onClick={onNewAccount}>
+            <span>처음이에요</span><ArrowRight aria-hidden="true" />
+          </button>
+          {accountEnabled && <button type="button" className="entrance-button" onClick={onLogin}>
+            <span>이미 가입했어요</span><ArrowRight aria-hidden="true" />
+          </button>}
+        </> : <button
           type="button"
           className="entrance-button"
           aria-disabled={walking || undefined}
@@ -75,7 +86,7 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
         >
           <span>{resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}</span>
           <ArrowRight aria-hidden="true" />
-        </button>
+        </button>}
       </div>
     </main>
   )

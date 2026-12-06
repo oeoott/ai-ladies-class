@@ -136,7 +136,7 @@ export async function onboard(page, { email = 'parent@example.com' } = {}) {
     return
   }
   await button(page, '시작하기').click()
-  await button(dialog(page, '두들을 시작해요'), '처음이에요').click()
+  await button(page.getByRole('group', { name: '계정 선택' }), '처음이에요').click()
   const signup = dialog(page, '부모님 이메일')
   await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()

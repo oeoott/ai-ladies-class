@@ -34,7 +34,7 @@ test('학습 대시보드: 기간 이름과 요일·달력 묶음의 가운데�
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })

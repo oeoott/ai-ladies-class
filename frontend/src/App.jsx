@@ -698,7 +698,11 @@ function App() {
           friend={friend}
           finished={page === 'welcome' && finished}
           resuming={['placement', 'ready', 'lesson'].includes(page)}
-          hidden={Boolean(panel)}
+          hidden={Boolean(panel && panel !== 'firstVisit')}
+          choosingAccount={panel === 'firstVisit'}
+          accountEnabled={api.enabled}
+          onNewAccount={() => openPanel(api.enabled ? 'signupAccount' : 'signup')}
+          onLogin={() => openPanel('login')}
           onEnter={enterForest}
         />
       )}
@@ -801,7 +805,7 @@ function App() {
           onComplete={finishPrecheck} />
       )}
       <Panel
-        mode={panel}
+        mode={panel === 'firstVisit' ? null : panel}
         onboarding={entry.current === 'onboarding'}
         cardPortrait={session.cardPortrait}
         onCardPortrait={(cardPortrait) => {

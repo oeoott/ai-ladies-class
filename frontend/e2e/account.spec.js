@@ -12,7 +12,7 @@ test('계정과 기록 삭제: 비밀번호를 한 번 더 확인하고, 지우�
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })
@@ -198,7 +198,7 @@ test('보호자 설정 첫 화면 맨 아래 로그아웃: 로그인했을 때�
 
   await settings.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })
