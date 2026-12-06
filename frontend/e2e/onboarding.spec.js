@@ -11,7 +11,7 @@ async function firstVisit(page, action) {
   await button(dialog(page, '두들을 시작해요'), action).click()
 }
 
-test('서버 없이 처음이에요를 누르면 보호자 이메일과 비밀번호를 거쳐 사전 체크를 진행한다', async ({ page }) => {
+test('계정 없이 시작하면 보호자 이메일과 비밀번호를 거쳐 사전 체크를 진행한다', async ({ page }) => {
   await prepare(page)
   await page.goto(OFFLINE)
   await onboard(page)
