@@ -1,6 +1,5 @@
 ﻿.learning-precheck .precheck-form {
   --precheck-primary: #365e48;
-  --precheck-hover: #294b38;
   --precheck-card: #fffef8;
   --precheck-selected: #eef2e5;
   --precheck-border: #dde4d7;
@@ -255,23 +254,6 @@
   gap: 8px;
 }
 
-.precheck-chips button {
-  min-width: 60px;
-  min-height: var(--forest-touch);
-  padding: 4px 12px;
-  border: 1px solid var(--precheck-border);
-  border-radius: var(--forest-pill-radius);
-  color: inherit;
-  background: #fff;
-  font-weight: 600;
-}
-
-.precheck-chips button[aria-pressed='true'] {
-  border-color: var(--precheck-primary);
-  background: var(--precheck-primary);
-  color: #fff;
-}
-
 .precheck-check {
   display: flex;
   align-items: center;
@@ -320,32 +302,9 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.precheck-form .precheck-footer button {
-  min-height: 48px;
-  padding: 8px;
-  border-radius: 12px;
-  font-size: .9375rem;
-  font-weight: 650;
-}
-
-.precheck-form .precheck-footer .forest-panel-primary {
-  border-color: var(--precheck-primary);
-  background: var(--precheck-primary);
-}
-.precheck-form .precheck-footer .forest-panel-secondary {
-  border-color: var(--precheck-border);
-  background: transparent;
-  color: var(--precheck-primary);
-}
-
 @media (hover: hover) {
-  .precheck-choice:hover,
-  .precheck-form .precheck-footer .forest-panel-secondary:hover,
-  .precheck-chips button:not(:disabled):not([aria-pressed='true']):hover {
+  .precheck-choice:hover {
     background: var(--precheck-selected);
-  }
-  .precheck-form .precheck-footer .forest-panel-primary:not(:disabled):hover {
-    background: var(--precheck-hover);
   }
 }
 

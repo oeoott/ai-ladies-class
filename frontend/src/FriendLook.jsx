@@ -23,8 +23,15 @@ const headPositions = {
   bear: { front: [219, 125, 231, 140, 393, 154, 116], walk: [208, 119, 209, 127, 329, 140, 97] },
 }
 
+const strawHatPositions = {
+  lion: { front: [286, 137, 236, 145], walk: [255, 115, 190, 120] },
+  rabbit: { front: [220, 216, 176, 118], walk: [190, 196, 157, 102] },
+  bear: { front: [257, 132, 208, 133], walk: [215, 124, 185, 118] },
+}
+
 const hats = {
   'sky-hat': { name: '하늘색 탐험 모자', src: 'sky-hat.webp' },
+  'straw-hat': { name: '밀짚모자', src: 'sky-hat.webp' },
   'flower-pin': { name: '꽃 머리핀', src: 'flower-pin.webp' },
 }
 
@@ -95,7 +102,9 @@ export function FriendCharm({ kind, charm, headwear, walking = false }) {
   const view = walking ? 'walk' : 'front'
   const pose = poses[kind]?.[view]
   if (!pose) return null
-  const [hatX, hatBrim, hatWidth, hatHeight, pinX, pinY, pinWidth] = headPositions[kind][view]
+  const position = headPositions[kind][view]
+  const [hatX, hatBrim, hatWidth, hatHeight] = headwear === 'straw-hat' ? strawHatPositions[kind][view] : position
+  const [, , , , pinX, pinY, pinWidth] = position
   return (
     <>
       {designs[charm] && (
@@ -110,7 +119,7 @@ export function FriendCharm({ kind, charm, headwear, walking = false }) {
       )}
       {hats[headwear] && (
         <g aria-hidden="true" data-headwear={headwear}>
-          {headwear === 'sky-hat' ? (
+          {headwear !== 'flower-pin' ? (
             <image
               href={headwearImage(headwear)}
               x={hatX - hatWidth / 2}

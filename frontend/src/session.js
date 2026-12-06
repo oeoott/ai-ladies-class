@@ -79,7 +79,7 @@ export function readSession(raw, today = localDay()) {
       friendCharm: ['leaf', 'star', 'flower'].includes(saved.friendCharm)
         ? saved.friendCharm
         : null,
-      friendHeadwear: ['sky-hat', 'flower-pin'].includes(saved.friendHeadwear)
+      friendHeadwear: ['sky-hat', 'straw-hat', 'flower-pin'].includes(saved.friendHeadwear)
         ? saved.friendHeadwear
         : null,
       friendNickname:
