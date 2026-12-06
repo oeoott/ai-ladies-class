@@ -1,4 +1,4 @@
-"""마음숲 로컬 사진 검수. 127.0.0.1 전용이며 아동용 앱·Azure 설정을 읽지 않는다."""
+"""두들 로컬 사진 검수. 127.0.0.1 전용이며 아동용 앱·Azure 설정을 읽지 않는다."""
 from __future__ import annotations
 
 import argparse
@@ -20,6 +20,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "tagging"))
 import photo_tagging as pt
 
+# 두들 앱과 같은 제목 글꼴(Jua, OFL)과 로고 틀
+BINARY_STATIC = {"/fonts/jua.woff": ("fonts/Jua-Regular.woff", "font/woff"),
+                 "/brand-frame.png": ("brand-frame.png", "image/png")}
 MAX_UPLOAD = 25 * 1024 * 1024
 MAX_PIXELS = 20_000_000
 REVIEW_KEYS = tuple(pt.empty_review())
@@ -261,6 +264,10 @@ class Handler(BaseHTTPRequestHandler):
                 app.store.get(ident)
                 return self.reply(200, (app.store.images / (ident + ".jpg")).read_bytes(), "image/jpeg")
             static = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")}
+            if route in BINARY_STATIC:
+                name, mime = BINARY_STATIC[route]
+                return self.reply(200, (HERE / "static" / name).read_bytes(), mime,
+                                  extra={"Cache-Control": "max-age=86400"})
             if route not in static:
                 raise Problem("페이지를 찾을 수 없어요.", 404)
             name, mime = static[route]
@@ -315,7 +322,7 @@ def make_server(root, port=5174, engine_loader=load_engine):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="마음숲 로컬 사진 검수")
+    parser = argparse.ArgumentParser(description="두들 로컬 사진 검수")
     parser.add_argument("--port", type=int, default=5174)
     parser.add_argument("--open", action="store_true", help="기본 브라우저에서 열기")
     parser.add_argument("--data-dir", type=Path, default=Path.home() / "Library" / "Application Support" / "MaeumPhotoReview")
@@ -324,7 +331,7 @@ def main():
         server = make_server(args.data_dir, args.port)
     except OSError:
         parser.exit(1, "페이지를 시작하지 못했어요. 같은 주소에 켜진 서버와 저장 공간을 확인해 주세요.\n")
-    print(f"마음숲 사진 검수: http://127.0.0.1:{server.server_port}/", flush=True)
+    print(f"두들 사진 검수: http://127.0.0.1:{server.server_port}/", flush=True)
     print("종료하려면 이 창에서 Control+C를 누르세요. 검수 내용은 컴퓨터에 남아요.", flush=True)
     if args.open:
         import webbrowser
