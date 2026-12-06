@@ -45,13 +45,14 @@ export default defineConfig({
       command: `npx vite --port ${PORTS.online} --strictPort`,
       url: ONLINE,
       reuseExistingServer: false,
-      env: { VITE_API_URL: BACKEND },
+      // VITE_RESET_ON_LOAD: '' — frontend/.env.local의 개발용 리셋을 끔 (새로고침 후 이어하기 테스트)
+      env: { VITE_API_URL: BACKEND, VITE_RESET_ON_LOAD: '' },
     },
     {
       command: `npx vite --port ${PORTS.offline} --strictPort`,
       url: OFFLINE,
       reuseExistingServer: false,
-      env: { VITE_API_URL: '' },
+      env: { VITE_API_URL: '', VITE_RESET_ON_LOAD: '' },
     },
   ],
 })
