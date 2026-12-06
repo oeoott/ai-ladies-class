@@ -10,7 +10,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
-import { AssessmentPreview } from './AssessmentPreview.jsx'
+import { LearningPrecheck } from './LearningPrecheck.jsx'
 import { JOY_PRAISE } from './JoyBlockTale.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
@@ -277,7 +277,6 @@ function App() {
   const signupDraft = useRef(null)
   const history = useRef([])
   const [showPrecheck, setShowPrecheck] = useState(false)
-  const [assessmentChildName, setAssessmentChildName] = useState('')
   const { page } = session
   const baseFriend = friends.find((f) => f.id === session.friendId) || friends[0]
   const name = session.friendNickname || baseFriend.name
@@ -619,7 +618,6 @@ function App() {
   function signInFirstVisit(account) {
     if (account.email) saveRecipient(account.email)
     signupChildName.current = account.childName || ''
-    setAssessmentChildName(account.childName || '')
     const needsSetup = Boolean(account.childName)
     signInWith(account, needsSetup ? 'gate' : null)
     if (!needsSetup) setShowPrecheck(true)
@@ -801,8 +799,8 @@ function App() {
         </main>
       )}
       {showPrecheck && !showOnboarding && (
-        <AssessmentPreview
-          childName={assessmentChildName || guardian.profileName}
+        <LearningPrecheck
+          background={asset('art/forest-gate.webp')}
           onComplete={finishPrecheck} />
       )}
       <Panel

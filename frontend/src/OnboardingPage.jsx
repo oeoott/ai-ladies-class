@@ -30,21 +30,7 @@ export function OnboardingPage({ mode, title, onBack, children }) {
   }, [mode])
 
   return (
-    <OnboardingFrame titleId={titleId} onBack={onBack} progress={step + ' / 3'} progressLabel={`총 3단계 중 ${step}단계`}>
-      <div className="onboarding-split">
-        <OnboardingGuide greeting={greeting} prompt={prompt} />
-        <section className={'forest-panel onboarding-content is-' + mode}>
-          <h1 ref={heading} id={titleId} tabIndex="-1">{title}</h1>
-          {children}
-        </section>
-      </div>
-    </OnboardingFrame>
-  )
-}
-
-export function OnboardingFrame({ titleId, onBack, progress, progressLabel, className = '', showBrand = true, children }) {
-  return (
-    <main id="main-content" className={`onboarding-page ${className}`.trim()} aria-labelledby={titleId}>
+    <main id="main-content" className="onboarding-page" aria-labelledby={titleId}>
       <img className="onboarding-landscape" src={art + 'onboarding-garden.png'} alt="" />
       <header className="onboarding-header">
         {onBack && (
@@ -52,23 +38,23 @@ export function OnboardingFrame({ titleId, onBack, progress, progressLabel, clas
             <ArrowLeft size={21} aria-hidden="true" /> 뒤로 가기
           </button>
         )}
-        {showBrand && <div className="onboarding-brand">
+        <div className="onboarding-brand">
           <img src={art + 'doodle-title-frame.png'} alt="" />
           <span>두들</span>
-        </div>}
-        {progress && <span className="onboarding-progress" aria-label={progressLabel}>{progress}</span>}
+        </div>
+        <span className="onboarding-progress" aria-label={`총 3단계 중 ${step}단계`}>{step} / 3</span>
       </header>
-      {children}
+      <div className="onboarding-split">
+        <div className="onboarding-guide">
+          <p className="onboarding-bubble">{greeting}<br />{prompt}</p>
+          <img src={art + 'lion.webp'} width={590} height={724} alt="숲 친구 라온이" />
+        </div>
+        <section className={'forest-panel onboarding-content is-' + mode}>
+          <h1 ref={heading} id={titleId} tabIndex="-1">{title}</h1>
+          {children}
+        </section>
+      </div>
     </main>
-  )
-}
-
-export function OnboardingGuide({ greeting, prompt }) {
-  return (
-    <div className="onboarding-guide">
-      <p className="onboarding-bubble">{greeting}<br />{prompt}</p>
-      <img src={art + 'lion.webp'} width={590} height={724} alt="숲 친구 라온이" />
-    </div>
   )
 }
 
