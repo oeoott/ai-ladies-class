@@ -6,25 +6,75 @@ import { LearningAdventure } from './LearningAdventure.jsx'
 import './learning-precheck.css'
 
 const readingOptions = [
-  { icon: BookOpen, text: '아직 한글을 읽기 어려워요.' },
+  { icon: BookOpen, text: '한글을 읽지 못해요.' },
   { icon: Type, text: '간단한 단어를 읽을 수 있어요.' },
-  { icon: BookOpen, text: '문장을 읽을 수 있어요.' },
+  { icon: BookOpen, text: '문장을 읽고 이해할 수 있어요.' },
 ]
 const expressionOptions = [
-  { icon: Hand, text: '몸짓이나 그림 등으로 표현해요.' },
-  { icon: Type, text: '주로 단어로 표현해요.' },
-  { icon: MessageCircle, text: '간단한 문장으로 표현해요.' },
-  { icon: MessagesSquare, text: '긴 문장으로 표현할 수 있어요.' },
+  { icon: Hand, text: '말로 표현하기 어려워요.' },
+  { icon: Type, text: '단어 단위로 표현할 수 있어요.' },
+  { icon: MessageCircle, text: '간단한 문장으로 표현할 수 있어요.' },
+  { icon: MessagesSquare, text: '길고 복잡한 문장으로 표현할 수 있어요.' },
 ]
 const introFriends = ['lion', 'rabbit', 'bear']
 const presets = ['5', '10', '15', '20']
-const questions = [
-  { title: '아름이는 한글을 어느 정도 읽을 수 있나요?', description: '평소 그림책이나 낱말을 읽는 모습을 떠올려 주세요.' },
-  { title: '아름이가 한 번에 집중할 수 있는 시간은 어느 정도인가요?', description: '평소 학습 활동을 기준으로 입력해 주세요.' },
-  { title: '아름이는 자신의 생각을 어떻게 표현하나요?', description: '평소 가장 자주 사용하는 표현 방법을 골라 주세요.' },
-  { title: '아름이가 불편해하거나 피하고 싶어 하는 것이 있나요?', description: '아름이가 편안하게 학습할 수 있도록 참고할게요.' },
+const basicQuestions = [
+  { title: '아동의 한글 읽기 능력은 어느 정도인가요?' },
+  { title: '아동이 한 가지 활동에 연속으로 집중할 수 있는 시간은 어느 정도인가요?' },
+  { title: '아동의 문장 구사 능력은 어느 정도인가요?' },
+  { title: '아동이 싫어하거나 불편해하는 물건, 단어, 소리 또는 상황이 있나요?' },
 ]
+const areas = [
+  {
+    name: '감정 탐색',
+    items: [
+      '기쁨, 슬픔과 같은 기본적인 감정을 그림이나 사진에서 찾아낼 수 있다.',
+      '화남, 놀람, 무서움 등 다양한 감정을 구별할 수 있다.',
+      '서로 다른 사람이 비슷한 감정을 표현한 사진을 보고 같은 감정으로 연결할 수 있다.',
+      '같은 감정이라도 약하게 또는 강하게 표현되는 차이를 구별할 수 있다.',
+    ],
+  },
+  {
+    name: '표정 거울',
+    items: [
+      '입 벌리기, 볼 부풀리기 등 간단한 얼굴 움직임을 따라 할 수 있다.',
+      '웃는 표정이나 놀란 표정 등 간단한 표정을 모방할 수 있다.',
+      '거울이나 화면을 보며 자신이 만든 표정을 스스로 조절해 볼 수 있다.',
+      '시범 없이 감정의 이름이나 그림만 제시해도 해당 감정을 나타내는 표정을 만들어 볼 수 있다.',
+    ],
+  },
+  {
+    name: '동화 놀이',
+    items: [
+      '짧고 간단한 문장으로 설명된 상황을 이해할 수 있다.',
+      '선물을 받거나 장난감을 잃어버리는 등 익숙한 상황에서 등장인물이 느낄 수 있는 감정을 추측할 수 있다.',
+      '등장인물이 특정 감정을 느끼는 이유를 이해하고 선택하거나 설명할 수 있다.',
+      '같은 상황에서도 등장인물마다 서로 다른 감정을 느낄 수 있음을 이해한다.',
+    ],
+  },
+]
+const ratings = [
+  { value: 1, label: '1점', detail: '충분한 도움을 받아도 수행하기 어려워요.' },
+  { value: 2, label: '2점', detail: '반복적인 설명이나 시범을 받으면 할 수 있어요.' },
+  { value: 3, label: '3점', detail: '간단한 힌트나 설명을 받으면 할 수 있어요.' },
+  { value: 4, label: '4점', detail: '대부분 스스로 할 수 있지만 가끔 도움이 필요해요.' },
+  { value: 5, label: '5점', detail: '도움 없이 스스로 일관되게 할 수 있어요.' },
+  { value: 'unknown', label: '미확인', detail: '관찰한 경험이 없거나 판단하기 어려워요.' },
+]
+const ratedQuestions = areas.flatMap(({ name, items }) => items.map((title) => ({ title, area: name })))
+const questions = [...basicQuestions, ...ratedQuestions]
 const questionCount = questions.length
+
+function areaResults(answers) {
+  let offset = 0
+  return areas.map(({ name, items }) => {
+    const scores = items.map((_, index) => answers[offset + index])
+    offset += items.length
+    if (!scores.every(Number.isInteger)) return { name, level: null }
+    const total = scores.reduce((sum, score) => sum + score, 0)
+    return { name, total, level: total < 10 ? 1 : total < 16 ? 2 : 3 }
+  })
+}
 
 function RadioCards({ name, options, value, onChange }) {
   return (
@@ -51,12 +101,15 @@ export function LearningPrecheck({ background, onComplete }) {
   const [expression, setExpression] = useState('')
   const [discomfort, setDiscomfort] = useState('')
   const [none, setNone] = useState(false)
+  const [scores, setScores] = useState({})
   const dialog = useRef(null)
   const heading = useRef(null)
   const id = useId()
   const question = questions[step - 1]
+  const ratingIndex = step - basicQuestions.length - 1
+  const rating = ratingIndex >= 0
   const validTime = /^[1-9]\d*$/.test(focusTime) && Number.isSafeInteger(Number(focusTime))
-  const canContinue = [true, reading, unknownTime || validTime, expression, none || discomfort.trim()][step]
+  const canContinue = rating ? scores[ratingIndex] !== undefined : [true, reading, unknownTime || validTime, expression, none || discomfort.trim()][step]
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -88,10 +141,10 @@ export function LearningPrecheck({ background, onComplete }) {
       <img className="scene-landscape" src={background} alt="" />
       <dialog ref={dialog}
         className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '') + (adventure === 'customize' ? ' adventure-wide' : '')}
-        aria-labelledby={id + '-title'} aria-describedby={adventure ? undefined : id + '-description'}
+        aria-labelledby={id + '-title'} aria-describedby={step === 0 ? id + '-description' : undefined}
         onCancel={(event) => event.preventDefault()}>
         {adventure ? (
-          <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} labelId={id + '-title'} />
+          <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} labelId={id + '-title'} results={areaResults(scores)} />
         ) : <form onSubmit={submit} autoComplete="off">
           {question ? (
             <>
@@ -103,9 +156,8 @@ export function LearningPrecheck({ background, onComplete }) {
                 </div>
               </header>
               <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{question.title}</h1>
-              <p id={id + '-description'} className="precheck-description">{question.description}</p>
-              <div className="precheck-answer" role={step === 1 || step === 3 ? 'radiogroup' : undefined}
-                aria-labelledby={step === 1 || step === 3 ? id + '-title' : undefined}>
+              <div className="precheck-answer" role={rating || step === 1 || step === 3 ? 'radiogroup' : undefined}
+                aria-labelledby={rating || step === 1 || step === 3 ? id + '-title' : undefined}>
                 {step === 1 && <RadioCards name={id + '-reading'} options={readingOptions} value={reading} onChange={setReading} />}
                 {step === 2 && (
                   <>
@@ -135,7 +187,7 @@ export function LearningPrecheck({ background, onComplete }) {
                 {step === 3 && <RadioCards name={id + '-expression'} options={expressionOptions} value={expression} onChange={setExpression} />}
                 {step === 4 && (
                   <>
-                    <textarea rows={4} placeholder="예) 큰 소리, 특정 동물이나 단어 등" aria-labelledby={id + '-title'}
+                    <textarea rows={4} placeholder="불편해하는 대상을 입력해 주세요" aria-labelledby={id + '-title'}
                       disabled={none} value={discomfort} onChange={(event) => setDiscomfort(event.target.value)} />
                     <label className="precheck-check">
                       <input type="checkbox" checked={none} onChange={(event) => {
@@ -145,6 +197,35 @@ export function LearningPrecheck({ background, onComplete }) {
                       특별히 없어요.
                     </label>
                   </>
+                )}
+                {rating && (
+                  <div className="precheck-scale">
+                    <div className="precheck-scale-labels" aria-hidden="true">
+                      <span>도움이 필요해요</span><span>스스로 할 수 있어요</span>
+                    </div>
+                    <div className="precheck-scale-points">
+                      {ratings.map(({ value, label, detail }) => (
+                        <label key={value} className={value === 'unknown' ? 'precheck-scale-unknown' : 'precheck-scale-point'}>
+                          <input type="radio" name={id + '-rating-' + ratingIndex}
+                            aria-label={label} aria-description={detail}
+                            checked={scores[ratingIndex] === value}
+                            onChange={() => setScores({ ...scores, [ratingIndex]: value })} />
+                          <span aria-hidden="true">{value === 'unknown' ? label : value}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="precheck-scale-feedback" aria-live="polite">
+                      {ratings.find(({ value }) => value === scores[ratingIndex])?.detail}
+                    </p>
+                    <details className="precheck-scale-guide" key={ratingIndex}>
+                      <summary>점수 기준 보기 <span>({question.area})</span></summary>
+                      <dl>
+                        {ratings.map(({ label, detail }) => (
+                          <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
+                        ))}
+                      </dl>
+                    </details>
+                  </div>
                 )}
               </div>
             </>
@@ -159,7 +240,7 @@ export function LearningPrecheck({ background, onComplete }) {
               <p id={id + '-description'} className="precheck-description">
                 아름이에게 꼭 맞는 학습을 준비할 수 있도록 보호자님께 몇 가지 질문을 드릴게요.
               </p>
-              <p className="precheck-meta">총 4문항 · 약 1분 소요</p>
+              <p className="precheck-meta">총 {questionCount}문항 · 최근 4주간의 행동을 기준으로 답해 주세요.</p>
             </div>
           )}
           <footer className={'precheck-footer' + (question ? '' : ' precheck-footer-single')}>
@@ -169,7 +250,7 @@ export function LearningPrecheck({ background, onComplete }) {
               </button>
             )}
             <button type="submit" className="forest-panel-primary" disabled={!canContinue}>
-              {step === 0 ? '시작하기' : step === questionCount ? '완료하기' : '다음 질문'}
+              {step === 0 ? '시작하기' : step === questionCount ? '결과보기' : '다음 질문'}
               {step === questionCount ? <Check size={18} aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
             </button>
           </footer>

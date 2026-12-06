@@ -201,13 +201,6 @@
   color: #fff;
 }
 
-.precheck-time,
-.precheck-check {
-  border: 1px solid var(--precheck-border);
-  border-radius: 14px;
-  background: var(--precheck-selected);
-}
-
 .precheck-time {
   display: grid;
   gap: 16px;
@@ -264,6 +257,7 @@
 }
 
 .precheck-check {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -299,21 +293,22 @@
 }
 
 .precheck-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  display: flex;
+  justify-content: space-between;
   gap: 12px;
   margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid var(--precheck-border);
 }
 
 .precheck-footer-single {
-  grid-template-columns: minmax(0, 1fr);
+  justify-content: flex-end;
 }
 
 .precheck-form .precheck-footer button {
+  width: fit-content;
+  min-width: min(100px, 34%);
+  max-width: 100%;
   min-height: 48px;
-  padding: 8px;
+  padding: 8px 16px;
   border-radius: 12px;
   font-size: .9375rem;
   font-weight: 650;
@@ -350,5 +345,182 @@
 @media (prefers-reduced-motion: reduce) {
   .precheck-track > span {
     transition: none;
+  }
+}
+
+.precheck-scale {
+  width: min(100%, 460px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.precheck-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--precheck-body);
+  font-weight: 650;
+  font-size: .875rem;
+}
+
+.precheck-scale-points {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: stretch;
+  gap: 8px 0;
+  margin-top: 8px;
+}
+
+.precheck-scale-points label {
+  position: relative;
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+  cursor: pointer;
+}
+
+.precheck-scale-points input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.precheck-scale-points label > span {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--precheck-primary);
+  font-weight: 750;
+  pointer-events: none;
+}
+
+.precheck-scale-point > span {
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.precheck-scale-unknown {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.precheck-scale-unknown > span {
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: .875rem;
+}
+
+.precheck-scale-points input:checked + span {
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.precheck-scale-points input:focus-visible + span {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 3px;
+}
+
+.precheck-scale-feedback {
+  min-height: 2.8em;
+  margin: 0;
+  color: var(--precheck-body);
+  font-size: .9rem;
+}
+
+.precheck-scale-guide {
+  color: var(--precheck-body);
+  font-size: .875rem;
+  text-align: left;
+}
+
+.precheck-scale-guide summary {
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: auto;
+  padding-block: 10px;
+  cursor: pointer;
+}
+
+.precheck-scale-guide dl {
+  margin: 0;
+}
+
+.precheck-scale-guide dl > div {
+  display: grid;
+  grid-template-columns: 3.5em 1fr;
+  gap: 8px;
+  margin-block: 4px;
+}
+
+.precheck-scale-guide dd {
+  margin: 0;
+}
+
+.adventure-inventory .studio-choice[aria-pressed='true'] {
+  background: var(--forest-card-highlight);
+}
+
+.adventure-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: clamp(20px, 3vw, 28px) 0 0;
+}
+
+.adventure-result-cell {
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.adventure-result-cell dt {
+  font-weight: 750;
+}
+
+.adventure-results dd {
+  margin: 0;
+  font-size: clamp(.75rem, 2.8vw, .9rem);
+  font-weight: 650;
+}
+
+.adventure-result-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(72px, 20vw, 120px);
+}
+
+.adventure-result-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adventure-result-badge:not([data-level='2'])::before {
+  content: attr(data-level);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  border: 2px solid #c3a46a;
+  border-radius: 50%;
+  background: var(--precheck-selected);
+  color: var(--precheck-primary);
+  font-size: 1.5rem;
+}
+
+.adventure-result-badge[data-level='–']::before {
+  border-style: dashed;
+  border-color: var(--precheck-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .adventure-result-badge {
+    animation: edu-sticker-land 580ms var(--badge-delay) cubic-bezier(.2, .68, .34, 1) both;
   }
 }

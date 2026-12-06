@@ -438,10 +438,11 @@ function App() {
     if (next.page === 'welcome') open('firstVisit', 'onboarding')
     if (next.page === 'placement' && !next.onboarded) setShowPrecheck(true)
   }
-  function finishPrecheck() {
+  function finishPrecheck(appearance) {
     history.current = []
-    patch({ onboarded: true, page: 'lesson', step: 0, activity: null, placement: null, retestReturn: null })
+    patch({ ...appearance, onboarded: true, page: 'lesson', step: 0, activity: null, placement: null, retestReturn: null })
     setShowPrecheck(false)
+    followFriend(appearance.friendId, appearance.friendNickname)
   }
   function saveRecipient(email) {
     setRecipient(email)

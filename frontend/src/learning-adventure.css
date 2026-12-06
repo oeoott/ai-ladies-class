@@ -91,8 +91,7 @@
   font-size: .8125rem;
 }
 
-.adventure-friends,
-.adventure-items {
+.adventure-friends {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -103,9 +102,7 @@
   margin-top: 24px;
 }
 
-.adventure-friend,
-.adventure-items button,
-.adventure-tabs button {
+.adventure-friend {
   position: relative;
   border: 1px solid var(--precheck-border);
   border-radius: 14px;
@@ -113,8 +110,7 @@
   color: var(--precheck-heading);
 }
 
-.adventure-friend,
-.adventure-items button {
+.adventure-friend {
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -144,8 +140,7 @@
   transition: transform 180ms ease;
 }
 
-.adventure-friend:has(:checked),
-.adventure-items button[aria-pressed='true'] {
+.adventure-friend:has(:checked) {
   border-color: var(--precheck-primary);
   background: var(--precheck-selected);
 }
@@ -162,8 +157,7 @@
   color: #fff;
 }
 
-.adventure-friend:has(:checked) .adventure-selected,
-.adventure-items button[aria-pressed='true'] .adventure-selected {
+.adventure-friend:has(:checked) .adventure-selected {
   display: block;
 }
 
@@ -187,57 +181,19 @@
   font-weight: 750;
 }
 
-.adventure-preview img {
+.adventure-preview .friend-look {
   width: min(100%, 240px);
   height: clamp(120px, 27dvh, 240px);
   object-fit: contain;
 }
 
-.adventure-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
+.adventure-inventory {
+  min-width: 0;
+  align-self: center;
 }
 
-.adventure-tabs button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: var(--forest-touch);
-  padding: 5px;
-  font-size: .875rem;
-  font-weight: 700;
-}
-
-.adventure-tabs button[aria-selected='true'] {
-  border-color: var(--precheck-primary);
-  background: var(--precheck-primary);
-  color: #fff;
-}
-
-.adventure-items button {
-  align-content: center;
-  min-height: 86px;
-  padding-inline: 5px;
-  font-size: .875rem;
-}
-
-.adventure-item-art {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--precheck-selected);
-  color: var(--precheck-primary);
-}
-
-.adventure-item-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.adventure-inventory .studio-group:last-child {
+  margin-bottom: 0;
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -247,8 +203,7 @@
 }
 
 @media (hover: hover) {
-  .adventure-friend:hover,
-  .adventure-items button:hover {
+  .adventure-friend:hover {
     border-color: var(--precheck-primary);
     background: var(--precheck-selected);
   }
@@ -263,25 +218,14 @@
   .adventure-preview {
     padding: 12px;
   }
-  .adventure-preview img {
+  .adventure-preview .friend-look {
     height: clamp(96px, 16dvh, 128px);
   }
-  .adventure-friends,
-  .adventure-items {
+  .adventure-friends {
     gap: 8px;
   }
   .adventure-friend {
     padding-inline: 4px;
-  }
-  .adventure-items button {
-    min-height: 72px;
-  }
-  .adventure-customize .precheck-footer {
-    margin-top: 16px;
-    padding-top: 12px;
-  }
-  .adventure-choose .precheck-footer {
-    grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
   }
 }
 
