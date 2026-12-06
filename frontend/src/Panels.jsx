@@ -280,7 +280,7 @@ function LearningReport({ records, recipient, onOpen }) {
 }
 
 const titles = {
-  firstVisit: '두들을 시작해요',
+  firstVisit: '마음숲을 시작해요',
   guardian: '보호자 설정',
   speech: '음성 기능',
   gate: '보호자 비밀번호',

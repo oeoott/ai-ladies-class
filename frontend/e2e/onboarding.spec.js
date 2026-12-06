@@ -8,7 +8,7 @@ const password = 'forest-e2e-pass'
 
 async function firstVisit(page, action) {
   await button(page, '시작하기').click()
-  await button(dialog(page, '두들을 시작해요'), action).click()
+  await button(dialog(page, '마음숲을 시작해요'), action).click()
 }
 
 test('계정 없이 시작하면 보호자 이메일과 비밀번호를 거쳐 사전 체크를 진행한다', async ({ page }) => {
