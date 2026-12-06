@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useEffectEvent } from 'react'
+import { createContext, useContext, useEffect, useEffectEvent, useState } from 'react'
 import lionAudio from './raon-audio.js'
 import storyNarratorAudio from './story-narrator-audio.js'
 import { browserProsody, voices } from './voiceSsml.js'
@@ -36,7 +36,9 @@ export function stopNarration() {
   window.speechSynthesis?.cancel()
 }
 
-export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVoice } = {}) {
+// liveVoice: this line is read in the latest voice (Azure) instead of its recording; fallback: the recording to play
+// when Azure is not there or fails (an old recording is better than silence).
+export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVoice, fallback } = {}) {
   stopNarration()
   if (!text || document.hidden || micOpen) return
   if (recording && window.Audio) {
@@ -87,13 +89,15 @@ export function narrate(text, { onStart, onEnd, recording, role = 'raon', liveVo
         if (current !== handle) return
         current = null
         delete document.documentElement.dataset.talking
-        if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
+        if (fallback) narrate(text, { onStart, onEnd, role, recording: fallback })
+        else if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
       },
     })
     handle.stop = () => turn?.stop?.()
     return
   }
-  if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
+  if (fallback) narrate(text, { onStart, onEnd, role, recording: fallback })
+  else if (!liveVoice) speakWithBrowser(text, { onStart, onEnd, role })
 }
 
 // Chrome lists its voices only after a moment: the first line waits for them (at most 1.5 s), so it is read
@@ -179,6 +183,25 @@ export function voiceFor(text, { narrator = false, voice = null, spoken } = {}) 
 
 // spoken: what the machine voice reads when there is no recording (voiceFor). hold: the pause after the line
 // before onComplete (ms).
+// 말풍선 글자 바꾸기 (감정 탐색·표정 거울·동화 놀이 공통): 글이 바뀌면 앞 글을 outMs(0.25초) 동안 그대로 두고
+// leaving을 알린다(그동안 CSS로 사라짐). 그다음 새 글을 돌려준다(CSS로 0.35초 나타남). 처음 글은 바로.
+export function useSwapText(text, outMs = 250) {
+  const [shown, setShown] = useState(text)
+  const leaving = Boolean(shown) && shown !== text
+  useEffect(() => {
+    if (shown === text) return undefined
+    if (!shown) {
+      setShown(text)
+      return undefined
+    }
+    const timer = setTimeout(() => setShown(text), outMs)
+    return () => clearTimeout(timer)
+  }, [text, shown, outMs])
+  return { shown: leaving ? shown : text, leaving }
+}
+
+const MIN_HOLD_MS = 1200
+const MIN_SHOW_MS = 2500
 export function useNarration(text, onComplete, narrator = false, { spoken, hold = 2000, liveVoice, cue, onPlaybackStart, recordingUrl } = {}) {
   const active = useContext(NarrationActive)
   const voice = useContext(NarrationVoice)
@@ -189,8 +212,12 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
   useEffect(() => {
     if (!active || !text) return
     let timer
+    let shownAt = Date.now()
     const readingTime = Math.max(6500, speak.length * 140)
-    const holdAfterNarration = hold
+    // 음성이 끝난 뒤 최소 1.2초 쉬고, 한 문장은 (음성이 아주 짧거나 바로 끝나도) 최소 2.5초 보인다.
+    // 음성이 실패·중단되어 끝 신호가 바로 오면 0.25초 만에 다음 문장으로 넘어가 대사가 한꺼번에 쏟아지던 것을 막는다.
+    const holdAfterNarration = Math.max(hold, MIN_HOLD_MS)
+    const holdAfterEnd = () => Math.max(holdAfterNarration, MIN_SHOW_MS - (Date.now() - shownAt))
     const pause = () => {
       clearTimeout(timer)
       stopNarration()
@@ -207,16 +234,18 @@ export function useNarration(text, onComplete, narrator = false, { spoken, hold 
     }
     const start = () => {
       if (document.hidden) return
+      shownAt = Date.now()
       if (autoAdvance) advanceAfter(readingTime + holdAfterNarration)
       narrate(speak, {
         recording: recordingUrl || (liveVoice ? undefined : recording),
+        fallback: liveVoice && !recordingUrl ? recording : undefined,
         role,
         liveVoice,
         onStart: () => {
           if (autoAdvance) advanceAfter(30000)
           playbackStarted()
         },
-        onEnd: autoAdvance ? () => advanceAfter(holdAfterNarration) : undefined,
+        onEnd: autoAdvance ? () => advanceAfter(holdAfterEnd()) : undefined,
       })
     }
     const onVisibilityChange = () => {

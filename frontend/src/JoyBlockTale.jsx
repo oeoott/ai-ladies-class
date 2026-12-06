@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Portrait, animalKind } from './Activities.jsx'
+import { Portrait, animalKind, answerClass } from './Activities.jsx'
 import { useNarration } from './narration.js'
+import { voices } from './voiceSsml.js'
 import { TaleScene } from './ForestTale.jsx'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { Icon } from './PanelIcon.jsx'
@@ -61,24 +62,27 @@ function named(name) {
   return { call: n + (batchim ? '아' : '야'), base: batchim ? n + '이' : n }
 }
 
+// 말풍선 줄바꿈: 줄을 바꿀 자리를 대사에 직접 '\n'으로 적는다(의미 단위, 1180×820에서 한 줄 약 15자 안).
+// 말풍선은 문장마다 하나(bubbles), 그 안에서 '\n' 자리에서만 줄이 바뀐다 (ForestTale.jsx TaleScene).
+// 목소리는 '\n'을 띄어쓰기처럼 읽는다.
 export function joyLines(childName) {
   const c = named(childName)
   return {
-    start: '나랑 같이 블록 성을 만들어 볼래?',
-    build: '내가 블록을 하나씩 쌓아 볼게!',
-    cheer: '마지막 블록을 쌓을 수 있게 응원해 줄래?',
-    cheered: c ? `고마워 ${c.call}! 네가 응원해 줘서 힘이 났어! 자, 조심조심 올려 볼게!`
-      : '고마워! 네가 응원해 줘서 힘이 났어! 자, 조심조심 올려 볼게!',
-    quiet: c ? `마음속으로 힘차게 응원해 줬구나! 고마워, ${c.call}! 자, 조심조심 올려 볼게!`
-      : '마음속으로 힘차게 응원해 줬구나! 고마워! 자, 조심조심 올려 볼게!',
-    done: c ? `드디어 우리 블록 성이 완성됐어! 나는 ${c.base}랑 멋진 성을 완성해서 정말 기뻐! 우리 ${c.base}는 지금 기분이 어때?`
-      : '드디어 우리 블록 성이 완성됐어! 나는 너랑 멋진 성을 완성해서 정말 기뻐! 너는 지금 기분이 어때?',
+    start: '나랑 같이\n블록 성을 만들어 볼래?',
+    build: '내가 블록을\n하나씩 쌓아 볼게!',
+    cheer: '마지막 블록을 쌓을 수 있게\n응원해 줄래?',
+    cheered: c ? `고마워 ${c.call}! 네가 응원해 줘서\n힘이 났어! 자, 조심조심 올려 볼게!`
+      : '고마워! 네가 응원해 줘서\n힘이 났어! 자, 조심조심 올려 볼게!',
+    quiet: c ? `마음속으로 힘차게\n응원해 줬구나! 고마워, ${c.call}! 자, 조심조심 올려 볼게!`
+      : '마음속으로 힘차게\n응원해 줬구나! 고마워! 자, 조심조심 올려 볼게!',
+    done: c ? `드디어 우리 블록 성이\n완성됐어! 나는 ${c.base}랑 멋진 성을\n완성해서 정말 기뻐! 우리 ${c.base}는\n지금 기분이 어때?`
+      : '드디어 우리 블록 성이\n완성됐어! 나는 너랑 멋진 성을\n완성해서 정말 기뻐! 너는 지금 기분이 어때?',
     happy: c ? `${c.base}도 기쁘구나!` : '너도 기쁘구나!',
-    smile: c ? `환하게 웃는 걸 보니까 ${c.base}도 정말 기쁘구나!` : '환하게 웃는 걸 보니까 너도 정말 기쁘구나!',
-    why: '오늘 우리는 무엇 때문에 기뻤을까? 알맞은 것을 골라 보자!',
-    right: c ? `정답이야! ${c.base}랑 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!`
-      : '정답이야! 우리가 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!',
-    wrong: '뒤에 완성된 블록 성을 다시 볼까? 우리가 함께 성을 멋지게 완성해서 기뻤지!',
+    smile: c ? `환하게 웃는 걸 보니까\n${c.base}도 정말 기쁘구나!` : '환하게 웃는 걸 보니까\n너도 정말 기쁘구나!',
+    why: '오늘 우리는\n무엇 때문에 기뻤을까?',
+    right: c ? `정답이야! ${c.base}랑 힘을 합쳐서\n멋진 블록 성을\n완성했기 때문이야!`
+      : '정답이야! 우리가 힘을 합쳐서\n멋진 블록 성을\n완성했기 때문이야!',
+    wrong: '뒤에 완성된 블록 성을\n다시 볼까? 우리가 함께 성을\n멋지게 완성해서 기뻤지!',
     praise: c ? `${c.call}, 정말 잘했어! 마지막 스티커까지 모두 모았어!` : '정말 잘했어! 마지막 스티커까지 모두 모았어!',
   }
 }
@@ -113,7 +117,6 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
   const [voiceFailed, setVoiceFailed] = useState(false)
   const noVoice = voiceFailed || !voiceSupported()
   const [raising, setRaising] = useState(false)
-  const [wrongTries, setWrongTries] = useState(0) // each wrong pick shakes its card again (a new key)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -134,7 +137,7 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
   useNarration(bubble, () => {
     if (part + 1 < parts.length) setPartOf({ line, index: part + 1 })
     else if (!lineRead) lineDone()
-  }, false, { hold: part + 1 < parts.length ? BUBBLE_PAUSE_MS : 0, onPlaybackStart: () => setStarted(line) })
+  }, false, { hold: part + 1 < parts.length ? BUBBLE_PAUSE_MS : 0, liveVoice: voices.raon, onPlaybackStart: () => setStarted(line) })
   // Speaking (screens 3, 4): '말로 답하기' starts it, only '다 말했어요' ends it (never on quiet).
   const listenNow = active && lineRead && ((screen === 3 && !state.joyCheer) || (screen === 4 && !state.joyFeel))
 
@@ -146,7 +149,7 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
   }, [screen, built])
   useEffect(() => {
     if (screen !== 2 || built < BUILD.length || !lineRead) return
-    // after the last hop and the happy wiggle (2.4 s)
+    // after the last hop and a short rest (2.4 s)
     const go = setTimeout(() => update({ joyScreen: 3 }), still() ? 0 : BUILD_STEP_MS * 2)
     return () => clearTimeout(go)
   }, [screen, built, lineRead]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -190,7 +193,7 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
   const talking = screen === 3 || screen === 4
 
   // The friend moves with the building (screen 2): a lean toward the castle and a small hop for each block,
-  // then one happy wiggle after the last (transform only, CSS; none when motion is reduced).
+  // the last one the same small hop (transform only, CSS; none when motion is reduced).
   const move = raising ? 'carry' : screen !== 2 || built === 0 ? undefined : built < BUILD.length ? (built % 2 ? 'hop-a' : 'hop-b') : 'hop-last'
   const mine = talking && (voice.listening || said)
 
@@ -225,15 +228,12 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
             <span className="edu-placement joy-choices" role="group" aria-label="기뻤던 까닭">
               {/* lesson 1's picture cards: the finished castle, the blocks fallen on the floor; each with its words */}
               {CHOICES.map((text, index) => (
-                <button key={text + (index === 1 ? wrongTries : '')} type="button"
-                  className={'edu-picture-choice' + (index === 0 && state.joyAnswer === 'right' ? ' is-selected' : '')
-                    + (index === 1 && state.joyAnswer === 'wrong' ? ' is-wrong' : '')}
-                  disabled={!lineRead || state.joyAnswer === 'right'} aria-pressed={index === 0 && state.joyAnswer === 'right'}
-                  onClick={() => {
-                    if (index === 1) setWrongTries(wrongTries + 1)
-                    if (index === 1 && state.joyAnswer === 'wrong') return
-                    update({ joyAnswer: index === 0 ? 'right' : 'wrong' })
-                  }}>
+                <button key={text} type="button"
+                  className={answerClass('edu-picture-choice', {
+                    right: index === 0 && state.joyAnswer === 'right', wrong: index === 1 && state.joyAnswer === 'wrong' })}
+                  disabled={!lineRead || state.joyAnswer === 'right' || (index === 1 && state.joyAnswer === 'wrong')}
+                  aria-pressed={index === 0 && state.joyAnswer === 'right'}
+                  onClick={() => update({ joyAnswer: index === 0 ? 'right' : 'wrong' })}>
                   <span className="joy-card-picture" data-card={index === 0 ? 'done' : 'fallen'} aria-hidden="true">
                     {index === 0 ? <img src={art('block_completed')} alt="" />
                       : ['yellow', 'blue', 'green', 'red'].map((b) => <img key={b} data-block={b} src={art('block_' + b)} alt="" />)}
@@ -247,7 +247,8 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
       </div>
       <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={bubble} speechTurn="friend" speechLive>
         <span className="joy-raon" data-move={move}>
-          <Portrait friend={friend} feeling="joy" active={active}
+          {/* 화면 4 ('드디어 우리 블록 성이 완성됐어!', '…기쁘구나!'): 라온이가 웃는 눈 (PaintedFriend smileEyes). */}
+          <Portrait friend={friend} feeling="joy" active={active} smileEyes={screen === 4 && !voice.listening}
             gesture={voice.listening ? 'listen' : undefined} actionKey={'joy-' + screen + (voice.listening ? '-listen' : '')} />
         </span>
         <span className={'joy-castle' + (looking ? ' is-look' : '')} aria-hidden="true">
@@ -258,6 +259,15 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
           {stage && <CastleStage key={stage} name={stage} mode={layer.fresh ? 'is-in' : ''} red={raising ? 'up' : null}
             from={PAW_FROM[animalKind(friend)]} />}
         </span>
+        {/* 화면 5, 맞는 카드를 고른 뒤: 그 카드가 라온이와 성 오른쪽에 나란히 선다 (activities.css .joy-picked). */}
+        {screen === 5 && state.joyAnswer === 'right' && (
+          <span className="joy-picked" aria-hidden="true">
+            <span className="edu-picture-choice is-selected">
+              <span className="joy-card-picture" data-card="done"><img src={art('block_completed')} alt="" /></span>
+              <span className="joy-card-words">{CHOICES[0]}</span>
+            </span>
+          </span>
+        )}
 
       </TaleScene>
     </section>

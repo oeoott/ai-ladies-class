@@ -93,7 +93,7 @@ test('놀람 학습의 힌트를 복원하고 복습을 칭찬으로 마친다',
   await expect(page.locator('.edu-quiz-hint')).toContainText(emotions.surprise.clue)
   await click(emotions.surprise.word)
   await click('감정 탐색 마치기')
-  await click('다음 학습 시작')
+  await click('다음으로')
   await mirrorLesson(page, topicId)
   await storyToTalk(page, topicId, 0)
   await replyButton(page, tales.surprise.talk.choices[0]).click()

@@ -77,9 +77,18 @@
 .entrance-sign h1 {
   margin: 0;
   transform: translateY(0.08em);
-  font: 400 clamp(58px, 7vw, 104px) / 1.08 var(--display);
+  font: var(--display-weight) clamp(58px, 7vw, 104px) / 1.08 var(--display);
   letter-spacing: -0.055em;
   text-shadow: 0 2px 0 #fff9e9;
+}
+/* 제목 그림 (title.png 1536×1024): 글자가 그림 높이의 약 54%(위 25%, 아래 20%는 여백)라서, 그림을 글자 크기
+   (font-size)의 1.9배로 두고 위아래 여백만큼 음수 여백을 주어 표지판 높이는 글자 제목일 때와 같게 한다.
+   화면별 크기는 h1의 font-size를 따른다. */
+.entrance-title-image {
+  display: block;
+  width: auto;
+  height: 1.9em;
+  margin: -0.46em auto -0.36em;
 }
 
 .entrance-clearing {
@@ -131,31 +140,34 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(10px, 1.5vw, 20px);
+  /* 주요 버튼 공통 값 (design-tokens.css --forest-primary-*, 완료 화면 '다음으로'와 같음). 좌우 여백이 같아
+     글자와 화살표 묶음이 버튼 가운데에 온다. */
+  gap: var(--forest-primary-gap);
   min-width: min(100%, 250px);
-  min-height: 64px;
-  padding: 12px 28px;
-  border: 2px solid #215e42;
-  border-radius: 999px;
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border: 1px solid #215e42;
+  border-radius: var(--forest-primary-radius);
   background: #286e49;
   color: #fffdf2;
-  box-shadow:
-    inset 0 2px 0 #78ae7e91,
-    0 4px 0 #1d4d33,
-    0 8px 13px -7px #304f3c91;
-  font: 400 clamp(25px, 2.5vw, 34px) / 1.25 var(--display);
-  letter-spacing: -0.02em;
+  box-shadow: var(--forest-primary-shadow);
+  font-family: inherit;
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+  line-height: 1.25;
   text-align: center;
 }
 
-.entrance-button > span {
-  transform: translateY(0.13em);
+/* 첫 화면 '시작하기'만 한 단계 크게: 높이 56 → 64px, 글자 작은 글씨 → 본문 */
+.entrance-actions .entrance-button {
+  min-height: 64px;
+  font-size: var(--forest-text-body);
 }
-
 .entrance-button svg {
+  flex: none;
   width: 1em;
   height: 1em;
-  stroke-width: 2.6;
+  stroke-width: var(--forest-primary-icon-stroke);
 }
 .entrance-button:focus-visible {
   outline: 4px solid #fffef2;
@@ -245,8 +257,6 @@
   }
   .entrance-button {
     min-width: min(100%, 215px);
-    min-height: 56px;
-    padding: 10px 22px;
   }
 }
 
@@ -271,10 +281,7 @@
     padding: 5px 0;
   }
   .entrance-button {
-    min-height: 48px;
     min-width: 200px;
-    padding: 5px 18px;
-    font-size: 23px;
   }
 }
 

@@ -96,24 +96,28 @@ function SceneTools({ onGuard, onRest, learning, resting }) {
 }
 
 // Collected stickers are only shown (a picture, not a button). The first empty slot still starts the next lesson.
-function Stamp({ record, nextTopic, onNext }) {
+// fresh: today's new stamp. Its slot starts empty and the stamp comes down onto it when the board opens
+// (styles.css .stamp-landing; shown at once when motion is reduced).
+function Stamp({ record, nextTopic, onNext, fresh = false }) {
   if (!record && nextTopic) {
     return (
-      <button type="button" className="stamp stamp-next" onClick={onNext} aria-label={nextTopic.label + ' 학습 시작'}>
+      <button type="button" className="stamp stamp-next" onClick={onNext} aria-label={nextTopic.label + ' 산책 시작'}>
         <span>{nextTopic.label}</span>
-        <span className="stamp-next-label">다음 학습</span>
+        <span className="stamp-next-label">다음 산책</span>
       </button>
     )
   }
   if (!record) {
     return <span className="stamp" aria-hidden="true"><PawPrint /></span>
   }
-  return (
-    <span className="stamp filled" role="img" aria-label={record.topic + ' 스티커 · ' + record.date}>
+  const label = record.topic + ' 도장 · ' + record.date
+  const stamp = (
+    <span className="stamp filled" role={fresh ? undefined : 'img'} aria-label={fresh ? undefined : label} aria-hidden={fresh || undefined}>
       <Sprout aria-hidden="true" />
       <span aria-hidden="true">{record.topic}</span>
     </span>
   )
+  return fresh ? <span className="stamp stamp-landing" role="img" aria-label={label}>{stamp}</span> : stamp
 }
 
 function LessonReady({ friend, level, onStart }) {
@@ -132,12 +136,13 @@ function LessonReady({ friend, level, onStart }) {
   )
 }
 
-function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, praiseLine }) {
+function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, praiseLine, today, childName }) {
   const completionTitle = '동화 놀이를 마쳤어요'
   // praiseLine: a tale's own closing line (기쁨 블록 성: JOY_PRAISE).
   const praise = praiseLine || '친구의 반응을 살펴보고 이야기를 나눴어요!'
-  const bookLine = nextTopic ? '다음 학습 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
-  useNarration(page === 'stickers' ? bookLine : praise)
+  const bookLine = nextTopic ? '다음 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
+  // 도장판에서는 읽지 않는다.
+  useNarration(page === 'stickers' ? '' : praise)
   const title = useRef(null)
   useEffect(() => {
     title.current?.focus({ preventScroll: true })
@@ -152,12 +157,13 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
       {isBook ? (
         <>
           <h1 ref={title} tabIndex="-1">
-            두들 스티커판
+            {childName ? childName + '의 도장판' : '나의 도장판'}
           </h1>
           <p>{bookLine}</p>
           <div className="stamp-board">
             {Array.from({ length: 5 }, (_, i) => (
               <Stamp key={i} record={group[i]}
+                fresh={pageStart + i === records.length - 1 && group[i]?.date === today}
                 nextTopic={pageStart + i === records.length ? nextTopic : null} onNext={onNext} />
             ))}
           </div>
@@ -168,10 +174,13 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
               <button type="button" disabled={sheet === lastSheet} onClick={() => setSheet(sheet + 1)}>다음 장</button>
             </div>
           )}
-          <span className="stamp-count">지금까지 모은 스티커 {records.length}개</span>
-          <button type="button" className="primary" onClick={onFinish}>
-            산책 마치기
-          </button>
+          {/* 산책 마치기, 그 오른쪽에 더 산책하기(다음 칸을 누른 것과 같음; 다음 칸이 없으면 숨김). 같은 높이. */}
+          <div className="praise-actions">
+            <button type="button" className="primary" onClick={onFinish}>
+              산책 마치기
+            </button>
+            {nextTopic && <button type="button" className="edu-secondary" onClick={onNext}>더 산책하기</button>}
+          </div>
         </>
       ) : (
         <>
@@ -188,7 +197,7 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
           )}
           <div className="praise-actions">
             <button type="button" className="primary" onClick={onFinish}>산책 마치기</button>
-            <button type="button" className="edu-secondary" onClick={onBook}>스티커판 보기</button>
+            <button type="button" className="edu-secondary" onClick={onBook}>도장판 보기</button>
           </div>
         </>
       )}
@@ -297,6 +306,9 @@ function App() {
   // 기쁨 블록 성: its end screen (praise) keeps the tale's room picture.
   const landscape = inTale || (page === 'praise' && topic.id === 'joy') ? taleBackground(topic.id) : 'art/forest-gate.webp'
   const finished = session.records.some((r) => r.date === session.day)
+  // 도장판 제목의 아이 이름: 보호자 가입 때 정한 아이 프로필 이름. 이름 없이 만든 프로필은 숲 친구 이름이라 쓰지 않는다.
+  const childName = guardian.profileName && guardian.profileName !== baseFriend.name
+    && guardian.profileName !== session.friendNickname ? guardian.profileName : ''
   const patch = useCallback((values) => setSession((current) => ({ ...current, ...values })), [])
   const sessionRef = useRef(session)
   sessionRef.current = session
@@ -357,7 +369,9 @@ function App() {
   const pendingWalk = useRef(null)
   // A replayed play (놀이 골라서 다시 하기) is its own walk, marked replay with its play.
   const keyOf = (s) => [s.day, lessonTopicId(s), s.level, Boolean(s.reviewTopicId), s.replay ? s.replay.step : ''].join('|')
-  const walkKey = page === 'lesson' && !session.walkId ? keyOf(session) : null
+  // Back on today's 동화 놀이 끝 화면 from the stamp board: that walk is over, no new one.
+  const walkOver = session.step === 2 && session.activity?.completed && session.records.some((r) => r.date === session.day)
+  const walkKey = page === 'lesson' && !session.walkId && !walkOver ? keyOf(session) : null
   useEffect(() => {
     if (!walkKey || !api.enabled || pendingWalk.current === walkKey) return
     pendingWalk.current = walkKey
@@ -754,6 +768,8 @@ function App() {
                       praiseLine={topic.id === 'joy' ? JOY_PRAISE : undefined}
                       friend={friend}
                       records={session.records}
+                      today={session.day}
+                      childName={childName}
                       nextTopic={session.onboarded ? nextStickerTopic(session) : null}
                       onNext={() => {
                         history.current = []
@@ -769,12 +785,13 @@ function App() {
           <div className="scene-resume" role="status">
             {resuming && <span>{resumePrompt}</span>}
           </div>
-          {/* The sticker board opened from today's 동화 놀이 끝 화면: ← 돌아가기 goes back to it. */}
+          {/* The stamp board opened from today's 동화 놀이 끝 화면: ← 돌아가기 goes back to it ('동화 놀이를 마쳤어요',
+            the date and the three stickers; the walk is already done, so no new walk starts there). */}
           {page === 'stickers' && !session.reviewTopicId && session.records.some((record) => record.date === session.day) && (
             <div className="scene-back">
-              <button className="scene-tool scene-back-label" type="button" onClick={() => patch({ page: 'praise' })}>
+              <button className="scene-tool" type="button" aria-label="돌아가기"
+                onClick={() => patch({ page: 'lesson', step: 2, activity: { step: 2, topic: topic.id, completed: true } })}>
                 <ArrowLeft aria-hidden="true" />
-                돌아가기
               </button>
             </div>
           )}

@@ -48,7 +48,10 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
       <div className="entrance-sign">
         <span className="entrance-sign-pin left" aria-hidden="true" />
         <span className="entrance-sign-pin right" aria-hidden="true" />
-        <h1 id="entrance-title">두들</h1>
+        <h1 id="entrance-title">
+          {/* 제목 그림 (public/art/title.png, 1536×1024, 글자 둘레에 여백이 있다). 읽기 도구는 alt '두들'을 읽는다. */}
+          <img className="entrance-title-image" src={import.meta.env.BASE_URL + 'art/title.png'} alt="두들" />
+        </h1>
       </div>
       <div className="entrance-clearing">
         <div
@@ -77,7 +80,7 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
           onClick={enter}
         >
           <span>{resuming ? '산책 이어가기' : finished ? '오늘 학습 다시 하기' : '시작하기'}</span>
-          <ArrowRight aria-hidden="true" />
+          <ArrowRight strokeWidth={2.5} aria-hidden="true" />
         </button>
       </div>
     </main>

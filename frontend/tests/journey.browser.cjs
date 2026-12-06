@@ -172,7 +172,7 @@ async function walk(browser, config) {
     await click('감정 탐색 마치기')
     await heading('감정 탐색을 마쳤어요')
     await inspect(id + '-search-done')
-    await click('다음 학습 시작')
+    await click('다음으로')
     await heading('표정을 따라 해 봐요')
     await inspect(id + '-mirror')
     assert.equal(await p.locator('.journey-stop.is-complete').count(), 1)
@@ -210,7 +210,7 @@ async function walk(browser, config) {
     await click('연습 마치기')
     await heading('표정 거울을 마쳤어요')
     await inspect(id + '-mirror-done')
-    await click('다음 학습 시작')
+    await click('다음으로')
     for (let n = 1; n <= 2; n++) {
       await inspect(id + '-story-' + n)
       await click('다음 장')

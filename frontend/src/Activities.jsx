@@ -1,8 +1,11 @@
-import { Camera, Maximize2 } from 'lucide-react'
+import { Camera, ZoomIn } from 'lucide-react'
 import { FriendLook } from './FriendLook.jsx'
 import { journeyStops, raonLessonStickers } from './JourneyProgress.jsx'
-import { useNarration } from './narration.js'
-import React, { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useId } from 'react'
+import { useNarration, useSwapText } from './narration.js'
+import { pagesOf, phrasesOf, sentencesOf } from './phrases.js'
+import faceParts from '../../backend/app/content/face_parts.json' with { type: 'json' }
+import { voices } from './voiceSsml.js'
+import React, { Fragment, createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useId } from 'react'
 import { startFacePreview } from './facePreview.js'
 import mirrorBaseline from './mirrorBaseline.json'
 import { createMirrorSession, mirrorLine } from './mirrorSession.js'
@@ -121,7 +124,7 @@ function EmotionCard({ feeling, alt = FEELINGS[feeling].clue, photo }) {
     />
   )
 }
-export function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false }) {
+export function Portrait({ friend, feeling, gesture, actionKey, active = true, emote = null, emoteKey, emoteNow = false, bow = false, smileEyes = false }) {
   const kind = animalKind(friend)
   const clue = feeling === 'neutral' ? '편안하게 기다리고 있어요.' : FEELINGS[feeling].clue
   return (
@@ -131,7 +134,7 @@ export function Portrait({ friend, feeling, gesture, actionKey, active = true, e
       kind={kind}
       src={friend?.image || import.meta.env.BASE_URL + 'art/' + kind + '.webp'}
       label={`${friend?.name || '숲속 친구'}의 얼굴. ${clue}`}
-      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow, bow }}
+      {...{ feeling, gesture, actionKey, active, emote, emoteKey, emoteNow, bow, smileEyes }}
     />
   )
 }
@@ -237,7 +240,8 @@ export function Board({ title, description, illustration, guide, className = '',
     </section>
   )
 }
-const JOY_INTRO_VOICE = { name: 'ko-KR-HyunsuNeural', rate: '+0%', pitch: '+5%', volume: 100 }
+// 라온이 목소리: 모든 화면이 같은 설정(voices.json raon: HyunsuNeural, 속도 +0%, 높이 +5%, 음량 100)으로 Azure 실시간.
+const JOY_INTRO_VOICE = voices.raon
 const JOY_IMAGERY = [
   null, null, 'face',
   'toys', 'snack', 'friends',
@@ -248,14 +252,62 @@ const JOY_IMAGE_LABELS = {
   friends: '보고 싶었던 친구들을 만나는 라온',
 }
 
+// 라온이 대사: 한 문장씩 (아주 짧은 문장, '안녕!'은 다음 문장과 함께). 문단(\n\n)도 문장 경계.
+function Phrased({ text }) {
+  return phrasesOf(text || '').map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)
+}
+
+const EAT_SMILE_MS = 2600
+
+// 그림 속 얼굴 살펴보기: 라온이가 부위를 말하면 그림의 그 부위에 둥근 테두리 + 바깥은 살짝 어둡게(스포트라이트).
+// 대사 → 부위: 지금 읽는 문장에서 부위 낱말(입꼬리·입술·미소·입 → 입, 눈썹 → 눈썹, 눈 → 눈)을 찾아, 그 낱말이
+// 나오는 때(문장 앞에서부터 글자 수 × SPOT_CHAR_MS, 목소리가 시작한 때부터)에 표시한다. 한 번에 하나, 다음 부위나
+// 부위가 없는 문장이 오면 앞 표시가 사라진 뒤 바뀐다. 부위 자리: backend/app/content/face_parts.json (그림별 퍼센트).
+const SPOT_WORDS = /(입꼬리|입술|미소|눈썹|입|눈)/g
+const SPOT_PART = { 입꼬리: 'mouth', 입술: 'mouth', 미소: 'mouth', 입: 'mouth', 눈썹: 'brows', 눈: 'eyes' }
+const SPOT_CHAR_MS = 150
+function spotsIn(sentence) {
+  const out = []
+  for (const match of (sentence || '').matchAll(SPOT_WORDS)) {
+    const part = SPOT_PART[match[1]]
+    if (out[out.length - 1]?.part !== part) out.push({ part, at: match.index * SPOT_CHAR_MS })
+  }
+  return out
+}
+function FaceSpot({ feeling, part }) {
+  const portrait = useContext(CardPortrait)
+  const file = (portrait === 'girl' ? 'girl-' : '') + feeling + '.webp'
+  const swap = useSwapText(part || '', 400)
+  const place = faceParts[file]?.[swap.shown]
+  if (!place) return null
+  return (
+    <span className="edu-face-spot" aria-hidden="true">
+      <span key={swap.shown} className={'edu-face-spot-ring' + (swap.leaving ? ' is-leaving' : '')}
+        style={{ '--x': place.x + '%', '--y': place.y + '%', '--w': place.w + '%', '--h': place.h + '%' }} />
+    </span>
+  )
+}
+
 function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext, live = false, cakeDemo = false }) {
   const heading = useRef(null)
   const id = useId()
   const [latest, setLatest] = useState(null)
   const [scene, setScene] = useState(0)
   const [playingScene, setPlayingScene] = useState(null)
-  const cakeBitten = cakeDemo && (scene === 3 || (scene === 2 && playingScene === 2))
-  const cakeSmile = cakeDemo && scene === 2 && playingScene === 2
+  // 케이크 먹기 (장면 3번째 대사의 목소리가 시작되면 한 번, activities.css .edu-joy-cake): 들어 올리기 → 한 입 →
+  // 내려놓으며 오물오물(라온이가 아주 작게 위아래 3번) → EAT_SMILE_MS 뒤 웃으며 멈춤. 움직임 줄이기면 바로 마지막 모습.
+  const cakeEating = cakeDemo && scene === 2 && playingScene === 2
+  const cakeState = !cakeDemo || scene === 0 ? 'none' : cakeEating ? 'eating' : scene >= 3 ? 'bitten' : 'whole'
+  const [cakeSmiled, setCakeSmiled] = useState(false)
+  useEffect(() => {
+    if (!cakeEating) return undefined
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setCakeSmiled(true), still ? 0 : EAT_SMILE_MS)
+    return () => clearTimeout(timer)
+  }, [cakeEating])
+  const cakeSmile = cakeEating && cakeSmiled
+  const [voiceCue, setVoiceCue] = useState(null) // 목소리가 시작된 문장 (scene * 100 + part)
+  const [spot, setSpot] = useState(null) // 그림 속 얼굴에서 지금 표시하는 부위
   const liveJoy = live && feeling === 'joy'
   const fallbackLines = cakeDemo ? emotions.joy.cake_demo : emotions.joy.intro
   const imagery = liveJoy ? (cakeDemo ? null : JOY_IMAGERY[scene]) : 'face'
@@ -270,44 +322,118 @@ function EmotionIntroduction({ feeling, friend, active, meaning, example, onNext
     })
     return () => { mounted = false }
   }, [liveJoy, cakeDemo, fallbackLines])
+  // 기쁨: 장면의 대사를 한 문장씩 읽고, 읽기 시작한 문장까지 카드에 보인다 (이미 나온 문장은 남는다).
+  // 대사가 길면 장(page)으로 나눈다: 한 장에 줄(의미 단위)이 4줄까지. 음성이 끝나면 다음 장으로.
+  const sentences = sentencesOf((latest || fallbackLines)[scene])
+  // 케이크 장면의 마지막 대사('방금 내 얼굴 봤어? / 딸기 케이크를 먹고 입꼬리가 쏙 올라갔어. / 눈도 반달처럼
+  // 웃었지! / 이번에는 …')는 한 장에 한 문장씩.
+  const oneByOne = cakeDemo && scene === fallbackLines.length - 1
+  const pageStarts = oneByOne ? sentences.map((_, index) => index) : pagesOf(sentences)
+  const [said, setSaid] = useState({ scene: 0, part: 0 })
+  const part = said.scene === scene ? Math.min(said.part, sentences.length - 1) : 0
+  const lastPart = part >= sentences.length - 1
+  const pageStart = pageStarts.filter((start) => start <= part).pop() ?? 0
+  // 처음 장면: 글 상자 없이 감정 이름만 크게 (대사는 그대로 읽는다).
+  const wordOnly = liveJoy && !cakeDemo && scene === 0
+  // 기쁨 표정 사진 장면(그림 속 얼굴 살펴보기): 말풍선 없이 사진만 (대사는 그대로 읽는다).
+  const photoOnly = liveJoy && !cakeDemo && imagery === 'face'
+  const noCard = wordOnly || photoOnly
+  // '방금 내 얼굴 봤어?'부터 '눈도 반달처럼 웃었지!'까지(첫 세 장) 말하는 동안 라온이가 한 번 더 웃는다.
+  const raonSmile = cakeSmile || (oneByOne && part <= 2)
+  // 대사 상자 글자: 장(또는 장면)이 바뀌면 상자는 그대로, 앞 글자가 0.25초 동안 사라진 뒤 새 글자가 나온다
+  // (activities.css .edu-intro-card).
+  const pageKey = scene + '-' + pageStart
+  const pageLines = sentences.slice(pageStart, part + 1)
+  const lastPage = useRef(null) // 상자에 마지막으로 보인 장 (감정 이름만 보이는 처음 장면은 없음)
+  const [, setSwapped] = useState(0)
+  const leaving = !noCard && lastPage.current !== null && lastPage.current.key !== pageKey
+  useEffect(() => {
+    if (noCard) {
+      lastPage.current = null // 말풍선이 없던 장면 다음에는 지난 글을 지우는 단계 없이 바로
+      return undefined
+    }
+    if (!leaving) {
+      lastPage.current = { key: pageKey, lines: sentences.slice(pageStart, part + 1) }
+      return undefined
+    }
+    const timer = setTimeout(() => {
+      lastPage.current = { key: pageKey, lines: [] }
+      setSwapped((count) => count + 1)
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [noCard, leaving, pageKey, part, latest]) // eslint-disable-line react-hooks/exhaustive-deps
+  const card = leaving ? lastPage.current : { key: pageKey, lines: pageLines }
   function advanceJoy() {
+    if (!lastPart) return setSaid({ scene, part: part + 1 })
     if (scene === fallbackLines.length - 1) onNext()
     else setScene(scene + 1)
   }
-  useNarration(liveJoy ? latest?.[scene] : meaning + ' ' + example,
+  useNarration(liveJoy ? (latest ? sentences[part] : undefined) : meaning + ' ' + example,
     liveJoy ? advanceJoy : onNext, false, liveJoy ? {
-      liveVoice: JOY_INTRO_VOICE, hold: scene < 3 ? 500 : 250, cue: scene,
-      onPlaybackStart: cakeDemo ? () => setPlayingScene(scene) : undefined,
+      liveVoice: JOY_INTRO_VOICE, hold: !lastPart ? 1200 : scene < 3 ? 1500 : 1200, cue: scene * 100 + part,
+      onPlaybackStart: () => {
+        if (cakeDemo) setPlayingScene(scene)
+        setVoiceCue(scene * 100 + part)
+      },
     } : undefined)
+  // 얼굴 부위 표시: 문장이 바뀔 때, 그리고 그 문장의 목소리가 시작될 때(다시) 시간을 잰다.
+  useEffect(() => {
+    const marks = photoOnly ? spotsIn(sentences[part]) : []
+    if (!marks.length) {
+      setSpot(null)
+      return undefined
+    }
+    const timers = marks.map((mark) => setTimeout(() => setSpot(mark.part), mark.at))
+    return () => timers.forEach(clearTimeout)
+  }, [photoOnly, scene, part, voiceCue, latest]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     heading.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
   }, [feeling])
 
   return (
-    <section className={`edu-board edu-intro${liveJoy ? ' edu-joy-intro' : ''}`} aria-labelledby={id}>
-      {imagery === 'face' && <figure className="edu-figure"><EmotionCard feeling={feeling} /></figure>}
+    <section className={`edu-board edu-intro${liveJoy ? ' edu-joy-intro' : ''}`} aria-labelledby={id}
+      data-eating={cakeEating || undefined}>
+      {imagery === 'face' && (
+        <figure className="edu-figure">
+          <EmotionCard feeling={feeling} />
+          {photoOnly && <FaceSpot feeling={feeling} part={spot} />}
+        </figure>
+      )}
       {imagery && imagery !== 'face' && (
         <figure className={`edu-joy-thought edu-joy-thought--${imagery}`} role="img" aria-label={JOY_IMAGE_LABELS[imagery]} key={imagery}>
           <span style={{ backgroundImage: `url(${import.meta.env.BASE_URL}joy-intro-moments.png)` }} />
         </figure>
       )}
       <div className="edu-intro-guide">
-        <GuidePortrait friend={friend} active={active} smileEyes={cakeSmile} />
+        <GuidePortrait friend={friend} active={active} smileEyes={raonSmile} />
         {cakeDemo && (
-          <div className="edu-joy-cake" data-visible={scene > 0} data-bitten={cakeBitten} data-smile={cakeSmile}>
-            <img src={`${import.meta.env.BASE_URL}joy-cake-whole.png`} alt="딸기 케이크" hidden={scene === 0 || cakeBitten} />
-            <img src={`${import.meta.env.BASE_URL}joy-cake-bitten.png`} alt="한 입 먹은 딸기 케이크" hidden={!cakeBitten} />
+          <div className="edu-joy-cake" data-visible={scene > 0} data-state={cakeState}>
+            <img className="joy-cake-whole" src={`${import.meta.env.BASE_URL}joy-cake-whole.png`} alt="딸기 케이크"
+              aria-hidden={cakeState !== 'whole' || undefined} />
+            <img className="joy-cake-bitten" src={`${import.meta.env.BASE_URL}joy-cake-bitten.png`} alt="한 입 먹은 딸기 케이크"
+              aria-hidden={cakeState === 'whole' || undefined} />
           </div>
         )}
-        <div className="edu-paper">
-          <div className="edu-header">
-            <h1 id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
+        {wordOnly ? (
+          <h1 className="edu-feeling-word" id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
+        ) : photoOnly ? (
+          <h1 className="edu-intro-title" id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
+        ) : (
+          <div className={'edu-paper edu-intro-card' + (leaving ? ' is-leaving' : '')}>
+            {/* 이름표: 말하는 숲 친구(아이가 정한 이름, 기본 라온). 감정 이름은 읽기 도구용 제목. */}
+            <span className="edu-intro-badge">{friend.name}</span>
+            <h1 className="edu-intro-title" id={id} ref={heading} tabIndex="-1">{FEELINGS[feeling].label}</h1>
+            {liveJoy
+              ? card.lines.map((sentence, index) => (
+                <p key={card.key + '-' + index}
+                  className={'edu-line-in' + (index === 0 ? ' is-page-first' : '')}>
+                  <span><Phrased text={sentence} /></span>
+                </p>
+              ))
+              : <><p><Phrased text={meaning} /></p><p><Phrased text={example} /></p></>}
           </div>
-          {liveJoy
-            ? (latest || fallbackLines)[scene].split('\n\n').map((paragraph, index) => <p key={index}>{paragraph}</p>)
-            : <><p>{meaning}</p><p>{example}</p></>}
-        </div>
+        )}
       </div>
     </section>
   )
@@ -452,6 +578,12 @@ const JOY_QUIZ = [
   },
 ]
 
+// 맞히기 보기(감정 탐색 퀴즈, 동화 놀이 카드)의 공통 표시: 맞힌 보기는 .is-selected, 틀린 보기는 .is-wrong
+// (0.4초 동안 흐려지고 회색, 다시 누를 수 없음: 쓰는 쪽에서 disabled도 함께). activities.css 참고.
+export function answerClass(base, { right = false, wrong = false } = {}) {
+  return base + (right ? ' is-selected' : '') + (wrong ? ' is-wrong' : '')
+}
+
 function JoyQuiz({ fact, friend, state, update, next, active, walkId, phase }) {
   const isFace = phase === 'discovery' || phase === 'cue-result'
   const quiz = JOY_QUIZ[isFace ? 0 : 1]
@@ -465,7 +597,7 @@ function JoyQuiz({ fact, friend, state, update, next, active, walkId, phase }) {
       : (isFace ? '와~, ' : '자~, ') + line
   useNarration(line,
     result ? () => isFace ? update({ practicePhase: 'words', cue: null }) : next() : undefined,
-    false, { liveVoice: JOY_INTRO_VOICE, hold: 500, spoken })
+    false, { liveVoice: JOY_INTRO_VOICE, hold: 1200, spoken })
 
   function pick(index) {
     const correct = index === 0
@@ -493,12 +625,9 @@ function JoyQuiz({ fact, friend, state, update, next, active, walkId, phase }) {
           <div className="joy-quiz-choices" role="group" aria-labelledby={questionId}>
             {quiz.options.map((label, index) => (
               <button key={label} type="button" disabled={result || (retry && index === 1)}
-                data-result={result && index === 0 ? 'correct' : retry && index === 1 ? 'retry' : undefined}
+                className={answerClass('edu-choice', { right: result && index === 0, wrong: retry && index === 1 })}
                 onClick={() => pick(index)}>
                 {label}
-                {((result && index === 0) || (retry && index === 1)) && (
-                  <span className="joy-quiz-choice-mark" aria-hidden="true">{result ? '✓' : '↻'}</span>
-                )}
               </button>
             ))}
           </div>
@@ -875,6 +1004,8 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
     : camera.analysisRetrying ? '표정 분석을 다시 준비하고 있어요.'
     : calibrating ? '얼굴에 힘을 빼고 잠깐 기다려요.'
     : scoreLine ?? fact.motion
+  // 말풍선 글이 바뀔 때: 앞 글 0.25초 사라짐 → 새 글 0.35초 나타남 (activities.css .edu-mirror-line)
+  const practiceSwap = useSwapText(practiceLine)
   const joyPhoto = feeling === 'joy' ? 'joy-mirror.png' : undefined
   const practicing = Boolean(joyPhoto) || state.mirrorPhase === 'practice'
   const [joyGuideDone, setJoyGuideDone] = useState(false)
@@ -897,21 +1028,9 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
   useEffect(() => {
     if (joyPhoto && active && (pastPractice || resultStars !== null)) finishJoy()
   }, [joyPhoto, active, pastPractice, resultStars])
-  useEffect(() => {
-    if (!joyPhoto || !joyGuideDone || !active || zoomed || scoring ||
-      camera.status === 'waiting' || resultStars !== null || pastPractice) return
-    let timer
-    const schedule = () => {
-      clearTimeout(timer)
-      if (!document.hidden) timer = setTimeout(() => finishJoy(), 4000)
-    }
-    schedule()
-    document.addEventListener('visibilitychange', schedule)
-    return () => {
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', schedule)
-    }
-  }, [joyPhoto, joyGuideDone, active, zoomed, scoring, camera.status, resultStars, pastPractice])
+  // 카메라 없이 할게요 (or no camera permission): copy the picture, then '따라 했어요' goes on. No stars.
+  const copying = practicing && (Boolean(state.mirrorCopy) || !allowed)
+  const waitGuide = Boolean(joyPhoto) && !joyGuideDone
   if (joyPhoto && pastPractice) return null
   if (state.mirrorPhase === 'express' || (chosen && ['response', 'answer'].includes(state.mirrorPhase))) {
     const showingAnswer = state.mirrorPhase === 'answer'
@@ -965,10 +1084,11 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       title={practicing ? '표정을 따라 해 봐요' : '친구의 표정을 살펴봐요'}
       className="edu-mirror-book"
       focusKey="mirror-practice"
-      voiceLine={joyPhoto && zoomed ? '' : guidance}
+      // Opening or closing the big picture does not stop or restart the friend's line.
+      voiceLine={guidance}
       liveVoice={joyPhoto ? JOY_INTRO_VOICE : undefined}
       voiceHold={joyPhoto ? 0 : undefined}
-      onVoiceDone={joyPhoto && !joyGuideDone && !zoomed ? () => setJoyGuideDone(true) : undefined}
+      onVoiceDone={joyPhoto && !joyGuideDone ? () => setJoyGuideDone(true) : undefined}
       guide={<GuidePortrait friend={friend} active={active} />}
       illustration={
         <div className="edu-mirror-pages">
@@ -976,7 +1096,7 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
             <EmotionCard feeling={feeling} photo={joyPhoto} />
             <button type="button" className="edu-mirror-zoom" aria-label="표정 크게 보기" title="표정 크게 보기"
               onClick={() => setZoomed(true)}>
-              <Maximize2 size={20} aria-hidden="true" />
+              <ZoomIn size={22} aria-hidden="true" />
             </button>
             {zoomed && <FaceZoom feeling={feeling} photo={joyPhoto} onClose={() => setZoomed(false)} />}
           </figure>
@@ -989,8 +1109,8 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
       }
     >
       {showPracticeLine && (
-        <p className={'edu-response-copy' + (scoring ? ' edu-camera-status' : '')}
-          role={scoring ? 'status' : undefined}>{practiceLine}</p>
+        <p className={'edu-response-copy edu-mirror-line' + (scoring ? ' edu-camera-status' : '') + (practiceSwap.leaving ? ' is-leaving' : '')}
+          key={practiceSwap.shown} role={scoring ? 'status' : undefined}>{practiceSwap.shown}</p>
       )}
       {!scoring && (
         <p role="status" className="edu-note edu-camera-status">
@@ -1001,22 +1121,34 @@ function MirrorActivity({ fact, feeling, friend, active, state, update, next, wa
             : camera.status === 'waiting'
               ? '카메라를 열고 있어요.'
               : camera.status === 'unavailable'
-                ? '카메라가 꺼져 있어요. 그림을 봐요.'
+                ? '카메라가 꺼져 있어요.'
                 : null}
         </p>
       )}
       {scoring && view?.phase === 'scoring' && <MirrorStars count={view.stars} />}
       <div className="edu-mirror-actions">
-        {practicing && allowed && (
+        {practicing && !copying && (
           <button className="edu-secondary edu-mirror-camera-button" type="button"
-            disabled={Boolean(joyPhoto) && !joyGuideDone} onClick={cameraOn ? camera.off : camera.start}>
+            disabled={waitGuide} onClick={cameraOn ? camera.off : camera.start}>
             <Camera size={19} aria-hidden="true" /> {cameraLabel}
           </button>
+        )}
+        {practicing && !copying && (
+          <button className="edu-secondary" type="button" disabled={waitGuide}
+            onClick={() => {
+              camera.off()
+              update({ mirrorCopy: true })
+            }}>
+            카메라 없이 할게요
+          </button>
+        )}
+        {copying && (
+          <Action onClick={express} disabled={waitGuide}>따라 했어요</Action>
         )}
         {!practicing && (
           <Action onClick={() => update({ mirrorPhase: 'practice' })}>표정 연습 시작 <Icon name="next" size={18} /></Action>
         )}
-        {practicing && !joyPhoto && (
+        {practicing && !joyPhoto && !copying && (
           <button type="button" className="edu-mirror-next" onClick={express}>
             다음 활동 <Icon name="next" size={16} />
           </button>
@@ -1492,6 +1624,34 @@ export function LessonStickerCalendar({ day, friend, step }) {
     </section>
   )
 }
+const LESSON_DONE = ['감정 탐색을 마쳤어요', '표정 거울을 마쳤어요', '동화 놀이를 마쳤어요']
+// 학습을 마친 화면 (학습 1·2·3 같은 모양: 날짜와 3칸 스티커 달력, 버튼 하나). 라온이가 차례로 읽는다.
+// 기쁨은 다른 기쁨 화면과 같은 최신 목소리(Azure, JOY_INTRO_VOICE)로 읽고, Azure가 없을 때만 녹음(raon-audio.js).
+// 감정 탐색 끝: 제목만. 기쁨 동화 끝: 칭찬(음성만, 글은 없음) → '동화 놀이를 마쳤어요. 스티커를 보러 갈까요?'.
+function LessonComplete({ step, feeling, friend, active, day, label, onNext, stickers }) {
+  const title = LESSON_DONE[step]
+  const joy = feeling === 'joy'
+  const joyMirror = step === 1 && joy
+  const praise = step === 1 ? '편한 방법으로 표정을 연습하고 마음을 전했어요!'
+    : step === 2 ? (joy ? JOY_PRAISE : '친구의 반응을 살펴보고 이야기를 나눴어요!') : null
+  const shownPraise = step === 0 || joyMirror || (step === 2 && joy) ? undefined : praise
+  const lines = joyMirror ? [JOY_MIRROR_PRAISE.join(' ')]
+    : step === 0 ? [title]
+      : stickers ? [praise, title + '. 스티커를 보러 갈까요?']
+        : [title, praise]
+  const [said, setSaid] = useState(0)
+  const last = said >= lines.length - 1
+  return (
+    <Board title={title} description={shownPraise} voiceLine={lines[Math.min(said, lines.length - 1)]}
+      voiceHold={last ? undefined : 300} onVoiceDone={last ? undefined : () => setSaid(said + 1)}
+      liveVoice={joy ? JOY_INTRO_VOICE : undefined}
+      className="edu-lesson-complete" illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
+      <LessonStickerCalendar day={day} friend={friend} step={step} />
+      {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}
+      <Action onClick={onNext}>{label}</Action>
+    </Board>
+  )
+}
 export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale, friend, topic, active = true }) {
   const feeling = topicId(topic),
     fact = FEELINGS[feeling],
@@ -1505,24 +1665,14 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale
     update({ completed: true })
   }
   if (state.completed) {
-    const title = ['감정 탐색을 마쳤어요', '표정 거울을 마쳤어요', '동화 놀이를 마쳤어요'][step]
-    const praise = [
-      '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
-      '편한 방법으로 표정을 연습하고 마음을 전했어요!',
-      feeling === 'joy' ? JOY_PRAISE : '친구의 반응을 살펴보고 이야기를 나눴어요!',
-    ][step]
-    const joyMirror = step === 1 && feeling === 'joy'
+    // 동화 놀이 끝 (오늘의 산책): 도장판 보기 하나 → 산책을 마치고 도장판에서 새 도장을 찍는다.
+    const toStickers = step === 2 && !progress.replay && !progress.reviewTopicId
     return (
-      <Board title={title} description={joyMirror ? undefined : praise}
-        voiceLine={joyMirror ? JOY_MIRROR_PRAISE.join(' ') : praise}
-        recordingUrl={joyMirror ? import.meta.env.BASE_URL + 'audio/raon/joy-mirror-completion.mp3' : undefined}
-        className="edu-lesson-complete" illustration={<figure className="edu-figure"><Portrait friend={friend} feeling="joy" active={active} /></figure>}>
-        <LessonStickerCalendar key={step} day={progress.day} friend={friend} step={step} />
-        {/* 놀이 골라서 다시 하기: one play only, then back to where it was chosen. */}
-        <Action onClick={progress.replay ? onReplayDone : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}>
-          {progress.replay ? '놀이 마치기' : step === 2 ? '산책 마치기' : '다음 학습 시작'}
-        </Action>
-      </Board>
+      <LessonComplete key={step} step={step} feeling={feeling} friend={friend} active={active} day={progress.day}
+        label={progress.replay ? '놀이 마치기' : toStickers ? '도장판 보기' : step === 2 ? '산책 마치기' : '다음으로'}
+        onNext={progress.replay ? onReplayDone : toStickers ? () => onEndTale('stickers')
+          : step === 2 ? onComplete : () => onUpdate({ step: step + 1, activity: null })}
+        stickers={toStickers} />
     )
   }
   if (step === 0)
@@ -1556,7 +1706,7 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale
   if (feeling === 'joy')
     return (
       <JoyBlockTale friend={friend} state={state} update={update} active={active} childName={progress.childName}
-        onDone={progress.replay ? () => onEndTale('welcome') : progress.reviewTopicId ? next : onComplete} />
+        onDone={progress.replay ? () => onEndTale('welcome') : next} />
     )
   return (
     <StoryActivity

@@ -47,16 +47,48 @@
   border-radius: var(--forest-card-radius);
 }
 .edu-paper .edu-header:not(:last-child) {
-  margin-bottom: clamp(16px, 2vw, 30px);
+  margin-bottom: var(--forest-space-3);
+}
+/* 학습 1·2·3과 그 완료 화면(진행판이 있는 화면): 공통 카드·버튼 값 (design-tokens.css --forest-lesson-*).
+   기준은 감정 탐색 '기쁨' 설명 카드. 화면마다 따로 정한 값 대신 이 변수를 쓴다. */
+.immersive-scene.has-route {
+  --forest-card-padding: var(--forest-lesson-card-padding);
+  --forest-title-size: var(--forest-lesson-title-size);
+  --forest-body-size: var(--forest-lesson-text-size);
+  --forest-action-height: var(--forest-lesson-action-height);
+  --forest-prompt-size: var(--forest-text-body);
+  --forest-scene-gap: var(--forest-space-5);
+}
+.has-route .edu-board .edu-paper {
+  max-width: var(--forest-lesson-card-width);
+}
+.has-route .edu-board .edu-header h1 {
+  font-size: var(--forest-title-size);
+}
+.has-route .edu-board .edu-paper > p,
+.has-route .edu-board .edu-paper :is(.edu-header p, p.edu-response-copy) {
+  font-size: var(--forest-body-size);
+  line-height: var(--forest-lesson-leading);
+  word-break: keep-all;
+}
+.has-route .edu-board .edu-paper > p + p,
+.has-route .edu-board .edu-paper .edu-header p + p {
+  margin-top: var(--forest-lesson-paragraph-gap);
+}
+.has-route .edu-board :is(.edu-choice, .edu-reply, .edu-primary, .edu-secondary) {
+  min-height: var(--forest-lesson-action-height);
+  padding: var(--forest-lesson-action-padding);
+  border-radius: var(--forest-lesson-action-radius);
+  font-size: var(--forest-lesson-action-size);
 }
 .edu-preparation {
   display: grid;
   justify-items: center;
-  row-gap: clamp(12px, 2vh, 22px);
+  row-gap: var(--forest-space-3);
   width: min(100%, 860px);
 }
 .edu-preparation .edu-header {
-  padding: clamp(12px, 2.5vh, 24px) clamp(22px, 4vw, 54px);
+  padding: var(--forest-space-3) var(--forest-space-5);
   border-radius: 27px 23px 28px 24px;
   text-align: center;
 }
@@ -64,7 +96,7 @@
   font-family: var(--display, inherit);
   font-size: var(--forest-title-size);
   line-height: 1.22;
-  font-weight: 400;
+  font-weight: var(--display-weight);
   letter-spacing: -0.045em;
   margin: 0;
   color: var(--edu-ink);
@@ -94,7 +126,7 @@
   display: block;
 }
 .edu-figure .edu-portrait {
-  height: clamp(265px, 54vh, 550px);
+  height: var(--forest-lesson-raon);
   filter: drop-shadow(0 3px 3px #42352129);
 }
 .edu-emotion-card {
@@ -104,7 +136,7 @@
   border-radius: 14px;
 }
 .edu-figure > .edu-emotion-card {
-  width: min(100%, 48vh, 420px);
+  width: var(--forest-lesson-photo);
   padding: 7px;
   border: 1px solid #b19c72;
   border-radius: 20px;
@@ -118,7 +150,7 @@
   border-radius: 25px;
   background: #fff9e9;
   box-shadow: 0 2px 0 #9a86656b;
-  font-size: 0.98rem;
+  font-size: var(--forest-text-small);
   font-weight: 650;
   color: var(--edu-muted);
 }
@@ -139,7 +171,7 @@
   letter-spacing: -0.025em;
 }
 .edu-task blockquote {
-  font-size: 1.12rem;
+  font-size: var(--forest-text-body);
   font-weight: 600;
 }
 .edu-choices {
@@ -164,7 +196,7 @@
   color: #2c4a3e;
   background: #fffef9;
   border: 1.5px solid var(--edu-line);
-  font-size: 1.1rem;
+  font-size: var(--forest-text-small);
   text-align: left;
 }
 .edu-choice-mark,
@@ -179,7 +211,7 @@
   background: white;
   font-weight: 800;
   font-style: normal;
-  font-size: 0.85rem;
+  font-size: var(--forest-text-small);
   line-height: 1;
 }
 .edu-multiple .edu-choice-mark {
@@ -218,12 +250,12 @@
   align-items: center;
   justify-content: center;
   align-self: flex-start;
-  gap: 15px;
-  padding: 13px 22px;
+  gap: var(--forest-primary-gap);
+  padding: var(--forest-primary-padding);
   border: 1px solid var(--edu-green);
   background: var(--edu-green);
   color: white;
-  font-size: 1.07rem;
+  font-size: var(--forest-text-small);
 }
 .edu-primary:disabled {
   background: #e2e8e1;
@@ -231,7 +263,7 @@
   border-color: #d8dfd8;
 }
 .edu-board .edu-primary {
-  box-shadow: 0 3px 0 #164a35;
+  box-shadow: var(--forest-primary-shadow);
 }
 .edu-board .edu-primary:disabled {
   box-shadow: none;
@@ -241,7 +273,7 @@
 .edu-action-row p {
   margin: 10px 0 12px;
   color: var(--edu-muted);
-  font-size: 1rem;
+  font-size: var(--forest-text-small);
 }
 .edu-feedback {
   margin: 15px 0;
@@ -264,7 +296,7 @@
   border: 1px solid var(--edu-line);
   padding: 10px 15px;
   align-self: flex-start;
-  font-size: 1rem;
+  font-size: var(--forest-text-small);
 }
 .edu-board .edu-link {
   border: 0;
@@ -281,7 +313,7 @@
 .edu-board .edu-mirror-actions > button {
   align-self: stretch;
   padding: 10px 15px;
-  font-size: 1rem;
+  font-size: var(--forest-text-small);
 }
 .edu-board .edu-mirror-actions .edu-primary {
   margin-inline-start: auto;
@@ -299,10 +331,10 @@
 .edu-mirror-stars {
   display: flex;
   justify-content: center;
-  gap: clamp(12px, 2vw, 24px);
+  gap: var(--forest-space-3);
   margin: 0 0 14px;
   color: #657465;
-  font-size: clamp(2.1rem, 4vw, 3rem);
+  font-size: var(--forest-text-display);
   line-height: 1;
 }
 .edu-mirror-stars > span {
@@ -345,14 +377,14 @@
 .edu-placement {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(12px, 3.4vw, 44px);
+  gap: var(--forest-space-5);
   width: min(100%, 76vw, 82vh, 710px);
 }
 .edu-board .edu-picture-choice {
   position: relative;
   min-width: 0;
   width: 100%;
-  padding: clamp(5px, 0.75vw, 9px);
+  padding: var(--forest-space-1);
   border: 2px solid #b19c72;
   background: #fff8df;
   color: var(--edu-ink);
@@ -369,6 +401,15 @@
 }
 .edu-board .edu-picture-choice:disabled:not(.is-selected) {
   opacity: 1;
+}
+/* 틀린 보기 (감정 탐색 퀴즈·동화 놀이 공통, answerClass): 0.4초 동안 서서히 흐려지며 회색 톤, 다시 누를 수 없다
+   (disabled와 함께: 커서·누름·떠오름 효과 없음). 흔들림·빨간색·표시 아이콘 없음. 남은 정답 보기는 그대로. */
+.edu-board :is(.edu-choice, .edu-picture-choice).is-wrong:disabled {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: default;
+  pointer-events: none;
+  transition: opacity 400ms ease-out, filter 400ms ease-out;
 }
 .edu-picture-check {
   position: absolute;
@@ -411,11 +452,11 @@
     grid-template-columns: 1fr;
     grid-template-areas: 'illustration' 'instruction';
     justify-items: center;
-    gap: clamp(12px, 2vh, 25px);
+    gap: var(--forest-space-3);
   }
   .edu-paper {
-    width: min(100%, 600px);
-    padding: clamp(21px, 3vw, 32px);
+    width: min(100%, var(--forest-lesson-card-width));
+    padding: var(--forest-space-4);
   }
   .edu-figure {
     width: 100%;
@@ -441,13 +482,13 @@
 }
 @media (orientation: landscape) and (max-height: 680px) {
   .edu-paper {
-    padding: clamp(17px, 2vw, 28px);
+    padding: var(--forest-space-4);
   }
   .edu-paper .edu-header:not(:last-child) {
     margin-bottom: 14px;
   }
   .edu-board .edu-header h1 {
-    font-size: clamp(1.8rem, 3.7vw, 2.6rem);
+    font-size: var(--forest-text-title);
   }
   .edu-figure .edu-portrait {
     height: clamp(160px, 49vh, 340px);
@@ -644,7 +685,7 @@
 
 .face-detail {
   position: relative;
-  width: min(100%, 38vh, 350px);
+  width: var(--forest-lesson-photo);
   aspect-ratio: 1;
   border-radius: 18px;
   overflow: hidden;
@@ -672,7 +713,7 @@
   height: 80vmin;
   max-width: none;
   max-height: none;
-  padding: clamp(14px, 2.5vmin, 24px);
+  padding: var(--forest-space-3);
   overflow: hidden;
   overscroll-behavior: contain;
   background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--edu-paper);
@@ -778,7 +819,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   justify-self: stretch;
   align-items: end;
-  gap: clamp(10px, 4vw, 64px);
+  gap: var(--forest-space-5);
 }
 
 @media (min-width: 651px) and (min-aspect-ratio: 1001/1000) {
@@ -786,7 +827,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     justify-self: stretch;
     align-items: end;
-    gap: clamp(10px, 4vw, 64px);
+    gap: var(--forest-space-5);
   }
 }
 
@@ -800,13 +841,13 @@
   z-index: 1;
   width: auto;
   max-width: 100%;
-  height: clamp(86px, 22vh, 205px);
+  height: var(--forest-lesson-raon-small);
   margin: 0 auto -7px;
 }
 
 @media (max-width: 600px) {
   .edu-intro-guide .edu-paper {
-    padding: clamp(12px, 3vw, 22px);
+    padding: var(--forest-space-3);
   }
 }
 
@@ -816,15 +857,141 @@
 }
 
 .edu-intro-guide .edu-header h1 {
-  font-size: clamp(1.6rem, 4vw, 3.4rem);
+  font-size: var(--forest-text-title);
 }
 
 .edu-intro-guide p {
   margin: 0;
-  font-size: clamp(1rem, 2.1vw, 1.45rem);
+  font-size: var(--forest-text-body);
 }
 
 .edu-intro-guide p + p { margin-top: 0.55em; }
+
+/* 대사 상자 이름표: 상자 윗 테두리에 반쯤 걸친 이름표. 상자보다 진한 초록 바탕에 흰 글씨. */
+.edu-intro-guide .edu-intro-card {
+  position: relative;
+  margin-top: 14px;
+}
+.edu-intro-badge {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  translate: 0 -50%;
+  padding: 0.3em 1.15em 0.25em;
+  border: 2px solid var(--forest-card);
+  border-radius: var(--forest-pill-radius);
+  background: var(--forest-action);
+  color: var(--forest-action-ink);
+  font: var(--display-weight) var(--forest-text-small)/1.2 var(--display);
+  letter-spacing: -0.01em;
+}
+/* 감정 이름(제목)은 화면 읽기용으로만: 처음 장면에서는 크게 보인다 (.edu-feeling-word). */
+.edu-intro-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* 기쁨 대사 상자 (라온이 말풍선): 최대 540px, 여백 위아래 24px·좌우 32px, 줄 간격 1.5.
+   지금 나온 대사만큼만 크고, 새 문장이 나오면 아래로 늘어난다(윗변은 그대로). 상자가 놓이는 칸(speech)은
+   높이를 정해 두고 상자는 칸의 위쪽, 라온이 쪽(왼쪽)에 붙인다. 색·테두리·그림자는 다른 카드(.edu-paper)와 같고,
+   왼쪽에 라온이를 향한 꼬리만 단다. */
+.edu-joy-intro {
+  --intro-speech: calc(var(--forest-body-size) * 1.5 * 4 + var(--forest-body-size) * 0.75 + 48px + 14px);
+  --intro-tail-top: 40px;
+}
+.edu-board.edu-joy-intro .edu-intro-card {
+  align-self: start;
+  justify-self: start;
+  width: max-content;
+  max-width: min(100%, 540px);
+  padding: 24px 32px;
+  padding-top: calc(24px + 0.5em);
+}
+.edu-joy-intro .edu-intro-card > p {
+  line-height: 1.5;
+}
+.edu-joy-intro .edu-intro-card::before,
+.edu-joy-intro .edu-intro-card::after {
+  content: "";
+  position: absolute;
+  top: var(--intro-tail-top);
+  border-style: solid;
+  border-color: transparent;
+}
+.edu-joy-intro .edu-intro-card::before {
+  right: 100%;
+  border-width: 14px 18px 14px 0;
+  border-right-color: var(--forest-card-edge);
+}
+.edu-joy-intro .edu-intro-card::after {
+  right: calc(100% - 1px);
+  top: calc(var(--intro-tail-top) + 3px);
+  border-width: 11px 15px 11px 0;
+  border-right-color: var(--forest-card);
+}
+/* 라온이는 제 칸의 오른쪽(상자 쪽)에 붙인다. */
+.edu-joy-intro .edu-intro-guide > .edu-portrait {
+  justify-self: end;
+}
+/* 사진 없는 장면: 꼬리가 라온이 얼굴 높이(라온이 키의 위에서 약 30%)에 오도록 상자 윗변을 고정. */
+.edu-intro.edu-joy-intro:not(:has(> figure)) .edu-intro-card {
+  margin-top: max(14px, calc(50cqh - var(--forest-lesson-raon) * 0.2 - var(--intro-tail-top) - 14px));
+}
+/* 그림이 있는 장면(기쁨 표정 사진, 기쁜 상황 예시 그림): 상자 칸을 3줄 높이로 같게 두어 그림과 말풍선이
+   장면마다 같은 자리에 온다. 그림 높이: 공통 값, 단 그림 칸(화면 − 말풍선 칸 − 칸 사이 − 위 여백)을 넘지 않게. */
+.edu-joy-intro:has(> figure) {
+  --intro-speech: calc(var(--forest-body-size) * 1.5 * 3 + var(--forest-body-size) * 0.75 + 48px + 14px);
+  --joy-figure-h: min(var(--forest-joy-photo),
+    100cqh - var(--intro-speech) - var(--forest-space-3) - var(--forest-joy-photo-top));
+}
+/* 처음 장면: 글 상자 대신 감정 이름 한 단어를 크게, 뒤에 은은한 후광. 라온이(칸 오른쪽 끝) 바로 옆에 나란히,
+   라온이 몸의 세로 가운데에. 후광 여백만큼 왼쪽으로 당겨 라온이에 붙인다. */
+.edu-feeling-word {
+  grid-area: speech;
+  justify-self: start;
+  align-self: center;
+  margin: 0 0 0 -0.45em;
+  padding: 0.35em 0.7em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff6dfd9, #fff1ae80 55%, transparent);
+  color: var(--forest-ink);
+  font: var(--display-weight) calc(var(--forest-text-display) * 2.5)/1 var(--display);
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 18px #fff6df, 0 0 42px #ffd85f8c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-feeling-word {
+    animation: edu-line-in 600ms ease-out both;
+  }
+}
+/* 라온이 목소리에 맞춰 문장이 하나씩 나타난다 (움직임 줄이기면 바로 보임). 움직임 없이 페이드만:
+   상자와 첫 글자 0.4초, 같은 장에 이어지는 문장 0.4초. 장이 바뀌면 상자는 그대로 두고 앞 글자가 0.25초 동안
+   사라진 뒤(.is-leaving) 새 글자가 0.35초 동안 나타난다. */
+@media (prefers-reduced-motion: no-preference) {
+  .edu-joy-intro .edu-intro-card,
+  .edu-line-in {
+    animation: edu-text-in 400ms ease-out both;
+  }
+  .edu-line-in.is-page-first {
+    animation-duration: 350ms;
+  }
+  .edu-intro-card.is-leaving .edu-line-in {
+    animation: edu-text-out 250ms ease-out both;
+  }
+}
+@keyframes edu-text-in {
+  from { opacity: 0; }
+}
+@keyframes edu-text-out {
+  to { opacity: 0; }
+}
+@keyframes edu-line-in {
+  from { opacity: 0; translate: 0 4px; }
+}
 
 .immersive-scene.has-route:has(.edu-joy-intro) {
   height: 100dvh;
@@ -843,10 +1010,10 @@
   height: 100%;
   grid-template:
     "lion illustration" minmax(0, 1fr)
-    "lion speech" auto / minmax(0, 0.9fr) minmax(0, 1.1fr);
+    "lion speech" minmax(var(--intro-speech), auto) / minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
   justify-items: center;
-  gap: clamp(8px, 2cqh, 20px) clamp(12px, 3vw, 50px);
+  gap: var(--forest-space-3) var(--forest-space-5);
 }
 
 .edu-intro.edu-joy-intro:not(:has(> figure)) {
@@ -857,7 +1024,7 @@
 
 .edu-joy-intro .edu-intro-guide > .edu-portrait {
   grid-area: lion;
-  width: min(100%, 64cqh, 590px);
+  width: min(100%, var(--forest-lesson-raon) * 590 / 724);
   height: auto;
   aspect-ratio: 590 / 724;
   margin: 0;
@@ -876,81 +1043,138 @@
 
 .edu-joy-cake[data-visible="false"] { visibility: hidden; }
 
+/* 케이크: 온전한 케이크와 한 입 먹은 케이크를 겹쳐 두고 상태(data-state)에 따라 하나만 보인다. */
+.edu-joy-cake { display: grid; }
 .edu-joy-cake img {
+  grid-area: 1 / 1;
   display: block;
   width: 100%;
   mask-image: radial-gradient(ellipse 65% 66%, black 60%, transparent 88%);
 }
-
-.edu-joy-cake img[hidden] { display: none; }
-
-.edu-joy-cake[data-smile="true"]::after {
-  content: "✦";
-  position: absolute;
-  top: 0;
-  right: 7%;
-  color: #fff1ae;
-  font-size: clamp(18px, 3vw, 48px);
-  text-shadow: 0 0 10px #b96313;
+.edu-joy-cake[data-state="whole"] .joy-cake-bitten,
+.edu-joy-cake:is([data-state="bitten"], [data-state="eating"]) .joy-cake-whole {
+  opacity: 0;
 }
 
+/* 먹는 동작 (2.8초, 모두 ease-in-out, 튀거나 흔들림 없음):
+   1) 0~0.9초 입 쪽(라온이 입: 케이크 크기의 왼쪽 24%·위 35%)으로 천천히 들어 올리기
+   2) 0.9~1.4초 입에 살짝 닿았다가 떨어지기 — 닿는 순간 한 입 먹은 그림으로 바뀜
+   3) 1.4~2.0초 제자리로 내려놓고, 1.5~2.5초 라온이가 아주 작게(3px) 위아래로 3번 오물오물
+   4) 2.6초에 라온이가 웃으며 멈춤 (Activities.jsx EAT_SMILE_MS) */
 @media (prefers-reduced-motion: no-preference) {
-  .edu-joy-cake[data-bitten="true"] img:not([hidden]) {
-    animation: joy-cake-bite 420ms ease-out;
+  .edu-joy-cake[data-state="eating"] img {
+    animation: joy-cake-eat 2800ms ease-in-out both;
+  }
+  .edu-joy-cake[data-state="eating"] .joy-cake-whole {
+    animation-name: joy-cake-eat, joy-cake-whole-out;
+  }
+  .edu-joy-cake[data-state="eating"] .joy-cake-bitten {
+    animation-name: joy-cake-eat, joy-cake-bitten-in;
+  }
+  .edu-joy-intro[data-eating] .edu-intro-guide > .edu-portrait {
+    animation: joy-chew 1000ms ease-in-out 1500ms both;
   }
 }
-
-@keyframes joy-cake-bite {
-  from { transform: translate(-24%, -35%) scale(.94); }
-  to { transform: none; }
+@keyframes joy-cake-eat {
+  0% { translate: 0 0; scale: 1; }
+  32% { translate: -20% -30%; scale: 0.96; }
+  42% { translate: -24% -35%; scale: 0.94; }
+  50% { translate: -20% -30%; scale: 0.96; }
+  72%, 100% { translate: 0 0; scale: 1; }
+}
+@keyframes joy-cake-whole-out {
+  0%, 42% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+@keyframes joy-cake-bitten-in {
+  0%, 42% { opacity: 0; }
+  45%, 100% { opacity: 1; }
+}
+@keyframes joy-chew {
+  0%, 33%, 66%, 100% { translate: 0 0; }
+  16%, 50%, 83% { translate: 0 3px; }
 }
 
 .edu-joy-intro .edu-paper {
   grid-area: speech;
   justify-self: stretch;
-  padding: clamp(12px, min(3vw, 4cqh), 42px);
+  padding: var(--forest-card-padding);
 }
 
 .edu-joy-intro .edu-paper .edu-header:not(:last-child) {
-  margin-bottom: clamp(4px, 2cqh, 18px);
+  margin-bottom: var(--forest-space-3);
 }
 
-.edu-joy-intro .edu-header h1 {
-  font-size: clamp(1.25rem, min(3.5vw, 7cqh), 3rem);
-}
+/* 제목·글 크기, 줄 간격, 문단 간격: 학습 공통 카드 값 (.has-route .edu-board, design-tokens.css). */
 
-.edu-joy-intro .edu-paper p {
-  font-size: clamp(0.9rem, min(2.1vw, 4.5cqh), 1.65rem);
-}
-
+/* 기쁨 표정 사진: 예시 그림(.edu-joy-thought)과 같은 높이·같은 자리 (오른쪽 칸 가운데, 위에서 --forest-joy-photo-top). */
 .edu-joy-intro > .edu-figure {
   grid-area: illustration;
-  align-self: end;
-  width: min(100%, 46cqh, 370px);
-  margin: 0;
+  align-self: start;
+  width: var(--joy-figure-h);
+  margin: var(--forest-joy-photo-top) 0 0;
+}
+.edu-joy-intro > .edu-figure > .edu-emotion-card {
+  width: 100%;
+}
+/* 그림 속 얼굴 살펴보기 장면: 얼굴 그림만 조금(24px) 더 아래로. */
+.edu-joy-intro > .edu-figure {
+  position: relative;
+  margin-top: calc(var(--forest-joy-photo-top) + 24px);
+}
+/* 부위 표시 (Activities.jsx FaceSpot, 자리는 face_parts.json의 퍼센트): 그림 안쪽(카드 여백 7px + 테두리 1px
+   안)에서 부위 둘레에 따뜻한 주황 둥근 테두리, 그 바깥은 아주 살짝 어둡게. 0.5초 동안 서서히 나타나고, 바뀔 때는
+   앞 표시가 0.4초 동안 사라진 뒤 새 표시. 확대·깜빡임 없음. 움직임 줄이기면 바로 보인다. */
+.edu-face-spot {
+  position: absolute;
+  inset: 8px;
+  overflow: hidden;
+  border-radius: 13px;
+  pointer-events: none;
+}
+.edu-face-spot-ring {
+  position: absolute;
+  left: calc(var(--x) - var(--w) / 2);
+  top: calc(var(--y) - var(--h) / 2);
+  width: var(--w);
+  height: var(--h);
+  box-sizing: border-box;
+  border: 3px solid #e8892f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 100vmax #1f2a2024;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-face-spot-ring {
+    animation: edu-text-in 500ms ease-out both;
+  }
+  .edu-face-spot-ring.is-leaving {
+    animation: edu-text-out 400ms ease-out both;
+  }
 }
 
 .edu-joy-thought {
   grid-area: illustration;
-  align-self: end;
+  align-self: start;
   position: relative;
-  width: min(100%, 84cqh, 720px);
+  width: auto;
+  max-width: 100%;
+  height: var(--joy-figure-h);
   aspect-ratio: 768 / 540;
-  margin: 0;
+  margin: var(--forest-joy-photo-top) 0 0;
 }
 
 @media (orientation: portrait) {
   .edu-intro.edu-joy-intro:has(> figure) {
     grid-template:
       "illustration illustration" minmax(0, 1fr)
-      "lion speech" auto / minmax(0, 0.8fr) minmax(0, 1fr);
+      "lion speech" minmax(var(--intro-speech), auto) / minmax(0, 0.8fr) minmax(0, 1fr);
   }
 
   .edu-joy-intro:has(> figure) .edu-intro-guide > .edu-portrait {
     width: min(100%, 30cqh);
   }
 
-  .edu-joy-thought { width: min(100%, 72cqh, 720px); }
+  .edu-joy-thought { width: min(100%, 72cqh, 720px); height: auto; }
 }
 
 .edu-joy-thought span {
@@ -990,7 +1214,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(70px, 19%);
   align-items: end;
-  gap: clamp(8px, 2vw, 22px);
+  gap: var(--forest-space-3);
   width: min(100%, 810px);
 }
 
@@ -1026,7 +1250,7 @@
   z-index: 1;
   width: auto;
   max-width: 100%;
-  height: clamp(72px, 15vh, 145px);
+  height: var(--forest-lesson-raon-small);
   margin: 0 auto -6px;
 }
 
@@ -1052,7 +1276,7 @@
   gap: var(--forest-action-gap);
 }
 .edu-word-quiz .edu-paper {
-  padding-block: clamp(20px, 3vh, 32px);
+  padding-block: var(--forest-space-4);
 }
 .edu-word-quiz .edu-paper .edu-header:not(:last-child) {
   margin-block-end: 14px;
@@ -1117,7 +1341,7 @@
 }
 .praise-clearing .praise-actions .edu-secondary {
   border-radius: 100px;
-  font-size: clamp(18px, 1.8vw, 22px);
+  font-size: var(--forest-text-small);
 }
 .praise-sticker {
   display: flex;
@@ -1127,14 +1351,15 @@
   background: #e1eddf;
   border-color: #355f4b;
 }
+/* 보조 버튼(크림색 바탕, 초록 글자): 옆의 주요 버튼과 같은 높이·모서리 */
 .praise-actions .edu-secondary {
-  min-height: var(--forest-touch);
-  padding: 10px 15px;
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
   border: 1px solid var(--edu-line);
-  border-radius: var(--forest-button-radius);
+  border-radius: var(--forest-primary-radius);
   background: #fff6df;
   color: #355f4b;
-  font-size: 1rem;
+  font-size: var(--forest-text-small);
   font-weight: 700;
   cursor: pointer;
 }
@@ -1214,7 +1439,7 @@
   gap: 4px;
   text-align: center;
   font-weight: 650;
-  font-size: clamp(0.76rem, 1.6vw, 0.95rem);
+  font-size: var(--forest-text-small);
 }
 .edu-sticker-calendar li + li {
   border-inline-start: 1px solid #e3d7b7;
@@ -1290,7 +1515,7 @@
   width: min(100%, 1140px);
   grid-template: "illustration instruction" auto / minmax(0, 1.05fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(16px, 4vw, 60px);
+  gap: var(--forest-space-5);
 }
 
 .edu-mirror-pages {
@@ -1310,7 +1535,7 @@
 }
 
 .edu-mirror-pages > .edu-mirror-figure:only-child {
-  width: min(100%, 510px);
+  width: var(--forest-lesson-photo);
   justify-self: end;
 }
 
@@ -1331,17 +1556,18 @@
 
 .edu-mirror-book .edu-mirror-figure > .edu-mirror-zoom {
   position: absolute;
-  inset: auto 12px 12px auto;
+  inset: auto 24px 24px auto;
   display: grid;
   place-items: center;
   min-width: 48px;
   min-height: 48px;
   padding: 0;
-  border: 1px solid #fff9e5;
-  border-radius: 14px;
-  background: #fffaed;
-  color: #234837;
-  box-shadow: 0 3px 12px #172d3440;
+  /* 학습 공통 카드와 같은 색·테두리·모서리·그림자 */
+  border: 2px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  color: var(--forest-ink);
+  box-shadow: var(--forest-card-shadow);
 }
 
 .edu-mirror-book .edu-mirror-zoom:hover { background: #e3efd9; }
@@ -1359,29 +1585,54 @@
   width: auto;
   grid-area: friend;
   max-width: 100%;
-  height: clamp(110px, 32dvh, 305px);
-  margin: 0 0 -8px;
+  height: var(--forest-lesson-raon-small);
+  margin: 0 0 18px;
 }
 
 .edu-mirror-book .edu-paper {
+  position: relative;
   width: 100%;
-  padding: clamp(14px, 3vw, 30px);
-  border: 1px solid #e4d7ab;
-  border-radius: 24px;
-  background: #fffdf3;
-  box-shadow: 0 10px 24px #24473332;
+}
+/* 표정 거울 말풍선: 감정 탐색 라온이 말풍선과 같은 카드에, 위의 라온이를 향한 꼬리 (이름표 없음). */
+.edu-mirror-book .edu-board-guide > .edu-paper::before,
+.edu-mirror-book .edu-board-guide > .edu-paper::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  border-style: solid;
+  border-color: transparent;
+}
+.edu-mirror-book .edu-board-guide > .edu-paper::before {
+  bottom: 100%;
+  border-width: 0 14px 18px;
+  border-bottom-color: var(--forest-card-edge);
+}
+.edu-mirror-book .edu-board-guide > .edu-paper::after {
+  bottom: calc(100% - 3px);
+  border-width: 0 11px 15px;
+  border-bottom-color: var(--forest-card);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-mirror-book .edu-board-guide > .edu-paper {
+    animation: edu-text-in 400ms ease-out both;
+  }
+  .edu-mirror-book .edu-mirror-line {
+    animation: edu-text-in 350ms ease-out both;
+  }
+  .edu-mirror-book .edu-mirror-line.is-leaving {
+    animation: edu-text-out 250ms ease-out both;
+  }
 }
 
 .edu-mirror-book .edu-paper .edu-header {
   padding: 0;
-  margin-bottom: clamp(8px, 2dvh, 18px);
+  margin-bottom: var(--forest-space-3);
 }
 
 .edu-mirror-book .edu-header h1 {
-  font-size: clamp(1rem, 2.55vw, 2.55rem);
-  line-height: 1.16;
   text-align: center;
-  white-space: nowrap;
+  word-break: keep-all;
 }
 
 .edu-mirror-book :is(.edu-response-copy, .edu-camera-status) {
@@ -1392,7 +1643,7 @@
   margin-bottom: 6px;
   align-self: center;
   justify-content: center;
-  font-size: clamp(1.5rem, 4dvh, 2.15rem);
+  font-size: var(--forest-text-display);
 }
 
 .edu-mirror-book .edu-mirror-actions {
@@ -1403,17 +1654,18 @@
 .edu-mirror-book .edu-mirror-actions > button {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   min-height: 48px;
   margin: 0;
-  padding: 8px 14px;
-  border-radius: 12px;
   font-weight: 700;
 }
 
+.edu-mirror-book .edu-mirror-actions > .edu-primary {
+  margin-inline-start: 0;
+}
+
 .edu-mirror-book .edu-mirror-actions .edu-mirror-camera-button {
-  justify-content: center;
   background: #edf3e7;
   border-color: #cadbc2;
   color: #254a38;
@@ -1434,7 +1686,7 @@
     width: min(100%, 1420px);
     grid-template-areas: "reference camera instruction";
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(12px, 2vw, 30px);
+    gap: var(--forest-space-4);
   }
 
   .edu-mirror-pages:has(.edu-camera) { display: contents; }
@@ -1455,21 +1707,17 @@
   .edu-mirror-book:has(.edu-camera) .edu-board-guide > .edu-portrait {
     height: clamp(105px, 26dvh, 265px);
   }
-
-  .edu-mirror-book:has(.edu-camera) .edu-header h1 {
-    font-size: clamp(1.15rem, 2.15vw, 2.2rem);
-  }
 }
 
 @media (orientation: portrait) {
   .edu-board.edu-mirror-book {
-    width: min(100%, 650px);
+    width: min(100%, var(--forest-lesson-card-width));
     grid-template: "illustration" auto "instruction" auto / minmax(0, 1fr);
     gap: 10px;
   }
 
   .edu-mirror-pages > .edu-mirror-figure:only-child {
-    width: min(100%, 46dvh, 480px);
+    width: var(--forest-lesson-photo);
     justify-self: center;
   }
 
@@ -1504,16 +1752,12 @@
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
-  gap: clamp(12px, 2vw, 30px);
+  gap: var(--forest-space-4);
   max-width: 1100px;
 }
 .edu-mirror-result .edu-paper {
   grid-area: auto;
   width: 100%;
-  padding: clamp(12px, 2vw, 24px);
-}
-.edu-mirror-result .edu-header h1 {
-  font-size: clamp(1.4rem, 3vw, 2.6rem);
 }
 .edu-mirror-result .edu-mirror-result-friend {
   width: 100%;
@@ -1535,7 +1779,7 @@
   background: var(--edu-paper);
 }
 .edu-mirror-result .edu-mirror-result-bubble {
-  padding: clamp(6px, 1vw, 12px);
+  padding: var(--forest-space-2);
 }
 .edu-mirror-result .edu-mirror-result-bubble .edu-mirror-letter {
   display: grid;
@@ -1573,8 +1817,8 @@
   width: fit-content;
   padding: 5px 10px;
   border-radius: 999px;
-  gap: clamp(6px, 2vw, 18px);
-  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  gap: var(--forest-space-3);
+  font-size: var(--forest-text-display);
   background: radial-gradient(ellipse, #fffbe4, #f7e6ae);
   box-shadow: 0 0 14px #eecb6373;
 }
@@ -1624,13 +1868,13 @@
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
   justify-items: center;
-  gap: clamp(12px, 3vw, 44px);
+  gap: var(--forest-space-5);
 }
 
 .joy-quiz-image {
-  width: min(100%, 72cqh, 470px);
+  width: var(--forest-lesson-photo);
   margin: 0;
-  padding: clamp(5px, 1vw, 11px);
+  padding: var(--forest-space-2);
   border-radius: clamp(18px, 3vw, 36px);
   background: #fff7dc;
   box-shadow: 0 10px 24px #193d3b44;
@@ -1642,8 +1886,8 @@
 .joy-quiz-card {
   width: 100%;
   display: grid;
-  gap: clamp(8px, 2cqh, 22px);
-  padding: clamp(12px, min(3.5vw, 4cqh), 36px);
+  gap: var(--forest-space-3);
+  padding: var(--forest-space-4);
   border-radius: clamp(20px, 3vw, 38px);
   background: #fffdf1;
   box-shadow: 0 12px 30px #24473340;
@@ -1652,67 +1896,86 @@
 .joy-quiz-line {
   display: flex;
   align-items: center;
-  gap: clamp(8px, 2vw, 20px);
-  padding: clamp(5px, 1.5cqh, 14px);
+  gap: var(--forest-space-3);
+  padding: var(--forest-space-2);
   border-radius: 24px;
   background: #ecf3dc;
 }
 
 .joy-quiz-line .edu-portrait { flex: none; width: clamp(35px, 9cqh, 90px); }
-.joy-quiz-line p { margin: 0; font-size: clamp(.9rem, min(2vw, 4.4cqh), 1.35rem); }
+.joy-quiz-line p { margin: 0; font-size: var(--forest-text-body); }
 .joy-quiz h1 {
   margin: 0;
-  font: 400 clamp(1.25rem, min(3.6vw, 6.2cqh), 2.55rem)/1.2 var(--display);
+  font: var(--display-weight) var(--forest-title-size)/1.22 var(--display);
+  letter-spacing: -0.045em;
+  color: var(--edu-ink);
 }
 
 .joy-quiz .joy-quiz-card {
   padding: 0;
   background: none;
   box-shadow: none;
-  gap: clamp(6px, 1.8cqh, 18px);
+  gap: var(--forest-space-3);
 }
 
 .joy-quiz .joy-quiz-line {
   justify-content: flex-start;
-  padding: 0 clamp(4px, 1vw, 14px);
+  padding: 0 var(--forest-space-2);
   background: transparent;
-  gap: clamp(14px, 2.1vw, 26px);
+  gap: var(--forest-space-3);
 }
 
 .joy-quiz .joy-quiz-line .edu-portrait {
-  width: clamp(48px, 14cqh, 116px);
+  width: calc(var(--forest-lesson-raon-small) * 590 / 724);
 }
 
+/* 라온이 말: 감정 탐색·동화 말풍선과 같은 카드 색·테두리·그림자, 꼬리는 왼쪽의 라온이 쪽으로. */
 .joy-quiz .joy-quiz-line p {
-  --quiz-bubble: #fffcf1;
   position: relative;
   width: fit-content;
-  padding: clamp(8px, 2cqh, 16px) clamp(14px, 2vw, 24px);
-  border-radius: 22px 22px 22px 7px;
-  background: var(--quiz-bubble);
-  box-shadow: 0 4px 12px #24473324;
-  line-height: 1.4;
+  padding: var(--forest-bubble-padding);
+  border: 2px solid var(--forest-bubble-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  box-shadow: var(--forest-card-shadow);
+  color: var(--forest-ink);
+  font-size: var(--forest-prompt-size);
+  font-weight: 650;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.joy-quiz .joy-quiz-line p::before,
+.joy-quiz .joy-quiz-line p::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  border-style: solid;
+  border-color: transparent;
 }
 
 .joy-quiz .joy-quiz-line p::before {
-  content: "";
-  position: absolute;
-  right: calc(100% - 1px);
-  bottom: 10px;
-  width: 12px;
-  height: 14px;
-  background: var(--quiz-bubble);
-  clip-path: polygon(0 72%, 100% 0, 100% 100%);
+  right: 100%;
+  border-width: 14px 18px 14px 0;
+  border-right-color: var(--forest-bubble-edge);
 }
 
+.joy-quiz .joy-quiz-line p::after {
+  right: calc(100% - 1px);
+  border-width: 11px 15px 11px 0;
+  border-right-color: var(--forest-card);
+}
+
+/* 질문 카드: 학습 공통 카드 (.edu-paper와 같은 값). */
 .joy-quiz-question {
   display: grid;
-  gap: clamp(10px, 3cqh, 26px);
-  padding: clamp(13px, min(3vw, 4cqh), 36px);
-  border-radius: clamp(18px, 2.6vw, 34px);
-  border: 1px solid #e4c97d;
-  background: #fff9e8;
-  box-shadow: 0 5px 0 #ddc383, 0 11px 26px #24473332;
+  gap: var(--forest-space-3);
+  padding: var(--forest-card-padding);
+  border-radius: var(--forest-card-radius);
+  border: 2px solid var(--forest-card-edge);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--edu-paper);
+  box-shadow: var(--forest-card-shadow);
 }
 
 .joy-quiz-question h1 { text-wrap: balance; }
@@ -1720,38 +1983,22 @@
 .joy-quiz-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(8px, 1.4vw, 16px);
+  gap: var(--forest-space-2);
 }
 
 .joy-quiz-choices button {
-  display: flex;
-  align-items: center;
   justify-content: center;
   gap: .4em;
-  min-height: 48px;
-  padding: clamp(7px, 2cqh, 16px) 8px;
-  border: 1px solid #a9c5a2;
-  border-radius: 16px;
-  color: #214732;
-  background: #e3efd9;
-  box-shadow: 0 3px 0 #a6be9b;
-  font: 400 clamp(1.15rem, min(2.4vw, 5cqh), 1.8rem)/1.15 var(--display);
+  text-align: center;
 }
 
-.joy-quiz-choices button:hover:not(:disabled) { background: #d1e7c5; }
-.joy-quiz-choices button:active:not(:disabled) { transform: translateY(2px); }
-.joy-quiz-choices button[data-result="correct"] { background: #2b624a; color: #fffdf4; }
-.joy-quiz-choices button[data-result="retry"] {
-  border-color: #d3b475;
-  background: #f8eed6;
-  box-shadow: 0 3px 0 #d3b475;
-}
+/* 보기 버튼: 앱의 공통 선택 버튼 .edu-choice 그대로 (맞힌 보기 .is-selected, 틀린 보기 .is-wrong). */
 
 
 @media (orientation: portrait) {
   .joy-quiz { grid-template-columns: minmax(0, 1fr); gap: clamp(10px, 2cqh, 24px); }
   .joy-quiz-image { width: min(75%, 45cqh, 430px); }
-  .joy-quiz-card { max-width: 600px; }
+  .joy-quiz-card { max-width: var(--forest-lesson-card-width); }
 }
 
 @media (max-width: 740px) {
@@ -1764,7 +2011,7 @@
 
 @media (orientation: landscape) and (max-height: 440px) {
   .joy-quiz .joy-quiz-line .edu-portrait { width: 36px; }
-  .joy-quiz .joy-quiz-line p { padding-block: 5px; }
+  .joy-quiz .joy-quiz-line p { padding-block: 6px; }
   .joy-quiz-question { gap: 6px; padding-block: 8px; }
 }
 
@@ -1780,7 +2027,7 @@
   width: 100%;
   height: 100%;
 }
-/* Building: lean toward the castle and a small hop per block (1.2 s), then one happy wiggle. */
+/* Building: lean toward the castle and a small hop per block (1.2 s). No wiggle after the last. */
 .joy-raon[data-move='hop-a'] { animation: joy-hop-a 1200ms ease-in-out both; }
 .joy-raon[data-move='hop-b'] { animation: joy-hop-b 1200ms ease-in-out both; }
 .joy-raon[data-move='carry'] { animation: joy-carry 3400ms ease-in-out both; }
@@ -1788,7 +2035,8 @@
   0%, 14.7% { transform: none; }
   73.5%, 85.3% { transform: rotate(7deg); }
 }
-.joy-raon[data-move='hop-last'] { animation: joy-hop-a 1200ms ease-in-out, joy-wiggle 900ms ease-in-out 1200ms; }
+/* 마지막 블록: 다른 블록과 같은 작은 깡충 한 번만 (응원 부탁 대사 앞의 큰 흔들기는 뺐다) */
+.joy-raon[data-move='hop-last'] { animation: joy-hop-a 1200ms ease-in-out both; }
 @keyframes joy-hop-a {
   0%, 100% { transform: none; }
   25% { transform: rotate(6deg); }
@@ -1800,13 +2048,6 @@
   25% { transform: rotate(6deg); }
   45% { transform: rotate(4deg) translateY(-7%); }
   65% { transform: rotate(2deg); }
-}
-@keyframes joy-wiggle {
-  0%, 100% { transform: none; }
-  20% { transform: rotate(-7deg); }
-  45% { transform: rotate(7deg); }
-  70% { transform: rotate(-4deg); }
-  85% { transform: rotate(3deg); }
 }
 .joy-castle {
   position: absolute;
@@ -1943,18 +2184,11 @@
   max-width: min(560px, 100%);
   margin: 0;
 }
-/* The tales' own buttons and choices, bigger here: 80px high, 24px, at least 280px wide (the choices 320px). */
+/* The tales' own buttons: the lesson buttons' height, padding, size and round ends (.has-route .edu-board,
+   design-tokens.css --forest-lesson-action-*), at least 280px wide (the choices 320px). */
 .joy-paper :is(.edu-primary, .edu-secondary, .edu-reply) {
-  min-height: 80px;
   min-width: min(280px, calc(50vw - 22px));
-  font-size: 24px;
   margin: 0;
-}
-/* The buttons as on the mirror screen (.edu-mirror-book): round ends, its padding and the main button's inset
-   shadow; colours, edges and hover / press are the .edu-board button rules themselves. */
-.joy-paper :is(.edu-primary, .edu-secondary) {
-  border-radius: 999px;
-  padding: 10px 15px;
 }
 .joy-paper .edu-primary {
   box-shadow: inset 0 -3px 0 #164a35;
@@ -1998,17 +2232,70 @@
 .joy-card-words {
   display: block;
   padding: 8px 4px 4px;
-  font-size: 24px;
+  font-size: var(--forest-lesson-action-size);
+  line-height: 1.3;
   text-align: center;
+  word-break: keep-all;
 }
-.joy-choices .edu-picture-choice.is-wrong {
-  animation: joy-shake 420ms ease-in-out;
+/* 화면 5 (무엇 때문에 기뻤을까): 두 그림 카드는 라온이 발 아래 자리에 맞는 높이(--joy-card)로, 라온이와 성은
+   그 위에 서서 가려지지 않는다. 카드는 그림보다 넓게(글이 한두 줄에 들어가게), 사이도 넉넉히. */
+.joy-board[data-joy-screen='5'] {
+  --joy-card: min(22cqh, 24vw, 180px);
+  --joy-ease: cubic-bezier(0.65, 0, 0.35, 1);
 }
-@keyframes joy-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
+.joy-board[data-joy-screen='5'] .joy-paper .joy-choices {
+  width: calc(var(--joy-card) * 2.9 + 40px);
+  max-width: calc(100vw - 24px);
+  gap: 40px;
+}
+.joy-board[data-joy-screen='5'] .joy-paper .joy-card-picture {
+  width: var(--joy-card);
+  margin-inline: auto;
+}
+.joy-board[data-joy-screen='5'] .tale-diorama .tale-cast {
+  --joy-floor: calc(4% + var(--joy-card) + 100px);
+  --joy-room: calc(var(--joy-floor) + 140px + clamp(14px, 2.4vh, 30px));
+  bottom: var(--joy-floor);
+}
+/* 맞는 카드를 고르면: 두 카드는 사라지고, 고른 카드가 라온이와 블록 성 오른쪽에 나란히 선다(.joy-picked).
+   라온이·성·카드 셋이 함께 움직여 화면 가운데에 자리 잡는다 (셋의 너비: 라온이·성 1.3586, 사이 0.08,
+   카드 0.55, 라온이 키(--joy-h) 기준). */
+.joy-board[data-joy-screen='5']:has(.joy-choices .is-selected) .tale-diorama .tale-cast {
+  --joy-floor: max(18%, calc(4% + 92px));
+  --joy-room: calc(18% + 140px + clamp(14px, 2.4vh, 30px));
+  left: calc(50% - var(--joy-h) * 1.28);
+}
+.joy-board[data-joy-screen='5']:has(.joy-choices .is-selected) .joy-paper {
+  visibility: hidden;
+  opacity: 0;
+}
+.joy-picked {
+  position: absolute;
+  left: 196%;
+  bottom: 0;
+  width: 69%;
+  pointer-events: none;
+}
+.joy-picked > .edu-picture-choice {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .joy-board[data-joy-screen='5'] .tale-diorama .tale-cast {
+    transition: bottom 700ms var(--joy-ease), height 700ms var(--joy-ease), left 700ms var(--joy-ease);
+  }
+  .joy-board[data-joy-screen='5'] .joy-paper {
+    transition: opacity 300ms ease, visibility 0s 300ms;
+  }
+  .joy-board[data-joy-screen='5'] .joy-paper .joy-choices {
+    transition: width 700ms var(--joy-ease);
+  }
+  .joy-picked {
+    animation: joy-picked-in 700ms var(--joy-ease) both;
+  }
+}
+@keyframes joy-picked-in {
+  from { opacity: 0; translate: -40% 45%; scale: 0.85; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .joy-castle-red, .joy-castle-red > img, .joy-stage, .joy-spark, .joy-choices .edu-picture-choice.is-wrong, .joy-raon[data-move] { animation: none; }
+  .joy-castle-red, .joy-castle-red > img, .joy-stage, .joy-spark, .joy-raon[data-move], .joy-picked { animation: none; }
 }

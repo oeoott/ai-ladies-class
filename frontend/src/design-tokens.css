@@ -11,6 +11,10 @@
   --forest-card-edge: #d5ba87;
   --forest-card-shadow: inset 0 0 0 4px #fff2ce, 0 4px 0 #b998699e, 0 12px 28px #29412626;
   --forest-card-radius: 26px 32px 24px 29px;
+  /* 작은 상자(위쪽 버튼)용 얇은 그림자: 카드와 같은 색, 아래 두께만 얇게 */
+  --forest-card-shadow-thin: inset 0 0 0 2px #fff2ce, 0 2px 0 #b998699e, 0 6px 14px #29412626;
+  /* 진행판·위쪽 버튼: 더 연한 그림자 */
+  --forest-progress-shadow: 0 1px 0 #b9986966, 0 4px 12px #2941261a;
   --forest-toolbar: #fff8e7;
   --forest-trail: #f9f4df;
   --forest-focus: #155da4;
@@ -25,4 +29,53 @@
   --forest-body-size: clamp(1rem, 1.8vw, 1.15rem);
   --forest-prompt-size: clamp(1.2rem, 2.3vw, 1.55rem);
   --forest-travel: 650ms;
+
+  /* 글자 크기 4단계 (학습 1·2·3과 완료 화면은 이 값만 쓴다). cqh는 쓰는 곳의 컨테이너 높이(없으면 화면 높이).
+     iPad 가로 1180×820에서 약: 큰 제목 58px / 제목 41px / 본문 28px / 작은 글씨 22px */
+  --forest-text-display: clamp(2.2rem, min(5vw, 10cqh), 3.6rem);
+  --forest-text-title: clamp(1.4rem, min(3.5vw, 7cqh), 3rem);
+  --forest-text-body: clamp(1.2rem, min(2.4vw, 5cqh), 1.9rem);
+  --forest-text-small: clamp(1rem, min(1.9vw, 4cqh), 1.35rem);
+  /* 여백 5단계. iPad 가로에서 약: 8 / 14 / 24 / 35 / 47px */
+  --forest-space-1: clamp(4px, 0.7vw, 8px);
+  --forest-space-2: clamp(8px, 1.2vw, 14px);
+  --forest-space-3: clamp(12px, 2vw, 24px);
+  --forest-space-4: clamp(14px, min(3vw, 4cqh), 42px);
+  --forest-space-5: clamp(18px, 4vw, 64px);
+  /* 크기 기준: 카드 최대 너비, 사진(감정 사진·예시 그림) 너비, 큰 라온이(혼자 서 있는 장면) 키,
+     작은 라온이(카드 위·말 옆) 키 */
+  --forest-lesson-card-width: 640px;
+  --forest-lesson-photo: min(100%, 70cqh, 500px);
+  /* 감정 탐색 도입부 그림(기쁨 표정 사진, 기쁜 상황 예시 그림): 두 장면이 같은 높이·같은 자리
+     (오른쪽 칸 가운데, 위에서 --forest-joy-photo-top) */
+  --forest-joy-photo: min(58cqh, 400px);
+  --forest-joy-photo-top: var(--forest-space-5);
+  --forest-lesson-raon: min(78cqh, 60vh, 560px);
+  --forest-lesson-raon-small: clamp(72px, 18vh, 150px);
+
+  /* 학습 1·2·3과 완료 화면의 공통 카드 (기준: 감정 탐색 '기쁨' 설명 카드). 색·테두리·그림자·모서리는 위의
+     --forest-card* 그대로. */
+  --forest-lesson-card-padding: var(--forest-space-4);
+  --forest-lesson-title-size: var(--forest-text-title);
+  --forest-lesson-text-size: var(--forest-text-body);
+  --forest-lesson-leading: 1.5;
+  --forest-lesson-paragraph-gap: 0.75em;
+  /* 학습 화면의 보기·주요 버튼 공통 (DESIGN-SYSTEM.md: 학습 버튼 최소 높이 56px) */
+  --forest-lesson-action-height: 56px;
+  --forest-lesson-action-padding: var(--forest-space-2) var(--forest-space-3);
+  --forest-lesson-action-size: var(--forest-text-small);
+  --forest-lesson-action-radius: var(--forest-pill-radius);
+  /* 주요 버튼 공통 (기준: 완료 화면 '다음으로' .edu-primary): 본문 글꼴 굵기 700, 작은 글씨 크기, 높이 56px,
+     알약 모서리, 아래 3px 그림자, 아이콘은 글자 크기·선 굵기 2.5·글자와 8px */
+  --forest-primary-height: var(--forest-lesson-action-height);
+  --forest-primary-padding: var(--forest-space-2) var(--forest-space-3);
+  --forest-primary-radius: var(--forest-pill-radius);
+  --forest-primary-shadow: 0 3px 0 #164a35;
+  --forest-primary-size: var(--forest-text-small);
+  --forest-primary-weight: 700;
+  --forest-primary-gap: 8px;
+  --forest-primary-icon-stroke: 2.5;
+  /* 친구 말풍선 공통 (기준: 감정 탐색 라온이 말풍선): 다른 카드와 같은 테두리 색 */
+  --forest-bubble-edge: var(--forest-card-edge);
+  --forest-bubble-padding: var(--forest-space-2) var(--forest-space-3);
 }

@@ -464,7 +464,7 @@
   grid-column: 2;
   text-align: center;
   font-family: var(--display);
-  font-weight: 400;
+  font-weight: var(--display-weight);
   font-size: clamp(1.3rem, 4.4vw, 2rem);
 }
 .forest-panel.is-together .forest-panel-head .forest-panel-iconbtn {
@@ -1031,4 +1031,27 @@
 .forest-practice-level button[aria-pressed="true"] {
   background: #e1eddf;
   border-color: #355f4b;
+}
+
+/* 온보딩 주요 버튼 (학습 진단·모험 시작, 친구 인사 '함께 시작하기', 친구 꾸미기 완료): 완료 화면 '다음으로'와 같은
+   공통 값 (design-tokens.css --forest-primary-*). 색은 화면마다 그대로. */
+.precheck-footer > .forest-panel-primary.forest-panel-primary,
+.forest-panel.is-friendHello .forest-panel-primary,
+.forest-panel .friend-studio > .forest-panel-primary {
+  gap: var(--forest-primary-gap);
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  box-shadow: var(--forest-primary-shadow);
+  font-family: inherit;
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+  line-height: 1.25;
+}
+:is(.precheck-footer > .forest-panel-primary, .forest-panel.is-friendHello .forest-panel-primary,
+  .forest-panel .friend-studio > .forest-panel-primary) svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  stroke-width: var(--forest-primary-icon-stroke);
 }

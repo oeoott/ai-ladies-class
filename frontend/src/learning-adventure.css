@@ -62,6 +62,7 @@
 
 .adventure-level strong {
   font-family: var(--display);
+  font-weight: var(--display-weight);
   font-size: 4rem;
   line-height: 1;
 }

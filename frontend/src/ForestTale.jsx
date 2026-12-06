@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
+import { useSwapText } from './narration.js'
+import { phrasesOf, sentencesOf } from './phrases.js'
 import { FOOT_ROOM, FRIEND_HALF_WIDTH, FRIEND_SHARE, GROUND, MOST_FRIEND, PICTURE, REGION, STANDING, VISIBLE, dodge, drawnBox,
   fitPosition, inPolygon, nearestPlace } from './taleLayout.js'
 import './forest-tale.css'
@@ -97,6 +99,8 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
   // A new emotion without its own props shows the tale picture only (taleBackgrounds.js).
   const Props = scenery[feeling] || (() => null)
   const figure = useRef(null)
+  // 말풍선 글: 바뀔 때 앞 글이 0.25초 동안 사라진 뒤 새 글이 나온다 (forest-tale.css .tale-speech).
+  const said = useSwapText(speech || '')
   // Place the friend and the props on the picture: again when the screen changes size or turns, when the
   // picture loads and when the scene changes (a prop moves, the card grows).
   useLayoutEffect(() => {
@@ -268,9 +272,16 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
       >
         <div className="tale-cast">
           {children}
-          {speech && (
-            <p className={'tale-speech' + (speechTurn === 'friend' ? ' is-turn' : speechTurn === 'me' ? ' is-rest' : '')}
-              role={speechLive ? 'status' : undefined}>{speech}</p>
+          {said.shown && (
+            <p className={'tale-speech' + (speechTurn === 'me' ? ' is-rest' : '') + (said.leaving ? ' is-leaving' : '')}
+              role={speechLive ? 'status' : undefined}>
+              {/* 의미 단위로 줄 바꾸기 (감정 탐색 말풍선과 같은 규칙, phrases.js); 한 줄이 넘치면 줄 길이를 고르게 */}
+              <span className="tale-speech-text" key={said.shown}>
+                {(said.shown.includes('\n') ? said.shown.split('\n') : sentencesOf(said.shown).flatMap(phrasesOf)).map((phrase, index) => (
+                  <span className="tale-speech-line" key={index}>{phrase}</span>
+                ))}
+              </span>
+            </p>
           )}
         </div>
         <div className="tale-props" aria-hidden="true">

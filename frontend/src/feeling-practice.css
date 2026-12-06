@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   align-items: end;
-  column-gap: clamp(6px, 1vw, 20px);
+  column-gap: var(--forest-space-3);
 }
 .practice-field-friend {
   display: grid;
@@ -49,7 +49,7 @@
   border: 1px solid #d6c098;
   border-radius: var(--forest-pill-radius);
   background: #fff7dd;
-  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+  font-size: var(--forest-text-small);
   font-weight: 650;
   line-height: 1.25;
   box-shadow: 0 2px 0 #92826180;

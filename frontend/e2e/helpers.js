@@ -226,7 +226,7 @@ export async function emotionLesson(page, topicId, level, { tryWrong = true } = 
   await button(page, '감정 탐색 마치기').click()
   await expect(heading(page, '감정 탐색을 마쳤어요')).toBeVisible()
   await expect(page.getByText('표정을 살펴보고 마음을 설명하는 말을 찾았어요!')).toBeVisible()
-  await button(page, '다음 학습 시작').click()
+  await button(page, '다음으로').click()
 }
 
 // Lesson 2. camera: turn the fake camera on before finishing.
@@ -245,7 +245,7 @@ export async function mirrorLesson(page, topicId, { camera = false } = {}) {
   await expect(page.getByText(way.answer)).toBeVisible()
   await button(page, '연습 마치기').click()
   await expect(heading(page, '표정 거울을 마쳤어요')).toBeVisible()
-  await button(page, '다음 학습 시작').click()
+  await button(page, '다음으로').click()
 }
 
 // Lesson 3 up to the talk question: three pages, the scene, one action and its result.

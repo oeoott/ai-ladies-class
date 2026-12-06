@@ -206,7 +206,7 @@
   padding-bottom: 0.9em;
   color: var(--forest-ink);
   background-image: url('./assets/tale-objects/ginkgo.webp');
-  font: 400 clamp(24px, 4vh, 36px) / 1 var(--display);
+  font: var(--display-weight) var(--forest-text-title) / 1 var(--display);
   transform: rotate(-8deg);
   opacity: 0;
 }
@@ -380,7 +380,7 @@
 .edu-board:has(.tale-figure) .edu-paper .edu-note {
   max-width: 34em;
   color: var(--forest-muted);
-  font-size: 0.95rem;
+  font-size: var(--forest-text-small);
   font-weight: 600;
   line-height: 1.6;
 }
@@ -394,7 +394,7 @@
 }
 .edu-board:has(.tale-figure) .edu-reply {
   padding: 12px 18px;
-  font-size: 1.125rem;
+  font-size: var(--forest-text-small);
 }
 /* '내가 한 말': the child's own words as a quote card right under the story, on the left and as wide as its words,
    in the colours of a chosen answer (.edu-choice.is-selected), body size, with a small tail at its lower left
@@ -436,7 +436,7 @@
 }
 .edu-board:has(.tale-figure) .edu-said-label {
   color: var(--forest-muted);
-  font-size: 0.85rem;
+  font-size: var(--forest-text-small);
   font-weight: 600;
 }
 .edu-board:has(.tale-figure) .edu-story-voice {
@@ -482,17 +482,17 @@
   border-radius: var(--forest-pill-radius);
   background: #edf5ec;
   color: var(--edu-green);
-  font-size: 1.125rem;
+  font-size: var(--forest-text-small);
   font-weight: 700;
   line-height: 1.5;
 }
 /* 18px or more for everything the child reads or taps in the talk. */
 .edu-board:has(.tale-figure) .edu-talk .edu-prompt {
   margin: 0;
-  font-size: max(1.125rem, var(--forest-prompt-size));
+  font-size: var(--forest-text-body);
 }
 .edu-board:has(.tale-figure) .edu-talk button {
-  font-size: 1.125rem;
+  font-size: var(--forest-text-small);
 }
 .edu-board:has(.tale-figure) .edu-talk-help {
   align-self: flex-start;
@@ -535,7 +535,7 @@
 }
 .edu-board:has(.tale-figure) .edu-talk-listening {
   color: var(--edu-green);
-  font-size: 1.125rem;
+  font-size: var(--forest-text-small);
 }
 .edu-board:has(.tale-figure) .edu-talk-face {
   display: grid;
@@ -544,14 +544,7 @@
 }
 .edu-board:has(.tale-figure) .edu-talk-note {
   margin: 0;
-  font-size: 1.125rem;
-}
-.tale-speech.is-turn {
-  border-color: var(--forest-action);
-  box-shadow: 0 0 0 1px var(--forest-action);
-}
-.tale-speech.is-turn::before {
-  border-top-color: var(--forest-action);
+  font-size: var(--forest-text-small);
 }
 .tale-speech.is-rest {
   opacity: 0.72;
@@ -565,7 +558,7 @@
   .edu-board:has(.tale-figure) .edu-talk-mine {
     min-height: 48px;
     padding-block: 6px;
-    font-size: 1.125rem;
+    font-size: var(--forest-text-body);
   }
   .edu-board:has(.tale-figure) .edu-talk-choices {
     display: flex;
@@ -588,7 +581,7 @@
     padding-block: 0;
   }
   .edu-board:has(.tale-figure) .edu-talk .edu-prompt {
-    font-size: 1.125rem;
+    font-size: var(--forest-text-body);
     line-height: 1.4;
   }
 }
@@ -609,7 +602,7 @@
     padding: 14px 20px;
   }
   .edu-board:has(.tale-figure) .edu-header h1 {
-    font-size: 1.45rem;
+    font-size: var(--forest-text-title);
   }
   .edu-board:has(.tale-figure) .edu-paper .edu-header:not(:last-child) {
     margin-bottom: 10px;
@@ -632,12 +625,15 @@
   translate: -50% 0;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(380px, 92vw);
+  /* 본문 크기(약 28px)에서 의미 단위 한 줄(약 14자)이 들어가는 너비 */
+  max-width: min(460px, 92vw);
   margin: 0;
   padding: 16px 24px;
+  /* 감정 탐색 라온이 말풍선(.edu-joy-intro .edu-intro-card)과 같은 카드 색·테두리·그림자, 같은 꼬리, 같은 페이드 */
   border: 2px solid var(--forest-card-edge);
   border-radius: var(--forest-card-radius);
-  background: var(--forest-card);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  box-shadow: var(--forest-card-shadow);
   color: var(--forest-ink);
   font-size: var(--forest-prompt-size);
   font-weight: 650;
@@ -666,6 +662,26 @@
   border-width: 15px 11px 0;
   border-top-color: var(--forest-card);
 }
+.tale-speech-text {
+  display: block;
+}
+/* 의미 단위 한 줄씩. 넘치면 두 줄 길이를 고르게(한 글자만 넘어가지 않게), 단어 중간에서는 끊지 않는다. */
+.tale-speech-line {
+  display: block;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tale-speech {
+    animation: edu-text-in 400ms ease-out both;
+  }
+  .tale-speech-text {
+    animation: edu-text-in 350ms ease-out both;
+  }
+  .tale-speech.is-leaving .tale-speech-text {
+    animation: edu-text-out 250ms ease-out both;
+  }
+}
 
 /* 기쁨 동화 블록 성 쌓기 (room picture 870x341, drawn 2.4x on the iPad landscape, 3.46x portrait): the friend the
    same size as in 슬픔·놀람 (41% / 24% of the screen height); the friend and the castle together in the middle of
@@ -673,4 +689,10 @@
 .tale-diorama[data-world='joy-block'] { --cast-h: 141; --cast-u: 338.8; --cast-v: 250; }
 @media (orientation: portrait) {
   .tale-diorama[data-world='joy-block'] { --cast-h: 81.8; --cast-u: 379.5; --cast-v: 250; }
+}
+
+/* 동화 놀이 글자: 말풍선과 대답 버튼(보기, 그림 카드 글) 모두 본문 크기 (design-tokens.css --forest-text-body). */
+.has-route .edu-board:has(.tale-figure) :is(.edu-reply, .edu-choice, .edu-primary, .edu-secondary, .joy-card-words),
+.has-route .tale-speech {
+  font-size: var(--forest-text-body);
 }
