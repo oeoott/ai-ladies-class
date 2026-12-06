@@ -85,7 +85,9 @@ export function GuardianSignIn({ signup, onboarding, initialEmail, onOpen, onSig
 
   return (
     <>
-      {!signup && <p className="forest-panel-note">로그인하면 학습 기록을 모아 대시보드로 볼 수 있어요.</p>}
+      <p className="forest-panel-note">
+        {signup ? '이 기기의 학습 기록을 계정에 보관해요.' : '로그인하면 학습 기록을 모아 대시보드로 볼 수 있어요.'}
+      </p>
       <form className="forest-account-form" noValidate onSubmit={submit}>
         {onboarding && signup && (
           <Field id={id + '-child'} label="아이 이름" error={error} type="text" maxLength={12} value={childName}

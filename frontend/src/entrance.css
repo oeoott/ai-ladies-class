@@ -1,5 +1,4 @@
 .forest-entrance {
-  --entrance-title-width: min(45vw, 600px, 82svh);
   isolation: isolate;
   position: relative;
   display: grid;
@@ -162,7 +161,6 @@
 
 @media (orientation: portrait) {
   .forest-entrance {
-    --entrance-title-width: min(88vw, 510px);
     padding-top: max(12vh, env(safe-area-inset-top));
     padding-bottom: max(10vh, env(safe-area-inset-bottom));
   }
@@ -188,7 +186,6 @@
 
 @media (max-height: 550px) and (orientation: landscape) {
   .forest-entrance {
-    --entrance-title-width: min(53svh, 340px);
     min-height: 290px;
     padding-top: max(5vh, env(safe-area-inset-top));
     padding-bottom: max(5vh, env(safe-area-inset-bottom));
@@ -208,22 +205,16 @@
 }
 
 .entrance-actions {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
   gap: 12px;
-  justify-self: center;
-  width: min(100%, max(340px, var(--entrance-title-width)));
+  max-width: 100%;
 }
-.entrance-actions .entrance-button {
-  min-width: 0;
-  min-height: clamp(64px, 10svh, 96px);
-  padding-inline: 10px;
-}
-.entrance-actions[role='group'] .entrance-button {
-  gap: 6px;
-  font-size: clamp(17px, 2.5vw, 30px);
-  word-break: keep-all;
+@media (max-width: 500px) {
+  .entrance-actions {
+    flex-wrap: wrap;
+  }
 }
 @media (max-height: 550px) and (orientation: landscape) {
   .entrance-actions .entrance-button {

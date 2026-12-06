@@ -76,7 +76,7 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
   await expect(signup.getByLabel('이메일 주소')).toHaveValue(email) // the parent email from the first visit
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()

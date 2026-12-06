@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(100%, var(--entrance-title-width));
+  width: min(100%, 45vw, 600px, 82svh);
   aspect-ratio: 1.85;
   margin-top: calc(-1 * clamp(10px, 4svh, 34px));
   text-align: center;
@@ -18,7 +18,7 @@
 
 .doodle-title h1 {
   position: absolute;
-  inset: calc(36% + 5px) 0 auto;
+  inset: 36% 0 auto;
   margin: 0;
   color: #365e38;
   font: 400 24cqw / 1 var(--display);
@@ -52,8 +52,15 @@
   transform: rotate(13deg);
 }
 
+@media (orientation: portrait) {
+  .doodle-title {
+    width: min(100%, 88vw, 510px);
+  }
+}
+
 @media (max-height: 550px) and (orientation: landscape) {
   .doodle-title {
+    width: min(100%, 53svh, 340px);
     margin-top: -8px;
   }
 }

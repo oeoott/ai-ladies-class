@@ -159,7 +159,7 @@ test('보호자 메뉴 @shots', async ({ page, request }, info) => {
   await shot('02f-비밀번호재설정-메일없음')
   await reset.getByRole('button', { name: '뒤로 가기' }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
   await shot('02b-보호자계정만들기')
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
@@ -254,7 +254,7 @@ test('인증·동의 화면 @shots', async ({ page, browser }, info) => {
 
   // Sign-up → email verification.
   await login.getByRole('button', { name: '계정 만들기' }).click()
-  const signup = page.getByRole('dialog', { name: '계정 만들기' })
+  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
   const verify = page.getByRole('dialog', { name: '이메일 인증' })

@@ -16,7 +16,7 @@ async function openSignUp(page, email) {
   await openGuardian(page)
   await page.getByRole('button', { name: /보호자 계정/ }).click()
   await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
-  return page.getByRole('dialog', { name: '계정 만들기' })
+  return page.getByRole('dialog', { name: '보호자 계정 만들기' })
 }
 
 test('가입하면 인증 화면으로: 6자리 코드를 넣으면 바로 로그인하고 설정으로, 비밀번호는 저장하지 않는다', async ({ page }) => {

@@ -3,7 +3,7 @@ import { GuidePortrait } from './PaintedFriend.jsx'
 import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { KeyRound, LockKeyhole, Mail, PawPrint, Play, ShieldCheck, Sprout, UserRound } from 'lucide-react'
+import { ArrowRight, KeyRound, LockKeyhole, Mail, PawPrint, Play, ShieldCheck, Sprout, UserRound } from 'lucide-react'
 import { FriendStudio } from './FriendStudio.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
@@ -281,6 +281,7 @@ function LearningReport({ records, recipient, onOpen }) {
 }
 
 const titles = {
+  firstVisit: '두들을 시작해요',
   guardian: '보호자 설정',
   speech: '음성 기능',
   gate: '보호자 비밀번호',
@@ -303,7 +304,7 @@ const titles = {
   privacy: '개인정보·권한',
   consentHistory: '동의 기록',
   withdraw: '개인정보 동의 철회',
-  signupAccount: '계정 만들기',
+  signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
   deleteAccount: '계정과 기록 삭제',
@@ -491,6 +492,18 @@ function PanelDialog({
         </div>
       )}
       {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
+      {mode === 'firstVisit' && (
+        <div className="first-visit-actions">
+          <button type="button" className="entrance-button" onClick={() => onOpen(accountEnabled ? 'signupAccount' : 'signup')}>
+            <span>처음이에요</span><ArrowRight aria-hidden="true" />
+          </button>
+          {accountEnabled && (
+            <button type="button" className="entrance-button" onClick={() => onOpen('login')}>
+              <span>이미 가입했어요</span><ArrowRight aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
       {mode === 'together' && (
         <div className="forest-portrait-choices parent-choices">
           <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
