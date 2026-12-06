@@ -108,7 +108,6 @@ function SignupConsent({ value, onChange }) {
           </li>
         ))}
       </ul>
-      <p className="forest-consent-contact">{CONSENT_CONTACT}</p>
     </div>
   )
 }
@@ -229,6 +228,10 @@ export function GuardianSignIn({ signup, onboarding, start = false, accountEnabl
           {busy ? '확인하고 있어요' : steps ? (stage === 'consent' ? '가입하기' : '다음') : signup ? '가입하기' : '로그인'}{!start && <> <Icon name="next" size={18} /></>}
         </button>
       </form>
+      {/* 동의 단계: 문의처는 가입하기 버튼 아래 (동의 내용과 섞이지 않게) */}
+      {steps && stage === 'consent' && (
+        <p className="forest-consent-contact">{CONSENT_CONTACT.map((line) => <span key={line}>{line}</span>)}</p>
+      )}
       {steps && stage !== 'account' ? null : start && signup ? (
         <p className="forest-start-links">
           <button type="button" className="forest-panel-link" onClick={() => onOpen('login')}>이미 계정이 있어요</button>

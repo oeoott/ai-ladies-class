@@ -112,5 +112,4 @@
   --guardian-login-links-gap: calc(24px * var(--guardian-login-scale));
   /* 회원가입 단계 창(계정 만들기·아이 이름·동의)의 최소 높이: 단계가 바뀌어도 창이 움직이거나 크기가 튀지 않게
      가장 긴 단계(동의, 펼치기 전)에 맞춘다. 화면이 더 낮으면 화면 높이까지. */
-  --guardian-signup-min-height: 680px;
 }

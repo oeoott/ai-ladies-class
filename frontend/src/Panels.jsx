@@ -17,6 +17,9 @@ import { mediaSummary } from './mediaAccess.js'
 import { topics } from './session.js'
 import './panels.css'
 
+// 첫 방문 회원가입 단계 수: 계정 만들기, 아이 이름, 개인정보 동의, 보호자 비밀번호
+const SIGNUP_STEPS = 4
+
 // The report panel lists the latest walks only.
 const REPORT_WALKS = 5
 const LEVELS = { basic: '기본 과제', expand: '확장 과제' }
@@ -330,6 +333,7 @@ export function Panel(props) {
 function PanelDialog({
   mode,
   onboarding,
+  signupGate = false,
   onClose,
   cardPortrait,
   onCardPortrait,
@@ -385,11 +389,28 @@ function PanelDialog({
     : mode === 'signup' ? '부모님 이메일 주소를 입력해 주세요.'
     : mode === 'chooseFriend' || mode === 'portrait' ? titles[mode]
     : mode === 'friendHello' ? greeting : '')
-  // 첫 방문의 보호자 창 세 개(로그인, 회원가입, 계정 없이 시작하기 이메일): 같은 틀 .is-start
-  const start = onboarding && (mode === 'login' || mode === 'signupAccount' || mode === 'signup')
+  // 첫 방문의 보호자 창(로그인, 회원가입, 계정 없이 시작하기 이메일, 보호자 비밀번호): 같은 틀 .is-start
+  const start = onboarding && (mode === 'login' || mode === 'signupAccount' || mode === 'signup' || mode === 'gate')
+  // 회원가입 단계 점: 계정 → 아이 이름 → 동의(GuardianSignIn onStep) → 보호자 비밀번호(이 창)
+  const steps = stepView?.step !== undefined ? stepView.step : mode === 'gate' && signupGate ? SIGNUP_STEPS - 1 : undefined
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
+  // 회원가입 단계가 바뀌면 단계 점 아래 내용(제목·입력칸·버튼)만 0.22초 동안 살짝 옆에서 들어오며 나타난다.
+  // 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서. 창을 처음 열 때와 움직임 줄이기 설정에서는 하지 않는다.
+  const shownStep = useRef(steps)
+  useLayoutEffect(() => {
+    const before = shownStep.current
+    shownStep.current = steps
+    if (steps === undefined || before === undefined || before === steps) return
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const from = steps > before ? '12px' : '-12px'
+    for (const part of dialog.current?.children ?? []) {
+      if (part.classList.contains('forest-signup-top')) continue
+      part.animate?.([{ opacity: 0, transform: `translateX(${from})` }, { opacity: 1, transform: 'none' }],
+        { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    }
+  }, [steps])
   useLayoutEffect(() => {
     const element = dialog.current
     const trigger = document.activeElement
@@ -436,13 +457,12 @@ function PanelDialog({
         onClose()
       }}
     >
-      {/* 회원가입 단계 창: 위쪽 단계 점 3개(지금 단계만 진한 초록)와 제목 위 작은 라온이 얼굴 (lion.webp를 얼굴만 보이게) */}
-      {stepView?.step !== undefined && (
+      {/* 회원가입 단계 창: 위쪽 단계 점 SIGNUP_STEPS개(지금 단계만 진한 초록) */}
+      {steps !== undefined && (
         <div className="forest-signup-top">
-          <ol className="forest-step-dots" aria-label={'회원가입 ' + (stepView.step + 1) + ' / 3단계'}>
-            {[0, 1, 2].map((dot) => <li key={dot} aria-current={dot === stepView.step ? 'step' : undefined} />)}
+          <ol className="forest-step-dots" aria-label={'회원가입 ' + (steps + 1) + ' / ' + SIGNUP_STEPS + '단계'}>
+            {Array.from({ length: SIGNUP_STEPS }, (_, dot) => <li key={dot} aria-current={dot === steps ? 'step' : undefined} />)}
           </ol>
-          <span className="forest-raon-face" aria-hidden="true" />
         </div>
       )}
       <div className="forest-panel-head">
@@ -526,7 +546,7 @@ function PanelDialog({
       {mode === 'bringParent' && (
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
-      {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
+      {mode === 'gate' && <GuardianGate onUnlock={onUnlock} start={start} />}
       {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media, speech }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
