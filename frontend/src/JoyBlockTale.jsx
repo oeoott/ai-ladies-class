@@ -53,7 +53,7 @@ function CastleStage({ name, mode, red, from }) {
 const HAPPY = /기뻐|기쁘|기쁨|신나|신난|좋아|좋은|행복|재밌|재미/
 
 // The child's name with its particles (받침): 아름 → 아름아 / 아름이…; 지우 → 지우야 / 지우…. No name: none.
-function named(name) {
+export function childNameForms(name) {
   const n = (name || '').trim()
   if (!n) return null
   const code = n.charCodeAt(n.length - 1) - 0xac00
@@ -62,7 +62,7 @@ function named(name) {
 }
 
 export function joyLines(childName) {
-  const c = named(childName)
+  const c = childNameForms(childName)
   return {
     start: '나랑 같이 블록 성을 만들어 볼래?',
     build: '내가 블록을 하나씩 쌓아 볼게!',
@@ -76,8 +76,8 @@ export function joyLines(childName) {
     happy: c ? `${c.base}도 기쁘구나!` : '너도 기쁘구나!',
     smile: c ? `환하게 웃는 걸 보니까 ${c.base}도 정말 기쁘구나!` : '환하게 웃는 걸 보니까 너도 정말 기쁘구나!',
     why: '오늘 우리는 무엇 때문에 기뻤을까? 알맞은 것을 골라 보자!',
-    right: c ? `정답이야! ${c.base}랑 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!`
-      : '정답이야! 우리가 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!',
+    right: c ? `정답이야~ ${c.base}랑 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!`
+      : '정답이야~ 우리가 힘을 합쳐서 멋진 블록 성을 완성했기 때문이야!',
     wrong: '뒤에 완성된 블록 성을 다시 볼까? 우리가 함께 성을 멋지게 완성해서 기뻤지!',
     praise: c ? `${c.call}, 정말 잘했어! 마지막 스티커까지 모두 모았어!` : '정말 잘했어! 마지막 스티커까지 모두 모았어!',
   }
@@ -91,7 +91,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 // One or two sentences per bubble: a line is said sentence by sentence (a very short one, like '와!', stays with the
 // next), each bubble 0.6 s after the voice of the one before.
 export function bubbles(line) {
-  const parts = line.split(/(?<=[.!?])\s+/).filter(Boolean)
+  const parts = line.split(/(?<=[.!?~])\s+/).filter(Boolean)
   const out = []
   for (const part of parts) {
     if (out.length && out[out.length - 1].length <= 3) out[out.length - 1] += ' ' + part
