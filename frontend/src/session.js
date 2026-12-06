@@ -27,6 +27,8 @@ export function emptySession(day = localDay()) {
     friendCharm: null,
     friendHeadwear: null,
     friendNickname: '',
+    // 아이 이름 (첫 방문 회원가입 2단계): 라온이가 부르는 이름(childNameForms)과 도장판 제목('…의 도장판')
+    childName: '',
     onboarded: false,
     level: 'basic',
     step: 0,
@@ -84,6 +86,7 @@ export function readSession(raw, today = localDay()) {
         : null,
       friendNickname:
         typeof saved.friendNickname === 'string' ? saved.friendNickname.trim().slice(0, 12) : '',
+      childName: typeof saved.childName === 'string' ? saved.childName.trim().slice(0, 12) : '',
       onboarded: saved.onboarded === true,
       level: saved.level === 'expand' ? 'expand' : 'basic',
       step: [0, 1, 2].includes(saved.step) ? saved.step : 0,

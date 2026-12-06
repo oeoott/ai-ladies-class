@@ -259,6 +259,24 @@ class PasswordResetOut(BaseModel):
 
 
 
+class ConsentItemsIn(BaseModel):
+    """가입 동의 화면의 항목별 동의 (필수 둘은 true여야 한다)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    privacy: bool = Field(strict=True)  # [필수] 개인정보 수집·이용
+    guardian: bool = Field(strict=True)  # [필수] 만 14세 미만 아동의 법정대리인 동의
+    camera: bool = Field(default=False, strict=True)  # [선택] 카메라 사용
+    azure_speech: bool = Field(default=False, strict=True)  # [선택] 음성 인식 Azure 전송
+
+
+class ConsentItemOut(BaseModel):
+    """항목 하나의 동의 여부와 기록 시각."""
+
+    accepted: bool
+    at: str | None = None
+
+
 class GuardianConsentIn(BaseModel):
     """보호자 개인정보 수집 및 이용 동의 요청."""
 
@@ -271,6 +289,9 @@ class GuardianConsentIn(BaseModel):
 
     accepted: bool = Field(strict=True)
 
+    # 가입 동의 화면에서 받은 항목별 동의. 없으면 예전처럼 전체 동의 한 줄만 남긴다.
+    items: ConsentItemsIn | None = None
+
 
 class GuardianConsentOut(BaseModel):
     """현재 보호자 동의 상태."""
@@ -280,6 +301,9 @@ class GuardianConsentOut(BaseModel):
     accepted: bool
 
     accepted_at: str | None = None
+
+    # 항목별 동의 (privacy, guardian, camera, azure_speech). 항목 없이 동의한 기록이면 None.
+    items: dict[str, ConsentItemOut] | None = None
 
     # PRIVACY_CONSENT_REQUIRED 값. true면 동의 전에는 아이 프로필·학습 기록을 저장하지 않는다.
     required: bool = False

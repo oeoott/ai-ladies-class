@@ -1,20 +1,24 @@
 ﻿.learning-precheck .precheck-form {
-  --precheck-primary: #365e48;
-  --precheck-hover: #294b38;
-  --precheck-card: #fffef8;
-  --precheck-selected: #eef2e5;
-  --precheck-border: #dde4d7;
-  --precheck-heading: #253d30;
-  --precheck-body: #526650;
-  width: min(640px, calc(100% - 32px));
+  /* 학습 화면 색 (design-tokens.css). 선택된 칸은 친구 꾸미기 선택 칸과 같은 연두. */
+  --precheck-primary: var(--forest-action);
+  --precheck-hover: #194d39;
+  --precheck-card: var(--forest-card);
+  --precheck-selected: #e8f0d9;
+  --precheck-border: var(--forest-line);
+  --precheck-heading: var(--forest-ink);
+  --precheck-body: var(--forest-muted);
+  /* 보호자 자가 진단: 학습 카드와 같은 크림 카드(테두리·모서리·그림자), 본문 한 단계 작게, 여백 조금 좁게
+     (--guardian-*). 캐릭터 고르기·꾸미기는 아래에서 학습 화면 값 그대로. */
+  width: min(var(--forest-lesson-card-width), calc(100% - 32px));
   max-height: 90dvh;
-  padding: clamp(20px, 5vw, 36px);
-  border: 1px solid var(--precheck-border);
-  border-radius: 24px;
-  background: var(--precheck-card);
+  padding: var(--guardian-card-padding);
+  border: 2px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--precheck-card);
   color: var(--precheck-heading);
-  box-shadow: 0 16px 48px rgb(22 48 37 / 20%);
-  line-height: 1.5;
+  box-shadow: var(--forest-card-shadow);
+  font-size: var(--guardian-text-body);
+  line-height: var(--forest-lesson-leading);
 }
 
 .learning-precheck .precheck-form::backdrop {
@@ -22,37 +26,36 @@
 }
 
 .precheck-form.precheck-intro .precheck-description {
-  margin-top: 12px;
-  font-size: clamp(1rem, 2vw, 1.125rem);
+  margin-top: var(--guardian-gap);
+  font-size: var(--guardian-text-body);
   font-weight: 700;
 }
 
 .precheck-form.precheck-intro .precheck-meta {
-  font-size: clamp(.9375rem, 1.8vw, 1rem);
+  font-size: var(--guardian-text-note);
 }
 
 @media (min-width: 700px) {
   .learning-precheck .precheck-form.precheck-intro {
     width: min(760px, calc(100% - 32px));
-    padding: 40px;
+    padding: var(--forest-space-4);
   }
   .precheck-form.precheck-intro .precheck-friends {
     width: min(100%, 432px);
     height: clamp(104px, 24dvh, 184px);
   }
-  .precheck-form.precheck-intro h1 {
-    font-size: 2rem;
-  }
+  /* 본문이 22px로 커져 한 줄에 다 들어가지 않으므로 줄바꿈을 허용하고, 줄 길이를 고르게 */
   .precheck-form.precheck-intro .precheck-description {
-    white-space: nowrap;
+    text-wrap: balance;
   }
 }
 
 .precheck-form h1 {
   margin: 0;
-  font-size: clamp(1.375rem, 3vw, 1.5rem);
-  font-weight: 700;
-  line-height: 1.4;
+  font-family: var(--display);
+  font-size: var(--guardian-text-title);
+  font-weight: var(--display-weight);
+  line-height: 1.3;
   text-wrap: balance;
 }
 
@@ -62,18 +65,18 @@
 
 .precheck-description,
 .precheck-meta {
-  margin: 8px 0 0;
+  margin: var(--forest-space-1) 0 0;
   color: var(--precheck-body);
-  font-size: .9375rem;
+  font-size: var(--guardian-text-body);
 }
 
 .precheck-progress {
   display: grid;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: var(--forest-space-3);
   color: var(--precheck-body);
-  font-size: .875rem;
-  font-weight: 650;
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
 }
 
 .precheck-progress > div:first-child {
@@ -101,13 +104,9 @@
   text-align: center;
 }
 
-.precheck-summary h1 {
-  font-size: clamp(1.5rem, 4vw, 1.75rem);
-}
-
 .precheck-meta {
-  margin-top: 16px;
-  font-size: .875rem;
+  margin-top: var(--forest-space-3);
+  font-size: var(--guardian-text-note);
 }
 
 .precheck-friends {
@@ -136,13 +135,13 @@
 
 .precheck-answer {
   display: grid;
-  gap: 12px;
-  margin-top: 20px;
+  gap: var(--guardian-gap);
+  margin-top: var(--forest-space-3);
 }
 
 .precheck-options {
   display: grid;
-  gap: 10px;
+  gap: var(--guardian-gap);
 }
 
 .precheck-choice {
@@ -152,12 +151,12 @@
   align-items: center;
   gap: 12px;
   min-height: 64px;
-  padding: 10px 14px;
-  border: 1px solid var(--precheck-border);
-  border-radius: 14px;
-  background: #fff;
-  font-size: 1rem;
-  font-weight: 600;
+  padding: var(--forest-lesson-action-padding);
+  border: 1.5px solid var(--precheck-border);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-text-body);
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -218,9 +217,9 @@
 .precheck-time-value input,
 .precheck-answer textarea {
   padding: 12px 16px;
-  border: 1px solid var(--precheck-border);
-  border-radius: 12px;
-  background: #fff;
+  border: 1.5px solid var(--precheck-border);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
   color: inherit;
   font: inherit;
 }
@@ -243,11 +242,12 @@
   min-width: 60px;
   min-height: var(--forest-touch);
   padding: 4px 12px;
-  border: 1px solid var(--precheck-border);
+  border: 1.5px solid var(--precheck-border);
   border-radius: var(--forest-pill-radius);
   color: inherit;
-  background: #fff;
-  font-weight: 600;
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
 }
 
 .precheck-chips button[aria-pressed='true'] {
@@ -263,7 +263,7 @@
   gap: 8px;
   min-height: var(--forest-touch);
   padding: 8px 12px;
-  font-size: .9375rem;
+  font-size: var(--guardian-text-note);
   cursor: pointer;
 }
 
@@ -278,7 +278,7 @@
   height: 128px;
   padding: 16px;
   resize: vertical;
-  font-size: 1rem;
+  font-size: var(--guardian-text-body);
 }
 
 .precheck-answer textarea:focus,
@@ -295,23 +295,24 @@
 .precheck-footer {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 24px;
+  gap: var(--guardian-gap);
+  margin-top: var(--forest-space-3);
 }
 
 .precheck-footer-single {
   justify-content: flex-end;
 }
 
+/* '이전'(보조)과 다음(주요): 학습 화면 주요 버튼과 같은 높이·모양 (--forest-primary-*) */
 .precheck-form .precheck-footer button {
   width: fit-content;
   min-width: min(100px, 34%);
   max-width: 100%;
-  min-height: 48px;
-  padding: 8px 16px;
-  border-radius: 12px;
-  font-size: .9375rem;
-  font-weight: 650;
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
 }
 
 .precheck-form .precheck-footer .forest-panel-primary {
@@ -319,8 +320,8 @@
   background: var(--precheck-primary);
 }
 .precheck-form .precheck-footer .forest-panel-secondary {
-  border-color: var(--precheck-border);
-  background: transparent;
+  border: 1.5px solid var(--precheck-border);
+  background: var(--forest-card-highlight);
   color: var(--precheck-primary);
 }
 
@@ -359,8 +360,8 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--precheck-body);
-  font-weight: 650;
-  font-size: .875rem;
+  font-weight: 700;
+  font-size: var(--guardian-text-note);
 }
 
 .precheck-scale-points {
@@ -411,7 +412,7 @@
 .precheck-scale-unknown > span {
   padding: 4px 14px;
   border-radius: 20px;
-  font-size: .875rem;
+  font-size: var(--guardian-text-note);
 }
 
 .precheck-scale-points input:checked + span {
@@ -428,12 +429,12 @@
   min-height: 2.8em;
   margin: 0;
   color: var(--precheck-body);
-  font-size: .9rem;
+  font-size: var(--guardian-text-note);
 }
 
 .precheck-scale-guide {
   color: var(--precheck-body);
-  font-size: .875rem;
+  font-size: var(--guardian-text-note);
   text-align: left;
 }
 
@@ -484,8 +485,8 @@
 
 .adventure-results dd {
   margin: 0;
-  font-size: clamp(.75rem, 2.8vw, .9rem);
-  font-weight: 650;
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
 }
 
 .adventure-result-badge {

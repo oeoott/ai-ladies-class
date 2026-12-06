@@ -166,7 +166,10 @@ export function createApi(base, { send = globalThis.fetch, timeout = TIMEOUT_MS,
     resendVerification: (email, password) => call('POST', '/auth/resend-verification', { body: { email, password } }),
     // 보호자 개인정보 동의: { version, accepted, acceptedAt, required }
     consent: (token) => call('GET', '/auth/consent', { token }),
-    acceptConsent: (token, version) => call('POST', '/auth/consent', { body: { version, accepted: true }, token }),
+    // items: 가입 동의 화면의 항목별 동의 { privacy, guardian, camera, azure_speech } (없으면 전체 동의 한 줄)
+    acceptConsent: (token, version, items) => call('POST', '/auth/consent', {
+      body: items ? { version, accepted: true, items } : { version, accepted: true }, token,
+    }),
     withdrawConsent: (token) => call('POST', '/auth/consent/withdraw', { body: { confirm: true }, token }),
     consentHistory: (token) => call('GET', '/auth/consent/history?limit=50', { token }),
     // 아이별 카메라·마이크·음성 인식 동의. *Eligible = 동의 + 학습 설정(cameraEnabled 등)까지 켜진 상태.

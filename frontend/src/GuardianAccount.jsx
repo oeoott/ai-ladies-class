@@ -2,9 +2,12 @@
 // One guardian account has one child; it is set automatically on sign-up and sign-in (App.jsx).
 // They only appear when VITE_API_URL is set. Children never see them; the PIN gate comes first.
 import { useEffect, useId, useRef, useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
 import { needsConsent } from './guardian.js'
+import { requiredAgreed } from './signupConsent.js'
+import { CONSENT_CONTACT, CONSENT_TEXT } from './consentText.js'
 import { mediaOffLine } from './mediaAccess.js'
 import {
   PERIODS, barWidth, emotionRows, hasRecords, monthCalendar, monthChart, monthKey, monthTotals, periodFor, practiceEmotion,
@@ -38,7 +41,30 @@ function CodeField({ id, label, error, value, onChange }) {
   )
 }
 
-function Field({ id, label, error, ...props }) {
+function Field(props) {
+  return props.floating ? <FloatField {...props} /> : <PlainField {...props} />
+}
+
+// 플로팅 라벨: 라벨이 칸 안의 흐린 글자로 있다가, 칸을 누르거나 내용이 있으면 작아지며 테두리 위로 올라간다
+// (placeholder=' '로 :placeholder-shown을 써서 CSS만으로 판단). 비밀번호 칸은 오른쪽 끝 눈 버튼으로 보이기·숨기기.
+function FloatField({ id, label, error, floating, type, ...props }) {
+  const [shown, setShown] = useState(false)
+  const secret = type === 'password'
+  return (
+    <div className={'forest-float-field' + (secret ? ' has-reveal' : '')}>
+      <input id={id} aria-invalid={Boolean(error)} placeholder=" " type={secret && shown ? 'text' : type} {...props} />
+      <label htmlFor={id}>{label}</label>
+      {secret && (
+        <button type="button" className="forest-reveal" aria-controls={id} aria-pressed={shown}
+          aria-label={shown ? '비밀번호 숨기기' : '비밀번호 보기'} onClick={() => setShown(!shown)}>
+          {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function PlainField({ id, label, error, floating, ...props }) {
   return (
     <>
       <label htmlFor={id}>{label}</label>
@@ -47,31 +73,106 @@ function Field({ id, label, error, ...props }) {
   )
 }
 
+// --- 가입 동의 (회원가입 3단계): 맨 위 전체 동의, 아래 항목별 체크. '보기'를 누르면 자세한 내용이 아래로 펼쳐진다.
+// 본문은 consentText.js (docs/consent.md와 같은 내용).
+function SignupConsent({ value, onChange }) {
+  const [open, setOpen] = useState(null)
+  const id = useId()
+  const all = CONSENT_TEXT.every((item) => value[item.name])
+  return (
+    <div className="forest-signup-consent">
+      <label className="forest-consent-all" htmlFor={id + '-all'}>
+        <input id={id + '-all'} type="checkbox" checked={all}
+          onChange={(event) => onChange(Object.fromEntries(CONSENT_TEXT.map((item) => [item.name, event.target.checked])))} />
+        <span>전체 동의</span>
+      </label>
+      <ul className="forest-consent-list">
+        {CONSENT_TEXT.map((item) => (
+          <li key={item.name}>
+            <div className="forest-consent-row">
+              <label htmlFor={id + '-' + item.name}>
+                <input id={id + '-' + item.name} type="checkbox" checked={value[item.name]}
+                  onChange={(event) => onChange({ ...value, [item.name]: event.target.checked })} />
+                <span><strong>{item.required ? '[필수]' : '[선택]'}</strong> {item.label}</span>
+              </label>
+              <button type="button" className="forest-panel-link forest-consent-more" aria-expanded={open === item.name}
+                aria-controls={id + '-' + item.name + '-detail'} onClick={() => setOpen(open === item.name ? null : item.name)}>
+                보기
+              </button>
+            </div>
+            {open === item.name && (
+              <div className="forest-consent-detail" id={id + '-' + item.name + '-detail'}>
+                {item.detail.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="forest-consent-contact">{CONSENT_CONTACT}</p>
+    </div>
+  )
+}
+
 // --- 보호자 로그인 · 보호자 계정 만들기 ---
-export function GuardianSignIn({ signup, onboarding, initialEmail, onOpen, onSignedIn, onVerify }) {
+// start: 첫 방문의 보호자 창 (Panels.jsx .is-start, 세 창이 같은 틀). 로그인: 이메일 → 비밀번호 → 로그인 →
+// '회원가입 · 계정 없이 시작하기'. 회원가입은 단계로 나눈다: 1단계 '계정 만들기'(이메일, 비밀번호 (8자 이상) → 다음,
+// 아래 '이미 계정이 있어요') → 2단계 '아이 이름을 알려 주세요'(아이 이름 → 다음) → 3단계 '개인정보 동의'(전체 동의,
+// 항목별 체크와 보기 → 가입하기, 필수 둘을 체크해야 켜진다). 받은 동의는 가입(또는 인증) 직후 계정에 저장한다
+// (signupConsent.js). 단계 제목과 ←는 onStep으로 창(Panels.jsx)에 알린다. 입력칸은 모두 플로팅 라벨, 버튼에 화살표 없음, 자동 로그인 없음.
+// 자동 로그인·비밀번호 재설정은 이 창에 두지 않는다 (비밀번호 재설정은 보호자 설정의 로그인 창에 그대로 있다).
+// 서버 주소가 없으면(accountEnabled false) 로그인·회원가입 없이 '계정 없이 시작하기'만 보인다 (예전 시작 팝업과 같다).
+export function GuardianSignIn({ signup, onboarding, start = false, accountEnabled = true, initialEmail, onOpen, onSignedIn, onVerify,
+  onStep, speechAzure = false }) {
+  const steps = start && signup
+  const [stage, setStage] = useState('account')
   const [email, setEmail] = useState(initialEmail || '')
   const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
   const [childName, setChildName] = useState('')
+  // 음성 인식 동의는 보호자 메뉴 '음성 기능'(이 기기)과 같은 값에서 시작한다.
+  const [consent, setConsent] = useState({ privacy: false, guardian: false, camera: false, azure_speech: speechAzure })
   const [remember, setRemember] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const id = useId()
   const alive = useRef(true)
   useEffect(() => () => { alive.current = false }, [])
+  // 2단계(아이 이름)에서는 창 제목과 ←(1단계로)를 바꾼다.
+  useEffect(() => {
+    if (!steps) return
+    // step: 위쪽 단계 점(0 계정 만들기, 1 아이 이름, 2 동의)
+    onStep?.(stage === 'child'
+      ? { step: 1, title: '아이 이름을 알려 주세요', back: () => { setStage('account'); setError('') } }
+      : stage === 'consent'
+        ? { step: 2, title: '개인정보 동의', back: () => { setStage('child'); setError('') } }
+        : { step: 0 })
+  }, [steps, stage, onStep])
 
   async function submit(event) {
     event.preventDefault()
     if (busy) return
     const address = email.trim()
     const name = childName.trim()
+    if (steps && stage === 'account') {
+      if (!EMAIL.test(address)) return setError('이메일 주소를 확인해 주세요.')
+      if (password.length < 8) return setError('비밀번호를 8자 이상 입력해 주세요.')
+      if (confirm !== password) return setError('비밀번호가 서로 달라요.')
+      setError('')
+      return setStage('child')
+    }
     if (onboarding && signup && !name) return setError('아이 이름을 입력해 주세요.')
+    if (steps && stage === 'child') {
+      setError('')
+      return setStage('consent')
+    }
+    if (steps && !requiredAgreed(consent)) return setError('필수 항목에 모두 동의해 주세요.')
     if (!EMAIL.test(address)) return setError('이메일 주소를 확인해 주세요.')
     if (password.length < 8) return setError('비밀번호를 8자 이상 입력해 주세요.')
     setBusy(true)
     const result = await (signup ? api.signup(address, password) : api.login(address, password))
     if (!alive.current) return
     setBusy(false)
-    const options = onboarding ? { remember, childName: signup ? name : '' } : {}
+    const options = onboarding ? { remember, childName: signup ? name : '', ...(steps ? { consent } : {}) } : {}
     if (result.data?.token) return onSignedIn({ token: result.data.token, email: result.data.guardian.email, ...options })
     // Email verification on: sign-up answers without a token (the code is on its way), and signing in before
     // verifying answers 403. Both go to the code screen; the password stays in memory for the sign-in after it.
@@ -83,33 +184,62 @@ export function GuardianSignIn({ signup, onboarding, initialEmail, onOpen, onSig
     setError(problem(result))
   }
 
+  const skip = (
+    <button type="button" className="forest-panel-link" onClick={() => onOpen('signup')}>계정 없이 시작하기</button>
+  )
+  if (start && !accountEnabled) return <p className="forest-start-links">{skip}</p>
   return (
     <>
-      <p className="forest-panel-note">
-        {signup ? '이 기기의 학습 기록을 계정에 보관해요.' : '로그인하면 학습 기록을 모아 대시보드로 볼 수 있어요.'}
-      </p>
-      <form className="forest-account-form" noValidate onSubmit={submit}>
-        {onboarding && signup && (
-          <Field id={id + '-child'} label="아이 이름" error={error} type="text" maxLength={12} value={childName}
+      {!start && (
+        <p className="forest-panel-note">
+          {signup ? '이 기기의 학습 기록을 계정에 보관해요.' : '로그인하면 학습 기록을 모아 대시보드로 볼 수 있어요.'}
+        </p>
+      )}
+      {steps && stage === 'child' && <p className="forest-panel-note forest-start-note">캐릭터가 이 이름으로 불러 줄 거예요.</p>}
+      <form className={'forest-account-form' + (start ? ' forest-login-start' : '')} noValidate onSubmit={submit}>
+        {onboarding && signup && (!steps || stage === 'child') && (
+          <Field id={id + '-child'} label="아이 이름" floating={start} error={error} type="text" maxLength={12} value={childName}
             onChange={(event) => { setChildName(event.target.value); setError('') }} />
         )}
-        <Field id={id + '-email'} label="이메일 주소" error={error} type="email" inputMode="email" autoComplete="email"
+        {steps && stage === 'consent' && <SignupConsent value={consent} onChange={(next) => { setConsent(next); setError('') }} />}
+        {(!steps || stage === 'account') && (<>
+        <Field id={id + '-email'} label={start ? '이메일' : '이메일 주소'} floating={start} error={error} type="email"
+          inputMode="email" autoComplete="email"
           autoCapitalize="none" spellCheck="false" maxLength={254} value={email}
           onChange={(event) => { setEmail(event.target.value); setError('') }} />
-        <Field id={id + '-password'} label={signup ? '비밀번호 (8자 이상)' : '비밀번호'} error={error} type="password"
-          autoComplete={signup ? 'new-password' : 'current-password'} maxLength={128} value={password}
+        <Field id={id + '-password'} label={signup ? '비밀번호 (8자 이상)' : '비밀번호'} floating={start} error={error}
+          type="password" autoComplete={signup ? 'new-password' : 'current-password'} maxLength={128} value={password}
           onChange={(event) => { setPassword(event.target.value); setError('') }} />
-        {onboarding && (
+        {/* 회원가입 1단계: 비밀번호 확인 (다르면 '다음'에서 이 칸 아래 오류 글씨) */}
+        {steps && (
+          <Field id={id + '-confirm'} label="비밀번호 확인" floating error={error} type="password" autoComplete="new-password"
+            maxLength={128} value={confirm} onChange={(event) => { setConfirm(event.target.value); setError('') }} />
+        )}
+        </>)}
+        {/* 실패 문구: 입력칸 바로 아래 작은 글씨 */}
+        {error && <p className="forest-field-error" role="alert">{error}</p>}
+        {onboarding && !start && (
           <label className="forest-auto-login">
             <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
             자동 로그인
           </label>
         )}
-        {error && <p className="forest-field-error" role="alert">{error}</p>}
-        <button type="submit" className="forest-panel-primary" disabled={busy}>
-          {busy ? '확인하고 있어요' : signup ? '가입하기' : '로그인'} <Icon name="next" size={18} />
+        <button type="submit" className="forest-panel-primary"
+          disabled={busy || (steps && stage === 'consent' && !requiredAgreed(consent))}>
+          {busy ? '확인하고 있어요' : steps ? (stage === 'consent' ? '가입하기' : '다음') : signup ? '가입하기' : '로그인'}{!start && <> <Icon name="next" size={18} /></>}
         </button>
       </form>
+      {steps && stage !== 'account' ? null : start && signup ? (
+        <p className="forest-start-links">
+          <button type="button" className="forest-panel-link" onClick={() => onOpen('login')}>이미 계정이 있어요</button>
+        </p>
+      ) : start ? (
+        <p className="forest-start-links">
+          <button type="button" className="forest-panel-link" onClick={() => onOpen('signupAccount')}>회원가입</button>
+          <span aria-hidden="true">·</span>
+          {skip}
+        </p>
+      ) : (<>
       <button type="button" className="forest-panel-link" onClick={() => onOpen(signup ? 'login' : 'signupAccount')}>
         {signup ? '이미 계정이 있어요' : '계정 만들기'}
       </button>
@@ -118,6 +248,7 @@ export function GuardianSignIn({ signup, onboarding, initialEmail, onOpen, onSig
           비밀번호를 잊었어요
         </button>
       )}
+      </>)}
     </>
   )
 }
@@ -278,7 +409,7 @@ export function GuardianVerifyEmail({ account, onSignedIn, onOpen }) {
     setBusy(false)
     if (result.data?.token) return onSignedIn({
       token: result.data.token, email: result.data.guardian.email,
-      remember: account.remember, childName: account.childName,
+      remember: account.remember, childName: account.childName, consent: account.consent,
     })
     setError(problem(result))
   }

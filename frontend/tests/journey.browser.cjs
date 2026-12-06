@@ -281,7 +281,7 @@ async function walk(browser, config) {
     await inspect('email')
     await click('다음')
     await p.getByRole('alert').waitFor()
-    await p.getByRole('textbox', { name: '보호자 이메일' }).fill('forest-qa@example.invalid')
+    await p.getByRole('textbox', { name: '이메일', exact: true }).fill('forest-qa@example.invalid')
     await click('다음')
     await inspect('pin')
     await p.locator('input[name=pin]').fill('0123')

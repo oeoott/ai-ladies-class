@@ -375,7 +375,8 @@ def test_consent_status_says_whether_this_server_requires_it(env, monkeypatch):
 
     # PRIVACY_CONSENT_REQUIRED 기본값(꺼짐)
     status = client.get("/auth/consent", headers=headers).json()
-    assert status == {"version": consent.CURRENT_VERSION, "accepted": False, "accepted_at": None, "required": False}
+    assert status == {"version": consent.CURRENT_VERSION, "accepted": False, "accepted_at": None, "items": None,
+                      "required": False}
 
     monkeypatch.setattr(
         config,
@@ -386,3 +387,27 @@ def test_consent_status_says_whether_this_server_requires_it(env, monkeypatch):
     accepted = agree(client, headers).json()
     assert accepted["accepted"] is True
     assert accepted["required"] is True
+
+
+def test_signup_consent_items_are_recorded_with_time(env):
+    """가입 동의 화면: 항목별 동의 여부와 시각을 기존 동의 기록에 함께 남긴다."""
+    client, db = env
+    headers = signup(client)
+    items = {"privacy": True, "guardian": True, "camera": False, "azure_speech": True}
+    saved = client.post("/auth/consent", headers=headers,
+                        json={"version": consent.CURRENT_VERSION, "accepted": True, "items": items})
+    assert saved.status_code == 200
+    body = client.get("/auth/consent", headers=headers).json()
+    assert body["accepted"] is True
+    assert {name: item["accepted"] for name, item in body["items"].items()} == items
+    assert all(item["at"] == body["accepted_at"] for item in body["items"].values())
+
+
+def test_signup_consent_needs_both_required_items(env):
+    client, db = env
+    headers = signup(client)
+    refused = client.post("/auth/consent", headers=headers, json={
+        "version": consent.CURRENT_VERSION, "accepted": True,
+        "items": {"privacy": True, "guardian": False}})
+    assert refused.status_code == 400
+    assert client.get("/auth/consent", headers=headers).json()["accepted"] is False

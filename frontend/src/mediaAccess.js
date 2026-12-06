@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { cameraAllowed } from './signupConsent.js'
 
 // Whether the child screens may use the camera (표정 거울) and the microphone (말로 답하기).
 // Both stay on unless the server requires consent (PRIVACY_CONSENT_REQUIRED) and the guardian has not turned
@@ -8,9 +9,10 @@ export const MediaAccess = createContext({ camera: true, microphone: true })
 export const useMediaAccess = () => useContext(MediaAccess)
 
 // From the guardian state (guardian.js) and GET /children/{id}/consent/media (null until it has come).
-export function mediaAccess(consent, media) {
-  if (!consent?.required) return { camera: true, microphone: true }
-  return { camera: media?.cameraEligible === true, microphone: media?.microphoneEligible === true }
+// 가입 동의에서 카메라를 거부한 기기(signupConsent.js cameraAllowed)는 서버 설정과 관계없이 카메라 없이 한다.
+export function mediaAccess(consent, media, camera = cameraAllowed()) {
+  if (!consent?.required) return { camera, microphone: true }
+  return { camera: camera && media?.cameraEligible === true, microphone: media?.microphoneEligible === true }
 }
 
 // '카메라 켜짐 · 마이크 꺼짐' for the settings tile.

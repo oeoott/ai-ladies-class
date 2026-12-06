@@ -37,12 +37,14 @@ def get_status(guardian: dict) -> dict:
                 if accepted
                 else None
             ),
+            "items": record.get("items") if accepted else None,
         }
 
     return {
         "version": CURRENT_VERSION,
         "accepted": False,
         "accepted_at": None,
+        "items": None,
     }
 
 
@@ -50,8 +52,10 @@ def record_consent(
     store: Store,
     guardian: dict,
     version: str,
+    items: dict[str, bool] | None = None,
 ) -> dict | None:
-    """보호자의 명시적 동의를 기록한다."""
+    """보호자의 명시적 동의를 기록한다. items: 가입 동의 화면의 항목별 동의
+    (privacy, guardian, camera, azure_speech → bool). 항목마다 동의 여부와 시각을 함께 남긴다."""
 
     if version != CURRENT_VERSION:
         return None
@@ -82,10 +86,16 @@ def record_consent(
 
     records = list(previous_records or [])
 
+    at = now_iso()
     record = {
         "version": version,
-        "accepted_at": now_iso(),
+        "accepted_at": at,
     }
+    if items is not None:
+        record["items"] = {
+            name: {"accepted": bool(value), "at": at}
+            for name, value in items.items()
+        }
 
     records.append(record)
 
@@ -109,6 +119,7 @@ def record_consent(
             "version": version,
             "accepted": True,
             "accepted_at": record["accepted_at"],
+            "items": record.get("items"),
         }
 
     # 동시 요청으로 다른 요청이 먼저 동의한 경우

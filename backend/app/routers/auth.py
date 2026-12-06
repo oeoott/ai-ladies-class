@@ -617,10 +617,21 @@ def create_consent(
             "최신 문서를 확인해 주세요.",
         )
 
+    # 가입 동의 화면: 필수 항목(개인정보, 법정대리인)은 둘 다 동의해야 한다.
+    if body.items is not None and not (
+        body.items.privacy and body.items.guardian
+    ):
+
+        raise HTTPException(
+            400,
+            "필수 항목에 모두 동의해 주세요.",
+        )
+
     result = consent.record_consent(
         store,
         guardian,
         body.version,
+        body.items.model_dump() if body.items is not None else None,
     )
 
     if result is None:

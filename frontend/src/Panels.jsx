@@ -111,7 +111,8 @@ function Guardian({ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, r
   )
 }
 
-function Account({ initialEmail, signup, onAccountDone, onDraft, onLogin }) {
+// start: 첫 방문의 '계정 없이 시작하기' 이메일 입력 — 보호자 로그인과 같은 틀(.is-start, 플로팅 라벨, 아래 작은 링크).
+function Account({ initialEmail, signup, start = false, onAccountDone, onDraft, onLogin }) {
   const [email, setEmail] = useState(initialEmail)
   const [error, setError] = useState('')
   const input = useRef(null)
@@ -127,12 +128,7 @@ function Account({ initialEmail, signup, onAccountDone, onDraft, onLogin }) {
     onAccountDone(input.current.value.trim())
   }
 
-  return (
-    <>
-      <p className="forest-panel-note" id={fieldId + '-purpose'}>
-        {signup ? '보호자 설정에서 이 주소로 학습 리포트를 보낼 수 있어요.' : '학습 리포트를 받을 이메일을 입력해 주세요.'}
-      </p>
-      <form className="forest-account-form" noValidate onSubmit={submit}>
+  const field = (
         <input
           id={fieldId}
           ref={input}
@@ -141,8 +137,8 @@ function Account({ initialEmail, signup, onAccountDone, onDraft, onLogin }) {
           autoComplete="email"
           autoCapitalize="none"
           spellCheck="false"
-          aria-label="보호자 이메일"
-          placeholder="이메일 주소"
+          aria-label={start ? undefined : '보호자 이메일'}
+          placeholder={start ? ' ' : '이메일 주소'}
           required
           maxLength={254}
           value={email}
@@ -154,19 +150,37 @@ function Account({ initialEmail, signup, onAccountDone, onDraft, onLogin }) {
             setError('')
           }}
         />
+  )
+  return (
+    <>
+      <p className={'forest-panel-note' + (start ? ' forest-start-note' : '')} id={fieldId + '-purpose'}>
+        {start ? '보호자 메뉴에서 학습 리포트를 보낼 주소예요.'
+          : signup ? '보호자 설정에서 이 주소로 학습 리포트를 보낼 수 있어요.' : '학습 리포트를 받을 이메일을 입력해 주세요.'}
+      </p>
+      <form className={'forest-account-form' + (start ? ' forest-login-start' : '')} noValidate onSubmit={submit}>
+        {start ? (
+          <div className="forest-float-field">
+            {field}
+            <label htmlFor={fieldId}>이메일</label>
+          </div>
+        ) : field}
         {error && (
           <p className="forest-field-error" role="alert" id={fieldId + '-error'}>
             {error}
           </p>
         )}
         <button type="submit" className="forest-panel-primary">
-          {signup ? '다음' : '저장'} <Icon name="next" size={18} />
+          {signup ? '다음' : '저장'}{!start && <> <Icon name="next" size={18} /></>}
         </button>
       </form>
       {/* First visit with a server: a guardian with an account signs in instead of typing an email. */}
-      {onLogin && (
+      {onLogin && (start ? (
+        <p className="forest-start-links">
+          <button type="button" className="forest-panel-link" onClick={onLogin}>이미 계정이 있어요</button>
+        </p>
+      ) : (
         <button type="button" className="forest-panel-link" onClick={onLogin}>이미 계정이 있어요</button>
-      )}
+      ))}
 
     </>
   )
@@ -280,7 +294,6 @@ function LearningReport({ records, recipient, onOpen }) {
 }
 
 const titles = {
-  firstVisit: '마음숲을 시작해요',
   guardian: '보호자 설정',
   speech: '음성 기능',
   gate: '보호자 비밀번호',
@@ -291,7 +304,7 @@ const titles = {
   account: '리포트 받을 주소',
   together: '부모님과 함께 있나요?',
   bringParent: '부모님을 불러 주세요',
-  signup: '부모님 이메일',
+  signup: '이메일 입력',
   report: '학습 리포트',
   records: '스티커판',
   rest: '잠깐 쉬어 가요',
@@ -357,16 +370,23 @@ function PanelDialog({
   speech = { provider: 'device' },
   speechServer = false,
   onSpeech,
+  onSpeechConsent,
 }) {
   const [dashboardKind, setDashboardKind] = useState('week')
   const greeting = '안녕! 나는 ' + (friend.familiar || friend.name) + '야. 나랑 같이 놀자!'
+  // 단계가 있는 창(첫 방문 회원가입): 지금 단계의 제목과 ← (GuardianSignIn onStep). 창이 바뀌면 처음으로.
+  const [stepView, setStepView] = useState(null)
+  // 레이아웃 효과로 비운다: 안쪽 GuardianSignIn의 onStep(일반 효과)보다 먼저 돌아야 첫 단계 값이 지워지지 않는다.
+  useLayoutEffect(() => setStepView(null), [mode])
   const title = mode === 'friendHello' ? greeting
-    : titles[mode]
+    : stepView?.title || (onboarding && mode === 'signupAccount' ? '계정 만들기' : titles[mode])
   useNarration(mode === 'together' ? '반가워요! 지금 부모님과 함께 있나요?'
     : mode === 'bringParent' ? '괜찮아요. 부모님을 부르고, 함께 시작해요.'
     : mode === 'signup' ? '부모님 이메일 주소를 입력해 주세요.'
     : mode === 'chooseFriend' || mode === 'portrait' ? titles[mode]
     : mode === 'friendHello' ? greeting : '')
+  // 첫 방문의 보호자 창 세 개(로그인, 회원가입, 계정 없이 시작하기 이메일): 같은 틀 .is-start
+  const start = onboarding && (mode === 'login' || mode === 'signupAccount' || mode === 'signup')
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
@@ -387,7 +407,7 @@ function PanelDialog({
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
     dialog.current.scrollTop = 0
-  }, [mode])
+  }, [mode, stepView?.title])
 
   function wrapFocus(event) {
     if (event.key !== 'Tab') return
@@ -408,7 +428,7 @@ function PanelDialog({
   return (
     <dialog
       ref={dialog}
-      className={'forest-panel is-' + mode}
+      className={'forest-panel is-' + mode + (start ? ' is-start' : '')}
       aria-labelledby={titleId}
       onKeyDown={wrapFocus}
       onCancel={(event) => {
@@ -416,9 +436,18 @@ function PanelDialog({
         onClose()
       }}
     >
+      {/* 회원가입 단계 창: 위쪽 단계 점 3개(지금 단계만 진한 초록)와 제목 위 작은 라온이 얼굴 (lion.webp를 얼굴만 보이게) */}
+      {stepView?.step !== undefined && (
+        <div className="forest-signup-top">
+          <ol className="forest-step-dots" aria-label={'회원가입 ' + (stepView.step + 1) + ' / 3단계'}>
+            {[0, 1, 2].map((dot) => <li key={dot} aria-current={dot === stepView.step ? 'step' : undefined} />)}
+          </ol>
+          <span className="forest-raon-face" aria-hidden="true" />
+        </div>
+      )}
       <div className="forest-panel-head">
-        {onBack && (
-          <button className="forest-panel-iconbtn forest-panel-back" type="button" onClick={onBack} aria-label="뒤로 가기">
+        {(stepView?.back || onBack) && (
+          <button className="forest-panel-iconbtn forest-panel-back" type="button" onClick={stepView?.back || onBack} aria-label="뒤로 가기">
             <Icon name="back" />
           </button>
         )}
@@ -479,17 +508,6 @@ function PanelDialog({
         </div>
       )}
       {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
-      {mode === 'firstVisit' && (
-        <div className="forest-panel-menu">
-          {accountEnabled && (
-            <>
-              <button type="button" className="forest-panel-primary" onClick={() => onOpen('signupAccount')}>처음이에요</button>
-              <button type="button" className="forest-panel-secondary" onClick={() => onOpen('login')}>이미 가입했어요</button>
-            </>
-          )}
-          <button type="button" className="forest-panel-link" onClick={() => onOpen('signup')}>계정 없이 시작하기</button>
-        </div>
-      )}
       {mode === 'together' && (
         <div className="forest-portrait-choices parent-choices">
           <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
@@ -511,13 +529,14 @@ function PanelDialog({
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
       {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media, speech }} />}
       {mode === 'privacy' && (
-        <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia}
+        <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
           onOpen={onOpen} onExpired={onExpired} />
       )}
       {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
       {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
-        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding}
+          start={start} accountEnabled={accountEnabled} onStep={setStepView} speechAzure={speech.provider === 'azure'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
       {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}
@@ -532,6 +551,7 @@ function PanelDialog({
           initialEmail={mode === 'signup' ? signupEmail : recipient}
           onDraft={mode === 'signup' ? onSignupDraft : undefined}
           signup={mode === 'signup'}
+          start={start}
           onAccountDone={onAccountDone}
           onLogin={mode === 'signup' && accountEnabled && !guardian.token ? () => onOpen('login') : undefined}
         />

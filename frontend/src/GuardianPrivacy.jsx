@@ -6,6 +6,7 @@ import { Icon } from './PanelIcon.jsx'
 import { api } from './api.js'
 import { problem } from './GuardianAccount.jsx'
 import { consentRows, consentState } from './mediaAccess.js'
+import { setCameraAllowed } from './signupConsent.js'
 
 // One line each, true to what the app does: camera video and voice never leave the device (CLAUDE.md);
 // with Azure speech recognition the voice is sent to Azure to become text.
@@ -28,7 +29,7 @@ function Switch({ id, on, disabled, onChange, label }) {
   )
 }
 
-export function GuardianPrivacy({ guardian, media, onReload, onOpen, onExpired }) {
+export function GuardianPrivacy({ guardian, media, onReload, onOpen, onExpired, onSpeechConsent }) {
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState('')
   const id = useId()
@@ -54,6 +55,9 @@ export function GuardianPrivacy({ guardian, media, onReload, onOpen, onExpired }
       if (result.status === 403) return setError('개인정보 동의를 먼저 해 주세요.')
       return setError(problem(result))
     }
+    // 가입 동의와 같은 값: 카메라는 이 기기 값도, 음성 인식은 보호자 메뉴 '음성 기능'(이 기기)도 같이 바꾼다.
+    if (scope === 'camera') setCameraAllowed(accepted)
+    if (scope === 'azure_speech') onSpeechConsent?.(accepted)
     // Camera and microphone also need the child's learning setting on (or off) to be used.
     if (setting) await api.patchChildSettings(guardian.token, guardian.profileId, { [setting]: accepted })
     if (!alive.current) return

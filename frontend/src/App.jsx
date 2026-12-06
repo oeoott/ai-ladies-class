@@ -2,6 +2,7 @@ import { narrate, NarrationActive, NarrationVoice, setSpeechProvider, useNarrati
 import { createAzureSpeech } from './azureSpeech.js'
 import { setAzureSpeech } from './speechEngine.js'
 import { readSpeechSetting, saveSpeechSetting } from './speechSettings.js'
+import { flushConsent, holdConsent, pendingConsent } from './signupConsent.js'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Pause, PawPrint, Play, ShieldCheck, Sprout } from 'lucide-react'
 import { ForestEntrance } from './ForestEntrance.jsx'
@@ -214,11 +215,11 @@ const BACK = {
   privacy: 'guardian', consentHistory: 'privacy', withdraw: 'privacy',
   speech: 'guardian',
 }
-// Where ← goes in the first visit: one step back. The first question ('together') has no step before it.
+// Where ← goes in the first visit: one step back. The first screen (보호자 로그인) has no step before it.
 // 'signup' goes back to the screen it came from ('together' or 'bringParent'), set in App.
 const ONBOARDING_BACK = {
   bringParent: 'together', portrait: 'gate', chooseFriend: 'portrait', friendHello: 'chooseFriend',
-  login: 'firstVisit', signupAccount: 'firstVisit', forgotPassword: 'login', verifyEmail: 'login',
+  signupAccount: 'login', forgotPassword: 'login', verifyEmail: 'login',
 }
 function App() {
   const [session, setSession] = useState(startSession)
@@ -307,8 +308,9 @@ function App() {
   const landscape = inTale || (page === 'praise' && topic.id === 'joy') ? taleBackground(topic.id) : 'art/forest-gate.webp'
   const finished = session.records.some((r) => r.date === session.day)
   // 도장판 제목의 아이 이름: 보호자 가입 때 정한 아이 프로필 이름. 이름 없이 만든 프로필은 숲 친구 이름이라 쓰지 않는다.
-  const childName = guardian.profileName && guardian.profileName !== baseFriend.name
-    && guardian.profileName !== session.friendNickname ? guardian.profileName : ''
+  // 첫 방문 회원가입에서 정한 이름(session.childName)이 먼저: 라온이가 부르는 이름(Lesson progress.childName)과 같은 값.
+  const childName = session.childName || (guardian.profileName && guardian.profileName !== baseFriend.name
+    && guardian.profileName !== session.friendNickname ? guardian.profileName : '')
   const patch = useCallback((values) => setSession((current) => ({ ...current, ...values })), [])
   const sessionRef = useRef(session)
   sessionRef.current = session
@@ -449,7 +451,7 @@ function App() {
     setHasEntered(true)
     const next = beginWalk(session)
     setSession(next)
-    if (next.page === 'welcome') open('firstVisit', 'onboarding')
+    if (next.page === 'welcome') open('login', 'onboarding')
     if (next.page === 'placement' && !next.onboarded) setShowPrecheck(true)
   }
   function finishPrecheck(appearance) {
@@ -614,7 +616,7 @@ function App() {
     setPanel(null)
   }
   // The first visit has ← too, one step back (ONBOARDING_BACK); 'signup' returns to where it was opened from.
-  const signupFrom = useRef('firstVisit')
+  const signupFrom = useRef('login')
   function openPanel(mode) {
     if (mode === 'signup') signupFrom.current = panel
     setPanel(mode)
@@ -622,7 +624,7 @@ function App() {
   const backTo = entry.current === 'guardian' ? BACK[panel]
     : entry.current === 'onboarding' ? (
       panel === 'signup' ? signupFrom.current
-        : panel === 'gate' ? (guardian.token ? 'firstVisit' : 'signup')
+        : panel === 'gate' ? (guardian.token ? 'login' : 'signup')
           : ONBOARDING_BACK[panel]
     )
     : undefined
@@ -630,6 +632,13 @@ function App() {
   function signInFirstVisit(account) {
     if (account.email) saveRecipient(account.email)
     signupChildName.current = account.childName || ''
+    if (account.childName) patch({ childName: account.childName.trim().slice(0, 12) })
+    // 가입 동의: 저장될 때까지 기기에 들고 있다가 저장한다(saveHeldConsent). 음성 인식 동의는 '음성 기능'과 같은 값.
+    if (account.consent) {
+      holdConsent(account.consent)
+      const azure = account.consent.azure_speech === true
+      setSpeech(saveSpeechSetting(azure ? 'azure' : 'device', { consent: azure }))
+    }
     const needsSetup = Boolean(account.childName)
     signInWith(account, needsSetup ? 'gate' : null)
     if (!needsSetup) setShowPrecheck(true)
@@ -663,8 +672,35 @@ function App() {
     if (consent) setGuardian((current) => ({ ...current, consent }))
     return consent
   }, [setGuardian])
+  // 가입 동의 저장 (signupConsent.js): 가입·인증 직후, 앱 시작, 아이 프로필이 생긴 뒤. 실패하면 기기에 남아 다음에 다시.
+  // 저장되면 이미 동의한 것이라 기존 동의 화면('consent')은 뜨지 않는다.
+  const savingConsent = useRef(null)
+  const saveHeldConsent = useCallback(() => {
+    if (savingConsent.current) return savingConsent.current
+    const g = guardianRef.current
+    savingConsent.current = flushConsent({ token: g.token, profileId: g.profileId }).then((status) => {
+      const consent = readConsent(status)
+      if (consent && guardianRef.current.token === g.token) {
+        setGuardian((current) => ({ ...current, consent }))
+        settleChild() // a server that requires consent makes the child profile only after it
+      }
+      return status
+    }).catch(() => null).finally(() => { savingConsent.current = null })
+    return savingConsent.current
+  }, [setGuardian, settleChild])
+  useEffect(() => {
+    if (guardian.token && pendingConsent()) saveHeldConsent()
+  }, [guardian.token, guardian.profileId, saveHeldConsent])
+  // 음성 기능(이 기기)을 바꾸면 서버의 아이별 음성 인식 동의도 같이 (로그인하고 아이 프로필이 있을 때).
+  function recordSpeechConsent(accepted) {
+    const g = guardianRef.current
+    if (!api.enabled || !g.token || !g.profileId) return
+    api.mediaConsent(g.token, g.profileId).then((media) => {
+      if (media.data?.version) api.setMediaConsent(g.token, g.profileId, 'azure_speech', { version: media.data.version, accepted })
+    })
+  }
   function askConsentIfNeeded(shown) {
-    checkConsent().then(() => {
+    saveHeldConsent().then(checkConsent).then(() => {
       if (needsConsent(guardianRef.current) && panelRef.current === shown) setPanel('consent')
     })
   }
@@ -854,7 +890,11 @@ function App() {
         accountEnabled={api.enabled}
         speech={speech}
         speechServer={speechServer}
-        onSpeech={(provider, consent) => setSpeech(saveSpeechSetting(provider, { consent }))}
+        onSpeech={(provider, consent) => {
+          setSpeech(saveSpeechSetting(provider, { consent }))
+          recordSpeechConsent(provider === 'azure')
+        }}
+        onSpeechConsent={(accepted) => setSpeech(saveSpeechSetting(accepted ? 'azure' : 'device', { consent: accepted }))}
         guardian={guardian}
         linkNote={linkNote}
         onSignedIn={(account) => entry.current === 'onboarding' ? signInFirstVisit(account) : signInWith(account, 'guardianAccount')}

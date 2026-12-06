@@ -184,6 +184,17 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* '시작하기': 캐릭터가 걷는 동안 배경만 1 → 1.06배로 천천히 확대(.is-zoomed, ForestEntrance.jsx). 기준점은
+     가운데 아래(산책길 쪽)라 길 안으로 들어가는 느낌. 팝업이 바뀌는 동안은 확대된 채로 있고, 팝업을 닫고 첫 화면으로
+     돌아오면 1.2초 동안 천천히 원래 크기로. 간판·캐릭터·버튼은 그대로. 움직임 줄이기면 이 규칙이 없다. */
+  .entrance-landscape {
+    transform-origin: 50% 85%;
+    transition: transform 1200ms ease-in-out;
+  }
+  .forest-entrance.is-zoomed .entrance-landscape {
+    transform: scale(1.06);
+    transition-duration: var(--entrance-walk-duration);
+  }
   .forest-entrance.is-entering .entrance-walker {
     animation: enter-the-forest var(--entrance-walk-duration) ease-in-out both;
   }

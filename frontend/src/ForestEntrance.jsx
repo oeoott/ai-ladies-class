@@ -8,6 +8,10 @@ const walkDuration = 780
 
 export function ForestEntrance({ friend, finished, resuming = false, onEnter, hidden = false }) {
   const [walking, setWalking] = useState(false)
+  // 배경 확대: '시작하기'에서 켜지고, 첫 방문 팝업(로그인·회원가입·아이 이름·이메일 입력…)이 바뀌는 동안 그대로.
+  // 팝업을 닫고 첫 화면으로 돌아올 때(hidden true → false)만 끈다 (CSS가 천천히 원래 크기로).
+  const [zoomed, setZoomed] = useState(false)
+  const wasHidden = useRef(hidden)
   const [loadedWalkImage, setLoadedWalkImage] = useState(null)
   const timer = useRef(null)
   const locked = useRef(false)
@@ -17,12 +21,15 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
       locked.current = false
       setWalking(false)
     }
+    if (wasHidden.current && !hidden) setZoomed(false)
+    wasHidden.current = hidden
     return () => window.clearTimeout(timer.current)
   }, [hidden])
 
   function enter() {
     if (locked.current || hidden) return
     locked.current = true
+    setZoomed(true)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       onEnter()
       return
@@ -35,7 +42,7 @@ export function ForestEntrance({ friend, finished, resuming = false, onEnter, hi
   return (
     <main
       id="main-content"
-      className={'forest-entrance' + (walking ? ' is-entering' : '') + (hidden ? ' is-in-forest' : '')}
+      className={'forest-entrance' + (walking ? ' is-entering' : '') + (zoomed ? ' is-zoomed' : '') + (hidden ? ' is-in-forest' : '')}
       style={{ '--entrance-walk-duration': walkDuration + 'ms' }}
       aria-labelledby="entrance-title"
     >
