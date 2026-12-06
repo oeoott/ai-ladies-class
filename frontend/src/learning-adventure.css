@@ -17,6 +17,10 @@
   font-size: var(--forest-lesson-text-size);
 }
 
+.learning-adventure.adventure-result > .precheck-footer {
+  justify-content: center;
+}
+
 .adventure-emblem,
 .adventure-level {
   position: relative;

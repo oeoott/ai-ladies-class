@@ -1036,6 +1036,7 @@
 /* 온보딩 주요 버튼 (학습 진단·모험 시작, 친구 인사 '함께 시작하기', 친구 꾸미기 완료): 완료 화면 '다음으로'와 같은
    공통 값 (design-tokens.css --forest-primary-*). 색은 화면마다 그대로. */
 .precheck-footer > .forest-panel-primary.forest-panel-primary,
+.precheck-question .precheck-footer > .forest-panel-secondary,
 .forest-panel.is-friendHello .forest-panel-primary,
 .forest-panel .friend-studio > .forest-panel-primary {
   gap: var(--forest-primary-gap);
@@ -1048,8 +1049,9 @@
   font-weight: var(--forest-primary-weight);
   line-height: 1.25;
 }
+
 :is(.precheck-footer > .forest-panel-primary, .forest-panel.is-friendHello .forest-panel-primary,
-  .forest-panel .friend-studio > .forest-panel-primary) svg {
+  .forest-panel .friend-studio > .forest-panel-primary, .precheck-question .precheck-footer > .forest-panel-secondary) svg {
   flex: none;
   width: 1em;
   height: 1em;

@@ -104,6 +104,8 @@ export function LearningPrecheck({ background, onComplete }) {
   const [scores, setScores] = useState({})
   const dialog = useRef(null)
   const heading = useRef(null)
+  const answer = useRef(null)
+  const scoreGuide = useRef(null)
   const id = useId()
   const question = questions[step - 1]
   const ratingIndex = step - basicQuestions.length - 1
@@ -127,6 +129,7 @@ export function LearningPrecheck({ background, onComplete }) {
   useLayoutEffect(() => {
     heading.current.focus({ preventScroll: true })
     dialog.current.scrollTop = 0
+    if (answer.current) answer.current.scrollTop = 0
   }, [step])
 
   function submit(event) {
@@ -145,7 +148,7 @@ export function LearningPrecheck({ background, onComplete }) {
         onCancel={(event) => event.preventDefault()}>
         {adventure ? (
           <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} labelId={id + '-title'} results={areaResults(scores)} />
-        ) : <form onSubmit={submit} autoComplete="off">
+        ) : <form className={question ? 'precheck-question' : undefined} onSubmit={submit} autoComplete="off">
           {question ? (
             <>
               <header className="precheck-progress">
@@ -156,8 +159,8 @@ export function LearningPrecheck({ background, onComplete }) {
                 </div>
               </header>
               <h1 ref={heading} id={id + '-title'} tabIndex={-1}>{question.title}</h1>
-              <div className="precheck-answer" role={rating || step === 1 || step === 3 ? 'radiogroup' : undefined}
-                aria-labelledby={rating || step === 1 || step === 3 ? id + '-title' : undefined}>
+              <div ref={answer} className="precheck-answer" role={step === 1 || step === 3 ? 'radiogroup' : undefined}
+                aria-labelledby={step === 1 || step === 3 ? id + '-title' : undefined}>
                 {step === 1 && <RadioCards name={id + '-reading'} options={readingOptions} value={reading} onChange={setReading} />}
                 {step === 2 && (
                   <>
@@ -203,7 +206,7 @@ export function LearningPrecheck({ background, onComplete }) {
                     <div className="precheck-scale-labels" aria-hidden="true">
                       <span>도움이 필요해요</span><span>스스로 할 수 있어요</span>
                     </div>
-                    <div className="precheck-scale-points">
+                    <div className="precheck-scale-points" role="radiogroup" aria-labelledby={id + '-title'}>
                       {ratings.map(({ value, label, detail }) => (
                         <label key={value} className={value === 'unknown' ? 'precheck-scale-unknown' : 'precheck-scale-point'}>
                           <input type="radio" name={id + '-rating-' + ratingIndex}
@@ -217,17 +220,18 @@ export function LearningPrecheck({ background, onComplete }) {
                     <p className="precheck-scale-feedback" aria-live="polite">
                       {ratings.find(({ value }) => value === scores[ratingIndex])?.detail}
                     </p>
-                    <details className="precheck-scale-guide" key={ratingIndex}>
-                      <summary>점수 기준 보기 <span>({question.area})</span></summary>
-                      <dl>
-                        {ratings.map(({ label, detail }) => (
-                          <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
-                        ))}
-                      </dl>
-                    </details>
                   </div>
                 )}
               </div>
+              {rating && (
+                <div className="precheck-scale-guide-slot">
+                  <button type="button" className="precheck-scale-guide-trigger" aria-haspopup="dialog"
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true })
+                      scoreGuide.current.showModal()
+                    }}>점수 기준 보기</button>
+                </div>
+              )}
             </>
           ) : (
             <div className="precheck-summary">
@@ -255,6 +259,18 @@ export function LearningPrecheck({ background, onComplete }) {
             </button>
           </footer>
         </form>}
+        {rating && !adventure && (
+          <dialog ref={scoreGuide} className="forest-panel precheck-scale-guide" aria-labelledby={id + '-score-guide'}
+            onCancel={(event) => event.stopPropagation()}>
+            <h2 id={id + '-score-guide'}>점수 기준</h2>
+            <dl>
+              {ratings.map(({ label, detail }) => (
+                <div key={label}><dt>{label}</dt><dd>{detail}</dd></div>
+              ))}
+            </dl>
+            <button type="button" className="forest-panel-primary" onClick={() => scoreGuide.current.close()}>닫기</button>
+          </dialog>
+        )}
       </dialog>
     </main>
   )

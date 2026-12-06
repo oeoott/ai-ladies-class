@@ -25,6 +25,39 @@
   background: rgb(23 45 34 / 42%);
 }
 
+.learning-precheck .precheck-form:has(> .precheck-question) {
+  width: min(760px, calc(100% - 32px));
+  height: 541.6px;
+  max-height: calc(100dvh - 32px);
+}
+
+.precheck-question {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-width: 566px;
+  margin-inline: auto;
+}
+
+.precheck-question:has(> .precheck-scale-guide-slot) {
+  grid-template-rows: auto auto minmax(0, 1fr) 48px auto;
+}
+
+.precheck-question:has(> .precheck-scale-guide-slot) > h1 {
+  /* Reserve the two lines used by question 7 on iPad. */
+  min-block-size: 2lh;
+}
+
+.precheck-question .precheck-answer {
+  overflow-y: auto;
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+.precheck-question .precheck-footer {
+  margin-top: 12px;
+}
+
 .precheck-form.precheck-intro .precheck-description {
   margin-top: var(--guardian-gap);
   font-size: var(--guardian-text-body);
@@ -33,6 +66,10 @@
 
 .precheck-form.precheck-intro .precheck-meta {
   font-size: var(--guardian-text-note);
+}
+
+.precheck-intro .precheck-footer-single {
+  justify-content: center;
 }
 
 @media (min-width: 700px) {
@@ -426,28 +463,33 @@
 }
 
 .precheck-scale-feedback {
-  min-height: 2.8em;
   margin: 0;
   color: var(--precheck-body);
   font-size: var(--guardian-text-note);
 }
 
-.precheck-scale-guide {
+.precheck-scale-guide-trigger {
+  display: block;
+  width: max-content;
+  margin-inline: auto;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
   color: var(--precheck-body);
   font-size: var(--guardian-text-note);
-  text-align: left;
+  text-decoration: underline;
 }
 
-.precheck-scale-guide summary {
-  width: fit-content;
-  min-height: 44px;
-  margin-inline: auto;
-  padding-block: 10px;
-  cursor: pointer;
+.precheck-scale-guide::backdrop {
+  background: rgb(23 45 34 / 42%);
+}
+
+.precheck-scale-guide h2 {
+  margin: 0 0 16px;
 }
 
 .precheck-scale-guide dl {
-  margin: 0;
+  margin: 0 0 20px;
 }
 
 .precheck-scale-guide dl > div {
