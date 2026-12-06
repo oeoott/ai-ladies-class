@@ -141,7 +141,6 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
   const completionTitle = '동화 놀이를 마쳤어요'
   // praiseLine: a tale's own closing line (기쁨 블록 성: JOY_PRAISE).
   const praise = praiseLine || '친구의 반응을 살펴보고 이야기를 나눴어요!'
-  const bookLine = nextTopic ? '다음 칸을 누르면 시작해요.' : '지금까지 모은 스티커예요.'
   // 도장판에서는 읽지 않는다.
   useNarration(page === 'stickers' ? '' : praise)
   const title = useRef(null)
@@ -160,7 +159,7 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
           <h1 ref={title} tabIndex="-1">
             {childName ? childName + '의 도장판' : '나의 도장판'}
           </h1>
-          <p>{bookLine}</p>
+          {!nextTopic && <p>지금까지 모은 스티커예요.</p>}
           <div className="stamp-board">
             {Array.from({ length: 5 }, (_, i) => (
               <Stamp key={i} record={group[i]}

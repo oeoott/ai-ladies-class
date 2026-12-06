@@ -173,7 +173,7 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
       )}
       <footer className={'precheck-footer' + (stage === 'result' ? ' precheck-footer-single' : '')}>
         {stage !== 'result' && (
-          <button type="button" className="forest-panel-secondary"
+          <button type="button" className={'forest-panel-secondary' + (stage === 'customize' ? ' precheck-back' : '')}
             onClick={() => onStage(stage === 'customize' ? 'choose' : 'result')}>
             이전
           </button>

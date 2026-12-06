@@ -166,8 +166,17 @@
   font-size: 14px;
   color: var(--panel-muted);
 }
-/* Guardian settings: a heading per group and a two-column grid of tiles (icon, name, small detail).
-   Same colours and border as the menu rows; every tile is the same height. */
+.forest-panel.is-guardian {
+  width: min(760px, calc(100vw - 36px));
+}
+
+@media (min-width: 700px) {
+  .forest-panel.is-guardian .guardian-main-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Guardian tiles use the same colours and border as the menu rows. */
 .forest-panel .forest-panel-groups {
   display: grid;
   gap: 18px;
@@ -1036,7 +1045,7 @@
 /* 온보딩 주요 버튼 (학습 진단·모험 시작, 친구 인사 '함께 시작하기', 친구 꾸미기 완료): 완료 화면 '다음으로'와 같은
    공통 값 (design-tokens.css --forest-primary-*). 색은 화면마다 그대로. */
 .precheck-footer > .forest-panel-primary.forest-panel-primary,
-.precheck-question .precheck-footer > .forest-panel-secondary,
+.precheck-footer > .forest-panel-secondary.precheck-back,
 .forest-panel.is-friendHello .forest-panel-primary,
 .forest-panel .friend-studio > .forest-panel-primary {
   gap: var(--forest-primary-gap);
@@ -1051,7 +1060,7 @@
 }
 
 :is(.precheck-footer > .forest-panel-primary, .forest-panel.is-friendHello .forest-panel-primary,
-  .forest-panel .friend-studio > .forest-panel-primary, .precheck-question .precheck-footer > .forest-panel-secondary) svg {
+  .forest-panel .friend-studio > .forest-panel-primary, .precheck-footer > .precheck-back) svg {
   flex: none;
   width: 1em;
   height: 1em;

@@ -45,22 +45,19 @@ function useWeekWalks(guardian, records) {
   return signedIn ? server : weekWalks(records)
 }
 
-function Guardian({ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media, speech }) {
+function Guardian({ onOpen, onSignOut, guardian, accountEnabled, records, level, friend, media, speech }) {
   // 로그아웃 at the bottom, apart from the tiles, once signed in; asks once before it signs out.
   const [leaving, setLeaving] = useState(false)
   const week = useWeekWalks(accountEnabled ? guardian : {}, records)
   const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
-    ['아이 학습', [
+    ['학습 및 설정', [
       accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard', detail: week === null ? null : counted(week, `이번 주 ${week}번`) },
       { icon: 'letter', name: '학습 리포트', open: 'report', detail: counted(recent, `최근 ${recent}회`) },
       { icon: 'sticker', name: '스티커판', open: 'records', detail: counted(records.length, `${records.length}장 모음`) },
       { icon: 'book', name: '학습 진단 다시 하기', open: 'retest', detail: LEVELS[level] || NOTHING_YET },
-    ]],
-    ['꾸미기', [
       { icon: 'paw', name: '숲 친구', open: 'friends', detail: friend.species || NOTHING_YET },
       { icon: 'mic', name: '음성 기능', open: 'speech', detail: speech?.provider === 'azure' ? 'Azure 음성' : '이 기기 음성' },
-      { icon: 'faceCard', name: '표정 카드', open: 'portrait', detail: cardPortrait === 'girl' ? '여자아이' : '남자아이' },
     ]],
     ['계정', [
       accountEnabled && { icon: 'guardian', name: '보호자 계정', open: guardian.token ? 'guardianAccount' : 'login',
@@ -81,9 +78,8 @@ function Guardian({ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, r
       {groups.map(([title, items]) => {
         const shown = items.filter(Boolean)
         return shown.length > 0 && (
-          <section key={title} className="forest-panel-group">
-            <h3>{title}</h3>
-            <div className="forest-panel-tiles">
+          <section key={title} className="forest-panel-group" aria-label={title}>
+            <div className={'forest-panel-tiles' + (title === '학습 및 설정' ? ' guardian-main-tiles' : '')}>
               {shown.map((item) => (
                 // A group of one (보호자 계정 without 개인정보·권한) is one low row across the panel.
                 <MenuTile key={item.name} icon={item.icon} detail={item.detail} wide={shown.length === 1}
@@ -547,7 +543,7 @@ function PanelDialog({
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} start={start} />}
-      {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, cardPortrait, guardian, accountEnabled, records, level, friend, media, speech }} />}
+      {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, guardian, accountEnabled, records, level, friend, media, speech }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
           onOpen={onOpen} onExpired={onExpired} />
