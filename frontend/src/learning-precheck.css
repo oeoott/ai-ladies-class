@@ -23,12 +23,16 @@
 
 .precheck-form.precheck-intro .precheck-description {
   margin-top: 12px;
-  font-size: clamp(1rem, 2vw, 1.125rem);
+  font-size: calc(clamp(1rem, 2vw, 1.125rem) + 2px);
   font-weight: 700;
 }
 
 .precheck-form.precheck-intro .precheck-meta {
-  font-size: clamp(.9375rem, 1.8vw, 1rem);
+  font-size: calc(clamp(.9375rem, 1.8vw, 1rem) + 2px);
+}
+
+.precheck-intro .precheck-footer-single {
+  justify-content: center;
 }
 
 @media (min-width: 700px) {
@@ -42,9 +46,6 @@
   }
   .precheck-form.precheck-intro h1 {
     font-size: 2rem;
-  }
-  .precheck-form.precheck-intro .precheck-description {
-    white-space: nowrap;
   }
 }
 
