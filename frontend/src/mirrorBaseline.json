@@ -2,7 +2,7 @@
  "version": "err-v4-adj",
  "method": "err",
  "status": "measured",
- "note": "기쁨·놀람은 기준 사진으로 잰 값(measured), 나머지 5감정은 임시 값이라 아이 화면에서 채점하지 않는다. 기준: 기쁨 Face Research Lab London Set 51명 + JAFFE 5명, 놀람 JAFFE 5명. 별 기준 JAFFE 3명 사진 9장, 평가 JAFFE 2명 사진 6장. 놀람 특징 비중과 기쁨·놀람 별 기준(err)은 사람이 조정했다(emotions.*.adjusted). 결과는 docs/ai/mirror/report-err-v4-adj.md. 사진은 저장소에 없다.",
+ "note": "기쁨·놀람은 기준 사진으로 잰 값(measured), 나머지 5감정은 임시 값이며 아이 화면에서 임시 값으로 채점한다(2026-12-06 팀 결정). 기준: 기쁨 Face Research Lab London Set 51명 + JAFFE 5명, 놀람 JAFFE 5명. 별 기준 JAFFE 3명 사진 9장, 평가 JAFFE 2명 사진 6장. 놀람 특징 비중과 기쁨·놀람 별 기준(err)은 사람이 조정했다(emotions.*.adjusted). 결과는 docs/ai/mirror/report-err-v4-adj.md. 사진은 저장소에 없다.",
  "calibrationMs": 3000,
  "lockMs": 3000,
  "smoothing": 0.5,
