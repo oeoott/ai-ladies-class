@@ -95,11 +95,11 @@ const scenery = {
 // of in the card. speechLive announces it (a new reply).
 // ending: the '조금 더' choice of the ending scene (its sentence places a prop, e.g. 화남 구름이), else null.
 // speechTurn (lesson 3 talk): 'friend' highlights the bubble (the friend's turn), 'me' rests it (my turn).
-export function TaleScene({ feeling, page, branch, ending = null, active, speech = null, speechLive = false, speechTurn, children }) {
+export function TaleScene({ feeling, page, branch, ending = null, active, speech = null, speechLive = false, speechTurn, speechNoTail = null, children }) {
   // A new emotion without its own props shows the tale picture only (taleBackgrounds.js).
   const Props = scenery[feeling] || (() => null)
   const figure = useRef(null)
-  // 말풍선 글: 바뀔 때 앞 글이 0.25초 동안 사라진 뒤 새 글이 나온다 (forest-tale.css .tale-speech).
+  // speechNoTail: 꼬리 없이 보일 글 ('라온이가 생각 중이에요'). 말풍선 글: 바뀔 때 앞 글이 0.25초 동안 사라진 뒤 새 글이 나온다 (forest-tale.css .tale-speech).
   const said = useSwapText(speech || '')
   // Place the friend and the props on the picture: again when the screen changes size or turns, when the
   // picture loads and when the scene changes (a prop moves, the card grows).
@@ -273,7 +273,7 @@ export function TaleScene({ feeling, page, branch, ending = null, active, speech
         <div className="tale-cast">
           {children}
           {said.shown && (
-            <p className={'tale-speech' + (speechTurn === 'me' ? ' is-rest' : '') + (said.leaving ? ' is-leaving' : '')}
+            <p className={'tale-speech' + (speechTurn === 'me' ? ' is-rest' : '') + (said.leaving ? ' is-leaving' : '') + (speechNoTail && said.shown === speechNoTail ? ' is-no-tail' : '')}
               role={speechLive ? 'status' : undefined}>
               {/* 의미 단위로 줄 바꾸기 (감정 탐색 말풍선과 같은 규칙, phrases.js); 한 줄이 넘치면 줄 길이를 고르게 */}
               <span className="tale-speech-text" key={said.shown}>

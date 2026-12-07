@@ -286,7 +286,8 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName,
           )}
         </span>
       </div>
-      <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={waiting ? talkThinking(friend?.name || '숲속 친구') : bubble} speechTurn="friend" speechLive>
+      <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={waiting ? talkThinking(friend?.name || '숲속 친구') : bubble} speechTurn="friend" speechLive
+        speechNoTail={talkThinking(friend?.name || '숲속 친구')}>
         <span className="joy-raon" data-move={move}>
           {/* 화면 4 ('드디어 우리 블록 성이 완성됐어!', '…기쁘구나!'): 라온이가 웃는 눈 (PaintedFriend smileEyes). */}
           <Portrait friend={friend} feeling={currentReply?.expression || 'joy'} active={active}

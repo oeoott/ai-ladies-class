@@ -1473,6 +1473,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           speech={transfer ? null : friendSays}
           speechTurn={!inDialogue || reAsking ? undefined : thinking || phase === 'reply' || endByFriend ? 'friend' : 'me'}
           speechLive={!transfer && (phase === 'reply' || thinking)}
+          speechNoTail={talkThinking(friendName)}
         >
           <Portrait
             friend={friend}
