@@ -11,8 +11,8 @@ const topicId = topicIds[0]
 const tale = tales[topicId]
 const talk = tale.talk
 const TURN = BACKEND + '/conversations/*/turn'
-const THINKING = '생각하고 있어요.'
-const HMM = '음…' // the friend thinking aloud in its bubble while the answer is on its way
+// 답을 기다리는 동안 친구 머리 위 말풍선 ('라온이가 생각 중이에요'), 아래 안내 글은 비운다.
+const THINKING = /생각 중이에요$/
 // Lines the child "says" and the server "answers" in these tests. They are test data, not the tale script.
 const HEARD = '하늘에 무지개가 떴어'
 const SERVER_LINE = '서버에서 온 답이야.'
@@ -62,7 +62,7 @@ test('보기를 누르면 서버로 턴을 보내고, 답을 친구 말풍선에
   ])
 })
 
-test('서버 답이 9초 늦으면 생각하고 있어요와 친구의 음…을 보이다가 8초 뒤 대본으로 이어 간다', async ({ page, request }) => {
+test('서버 답이 9초 늦으면 친구 말풍선에 생각 중이에요를 보이다가 8초 뒤 대본으로 이어 간다', async ({ page, request }) => {
   const turns = await openTalk(page, request)
   await page.route(TURN, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 9000))
@@ -72,8 +72,8 @@ test('서버 답이 9초 늦으면 생각하고 있어요와 친구의 음…을
   })
   const started = Date.now()
   await replyButton(page, talk.choices[0]).click()
-  await expect(voiceNote(page)).toHaveText(THINKING)
-  await expect(friendLine(page)).toHaveText(HMM)
+  await expect(friendLine(page)).toHaveText(THINKING)
+  await expect(voiceNote(page)).not.toHaveText(/생각/)
   await expect(friendFace(page)).toHaveAttribute('data-gesture', 'listen')
   for (const choice of await replyButtons(page).all()) await expect(choice).toBeDisabled()
   await expect(page.getByRole('button', { name: '말로 답하기' })).toBeDisabled()

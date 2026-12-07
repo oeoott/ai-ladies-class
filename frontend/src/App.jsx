@@ -11,7 +11,7 @@ import { JourneyProgress } from './JourneyProgress.jsx'
 import { CardPortrait, LevelTest, Lesson } from './Activities.jsx'
 import { Panel } from './Panels.jsx'
 import { LearningPrecheck } from './LearningPrecheck.jsx'
-import { JOY_PRAISE } from './JoyBlockTale.jsx'
+import { JOY_PRAISE, childNameForms } from './JoyBlockTale.jsx'
 import { api, onRefused, setLearner } from './api.js'
 import { MediaAccess, mediaAccess } from './mediaAccess.js'
 import { taleBackground } from './taleBackgrounds.js'
@@ -104,6 +104,8 @@ function Stamp({ record, nextTopic, onNext, fresh = false }) {
   if (!record && nextTopic) {
     return (
       <button type="button" className="stamp stamp-next" onClick={onNext} aria-label={nextTopic.label + ' 산책 시작'}>
+        {/* 새 도장이 찍히는 동안만 보이는 빈칸 발자국 (styles.css stamp-next-in) */}
+        <PawPrint className="stamp-next-paw" aria-hidden="true" />
         <span>{nextTopic.label}</span>
         <span className="stamp-next-label">다음 산책</span>
       </button>
@@ -158,7 +160,7 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
       {isBook ? (
         <>
           <h1 ref={title} tabIndex="-1">
-            {childName ? childName + '의 도장판' : '나의 도장판'}
+            {childName ? childNameForms(childName).base + '의 도장판' : '나의 도장판'}
           </h1>
           {!nextTopic && <p>지금까지 모은 스티커예요.</p>}
           <div className="stamp-board">
@@ -175,12 +177,12 @@ function Reward({ page, friend, records, onBook, onFinish, nextTopic, onNext, pr
               <button type="button" disabled={sheet === lastSheet} onClick={() => setSheet(sheet + 1)}>다음 장</button>
             </div>
           )}
-          {/* 산책 마치기, 그 오른쪽에 더 산책하기(다음 칸을 누른 것과 같음; 다음 칸이 없으면 숨김). 같은 높이. */}
+          {/* 산책 마치기(흰 버튼), 그 오른쪽에 더 산책하기(초록 버튼(다음 칸을 누른 것과 같음; 다음 칸이 없으면 숨김). 같은 높이. */}
           <div className="praise-actions">
-            <button type="button" className="primary" onClick={onFinish}>
+            <button type="button" className="primary is-light" onClick={onFinish}>
               산책 마치기
             </button>
-            {nextTopic && <button type="button" className="edu-secondary" onClick={onNext}>더 산책하기</button>}
+            {nextTopic && <button type="button" className="primary" onClick={onNext}>더 산책하기</button>}
           </div>
         </>
       ) : (

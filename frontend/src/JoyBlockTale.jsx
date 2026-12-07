@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Portrait, animalKind, answerClass } from './Activities.jsx'
+import { Portrait, animalKind, answerClass, talkThinking } from './Activities.jsx'
 import { useNarration } from './narration.js'
 import { voices } from './voiceSsml.js'
 import { TaleScene } from './ForestTale.jsx'
@@ -265,7 +265,6 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName,
                 onStatus={({ listening, words }) => setVoice({ listening, words })} />
             </span>
           ))}
-          {waiting && <span role="status">생각하고 있어요.</span>}
           {screen === 5 && (
             <span className="edu-placement joy-choices" role="group" aria-label="기뻤던 까닭">
               {/* lesson 1's picture cards: the finished castle, the blocks fallen on the floor; each with its words */}
@@ -287,7 +286,8 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName,
           )}
         </span>
       </div>
-      <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={bubble} speechTurn="friend" speechLive>
+      <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={waiting ? talkThinking(friend?.name || '숲속 친구') : bubble} speechTurn="friend" speechLive
+        speechNoTail={talkThinking(friend?.name || '숲속 친구')}>
         <span className="joy-raon" data-move={move}>
           {/* 화면 4 ('드디어 우리 블록 성이 완성됐어!', '…기쁘구나!'): 라온이가 웃는 눈 (PaintedFriend smileEyes). */}
           <Portrait friend={friend} feeling={currentReply?.expression || 'joy'} active={active}

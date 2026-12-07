@@ -643,6 +643,12 @@
   overflow-wrap: anywhere;
 }
 /* Tail: the edge colour, then the card colour 2px inside it, from the bottom middle down to the head. */
+/* 꼬리 없는 말풍선 ('라온이가 생각 중이에요'): 친구가 하는 말이 아니라서 */
+.tale-speech.is-no-tail::before,
+.tale-speech.is-no-tail::after {
+  content: none;
+}
+
 .tale-speech::before,
 .tale-speech::after {
   content: '';

@@ -252,6 +252,20 @@ svg {
 .primary:hover {
   background: #205c3d;
 }
+/* 보조 버튼 (도장판 '산책 마치기'): 초록 버튼과 같은 모양·크기에, 자가진단·친구 고르기 '이전'과 같은 공통 보조
+   (크림 바탕, 초록 글자, 얇은 테두리, 그림자 없음, 올리면 연두) */
+.primary.is-light {
+  border: 1.5px solid var(--forest-line);
+  background: var(--forest-card-highlight);
+  color: var(--forest-action);
+  box-shadow: none;
+}
+.primary.is-light:hover {
+  background: #e8f0d9;
+}
+.primary.is-light:active {
+  transform: none;
+}
 .primary:active {
   box-shadow: none;
   transform: translateY(2px);
@@ -346,7 +360,8 @@ svg {
   width: 28px;
   height: 28px;
 }
-/* 오늘 찍은 새 도장: 칸은 빈칸(점선)으로 시작하고, 판이 열리면 도장이 위에서 쾅 내려와 찍힌다 (한 번).
+/* 오늘 찍은 새 도장: 칸은 빈칸(점선)으로 시작하고, 판이 열리면 도장이 위에서 천천히 내려와 부드럽게 찍힌다 (한 번).
+   다음 산책 칸은 그동안 빈칸으로 두었다가, 도장이 찍힌 뒤 스르르 나타난다.
    움직임 줄이기면 애니메이션 없이 바로 찍힌 모습. */
 .stamp.stamp-landing {
   position: relative;
@@ -358,16 +373,39 @@ svg {
 }
 @media (prefers-reduced-motion: no-preference) {
   .stamp-landing > .stamp.filled {
-    animation: stamp-drop 700ms 400ms cubic-bezier(0.5, 0, 0.75, 0) both;
+    animation: stamp-drop 1300ms 400ms cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  .stamp-board:has(.stamp-landing) .stamp.stamp-next {
+    position: relative;
+    animation: stamp-next-in 700ms 1700ms ease-out both;
+  }
+  .stamp-board:has(.stamp-landing) .stamp-next-paw {
+    display: block;
+    animation: stamp-paw-out 700ms 1700ms ease-out both;
   }
 }
 @keyframes stamp-drop {
-  0% { opacity: 0; transform: translateY(-140%) rotate(-6deg) scale(1.35); }
-  20% { opacity: 1; }
-  62% { transform: translateY(0) rotate(-6deg) scale(1.08); animation-timing-function: ease-out; }
-  76% { transform: rotate(-6deg) scale(0.9, 0.86); }
-  90% { transform: rotate(-6deg) scale(1.03); }
+  0% { opacity: 0; transform: translateY(-90%) rotate(-6deg) scale(1.2); }
+  35% { opacity: 1; }
+  68% { transform: translateY(0) rotate(-6deg) scale(1.03); animation-timing-function: ease-out; }
+  84% { transform: rotate(-6deg) scale(0.97); animation-timing-function: ease-in-out; }
   100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+/* 다음 산책 칸: 빈칸(점선, 발자국)에서 초록 칸으로. 발자국은 빈칸과 같은 색·크기로 가운데에 겹쳐 두었다가 사라진다. */
+.stamp-next-paw {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: #8da082;
+}
+@keyframes stamp-paw-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stamp-next-in {
+  0% { color: transparent; border-color: #96aa8b; background: transparent; pointer-events: none; }
+  100% { pointer-events: auto; }
 }
 .stamp-pages {
   display: flex;
