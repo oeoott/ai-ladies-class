@@ -1333,15 +1333,25 @@
   background: #e1eddf;
   border-color: var(--forest-action);
 }
+.forest-panel.is-retest .forest-panel-note {
+  font-size: calc(var(--guardian-text-body) - 4px);
+}
 .forest-panel.is-guardian-detail .forest-panel-primary:disabled {
   opacity: 0.6;
   cursor: default;
 }
-.forest-panel.is-friends .forest-friend-close {
+.forest-panel.is-friends :is(.forest-friend-close, .forest-friend-back) {
   position: absolute;
   inset-block-start: 4px;
-  inset-inline-end: 4px;
+  width: 56px;
+  min-height: 56px;
   z-index: 1;
+}
+.forest-panel.is-friends .forest-friend-close {
+  inset-inline-end: 4px;
+}
+.forest-panel.is-friends .forest-friend-back {
+  inset-inline-start: 4px;
 }
 .forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) {
   /* 세 창 안의 설명·오류·동의 글자도 같은 배율로 */

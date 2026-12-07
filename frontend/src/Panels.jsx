@@ -521,6 +521,11 @@ function PanelDialog({
       )}
       {editingFriend ? (
         <>
+          {friendStage === 'customize' && onBack && (
+            <button className="forest-panel-iconbtn forest-friend-back" type="button" onClick={onBack} aria-label="뒤로 가기">
+              <Icon name="back" />
+            </button>
+          )}
           <button className="forest-panel-iconbtn forest-friend-close" type="button" onClick={onClose} aria-label="닫기">
             <Icon name="close" />
           </button>
