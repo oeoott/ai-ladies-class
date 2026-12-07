@@ -1333,8 +1333,37 @@
   background: #e1eddf;
   border-color: var(--forest-action);
 }
+.forest-panel.is-retest {
+  width: min(calc(var(--guardian-login-width) + 80px), calc(100vw - 36px));
+  padding-inline: clamp(18px, 5.5vw, 44px);
+  padding-block-end: calc(var(--guardian-login-padding-y) / 2);
+}
 .forest-panel.is-retest .forest-panel-note {
   font-size: calc(var(--guardian-text-body) - 4px);
+}
+.forest-precheck-summary {
+  margin-bottom: var(--forest-space-3);
+  padding: var(--forest-space-2);
+  border: 1px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-login-links);
+}
+.forest-precheck-summary :is(h3, p, dd) {
+  margin: 0;
+}
+.forest-precheck-summary dl {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.forest-precheck-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.forest-precheck-summary p {
+  color: var(--forest-muted);
 }
 .forest-panel.is-guardian-detail .forest-panel-primary:disabled {
   opacity: 0.6;

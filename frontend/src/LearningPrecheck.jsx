@@ -1,6 +1,7 @@
 ﻿import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Check, Info } from 'lucide-react'
 import { LearningAdventure } from './LearningAdventure.jsx'
+import { Icon } from './PanelIcon.jsx'
 import { childNameForms } from './JoyBlockTale.jsx'
 import './learning-precheck.css'
 
@@ -16,8 +17,6 @@ const expressionOptions = [
   { text: '길고 복잡한 문장으로 표현할 수 있어요.' },
 ]
 const introFriends = ['lion', 'rabbit', 'bear']
-// 안내 창 아래 정보 칩. '언제든 다시 할 수 있어요'는 이 진단을 다시 하는 기능이 없어 넣지 않는다
-// (보호자 메뉴 '학습 진단 다시 하기'는 아이의 준비 놀이를 다시 한다).
 const presets = ['5', '10', '15', '20']
 const basicQuestions = [
   { title: '아동의 한글 읽기 능력은 어느 정도인가요?' },
@@ -63,6 +62,7 @@ const ratings = [
   { value: 'unknown', label: '미확인', detail: '관찰한 경험이 없거나 판단하기 어려워요.' },
 ]
 const ratedQuestions = areas.flatMap(({ name, items }) => items.map((title) => ({ title, area: name })))
+export const PRECHECK_AREA_NAMES = areas.map(({ name }) => name)
 const questions = [...basicQuestions, ...ratedQuestions]
 const questionCount = questions.length
 const introChips = [questionCount + '문항', '보호자가 답해요']
@@ -108,7 +108,7 @@ function PrecheckToggle({ label, description, checked, onChange }) {
 const unknownOption = { text: '잘 모르겠어요' }
 
 // 시작 안내 창: 숲 친구 세 마리(작게), 아이 이름이 들어간 제목, 설명 한 줄, 정보 칩, '질문 시작하기'.
-export function LearningPrecheck({ background, onComplete, childName = '' }) {
+export function LearningPrecheck({ background, onComplete, onResult, onReturn, childName = '' }) {
   const nameBase = (childNameForms(childName) || childNameForms('아름')).base
   const [step, setStep] = useState(0)
   const [adventure, setAdventure] = useState(null)
@@ -169,8 +169,10 @@ export function LearningPrecheck({ background, onComplete, childName = '' }) {
   function submit(event) {
     event.preventDefault()
     if (!canContinue) return
-    if (step === questionCount) setAdventure('loading')
-    else setStep(step + 1)
+    if (step === questionCount) {
+      onResult(areaResults(scores).map(({ level }) => level))
+      setAdventure('loading')
+    } else setStep(step + 1)
   }
 
   return (
@@ -179,9 +181,18 @@ export function LearningPrecheck({ background, onComplete, childName = '' }) {
       <dialog ref={dialog}
         className={'forest-panel precheck-form' + (step === 0 ? ' precheck-intro' : '') + (adventure === 'customize' || adventure === 'choose' ? ' adventure-wide' : '') + (adventure ? ' adventure-stage-' + adventure : '')}
         aria-labelledby={id + '-title'} aria-describedby={step === 0 ? id + '-description' : undefined}
-        onCancel={(event) => event.preventDefault()}>
+        onCancel={(event) => {
+          event.preventDefault()
+          onReturn?.()
+        }}>
+        {onReturn && (
+          <button className="forest-panel-iconbtn precheck-retest-close" type="button" onClick={onReturn} aria-label="닫기">
+            <Icon name="close" />
+          </button>
+        )}
         {adventure ? (
-          <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} labelId={id + '-title'} results={areaResults(scores)} />
+          <LearningAdventure stage={adventure} onStage={setAdventure} onStart={onComplete} onFinishResult={onReturn}
+            labelId={id + '-title'} results={areaResults(scores)} />
         ) : <form className={question ? 'precheck-question' : undefined} onSubmit={submit} autoComplete="off">
           {question ? (
             <>

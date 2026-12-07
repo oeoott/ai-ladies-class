@@ -59,11 +59,8 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   await openGuardian(page)
   const settings = page.getByRole('dialog', { name: '보호자 설정' })
 
-  // Every tile has one small line, '아직 없어요' when there is nothing yet.
-  for (const [tile, detail] of [
-    [/학습 대시보드/, '아직 없어요'], [/학습 리포트/, '아직 없어요'], [/스티커판/, '아직 없어요'],
-    [/학습 진단/, '기본 과제'], [/숲 친구/, '토끼'], [/보호자 계정/, '로그인 안 함'],
-  ]) await expect(settings.getByRole('button', { name: tile }).locator('.forest-panel-row-detail')).toHaveText(detail)
+  await expect(settings.getByRole('region', { name: '학습 및 설정' }).locator('.forest-panel-row-detail')).toHaveCount(0)
+  await expect(settings.getByRole('button', { name: /보호자 계정/ }).locator('.forest-panel-row-detail')).toHaveText('로그인 안 함')
   // One tile size for the two-column tiles; 보호자 계정 alone in its group is one low row across the panel,
   // the icon left of the name and its line.
   const sizes = await settings.locator('.forest-panel-tile:not(.is-wide)').evaluateAll((tiles) => tiles.map((t) => `${t.offsetWidth}x${t.offsetHeight}`))
@@ -77,7 +74,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   expect(icon.x + icon.width).toBeLessThanOrEqual(name.x)
 
   // ← back to the settings from each sub-screen; no '설정으로 돌아가기' left on 스티커판 and 학습 진단.
-  for (const [tile, name] of [[/학습 대시보드/, '학습 대시보드'], [/학습 리포트/, '학습 리포트'], [/스티커판/, '스티커판'], [/학습 진단/, '학습 진단을 다시 할까요?'],
+  for (const [tile, name] of [[/학습 대시보드/, '학습 대시보드'], [/학습 리포트/, '학습 리포트'], [/도장판/, '도장판'], [/자가진단테스트/, '자가진단테스트'],
     [/카메라 및 음성/, '카메라 및 음성 설정'], [/보호자 계정/, '보호자 로그인']]) {
     await settings.getByRole('button', { name: tile }).click()
     const screen = page.getByRole('dialog', { name })

@@ -52,18 +52,18 @@ test('서버 없이 첫 방문부터 스티커판까지 진행한다', async ({ 
   await openGuardian(page)
   await expect(page.getByRole('button', { name: /보호자 계정/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /학습 대시보드/ })).toHaveCount(0)
-  await page.getByRole('button', { name: /학습 진단 다시 하기/ }).click()
+  await page.getByRole('button', { name: /자가진단테스트/ }).click()
   await page.getByRole('button', { name: '확장', exact: true }).click()
   await expect(page.getByRole('button', { name: '확장', exact: true })).toHaveAttribute('aria-pressed', 'true')
   expect((await readStored(page, STORAGE_KEY)).level).toBe('expand')
   await page.getByRole('button', { name: '뒤로 가기' }).click()
 
   // Guardian sticker panel: a count line and a grid, shown only (no review buttons).
-  await page.getByRole('dialog', { name: '보호자 설정' }).getByRole('button', { name: /스티커판/ }).click()
-  const stickers = page.getByRole('dialog', { name: '스티커판' })
-  await expect(stickers.locator('.forest-sticker-count')).toHaveText('모은 스티커 1장')
+  await page.getByRole('dialog', { name: '보호자 설정' }).getByRole('button', { name: /도장판/ }).click()
+  const stickers = page.getByRole('dialog', { name: '도장판' })
+  await expect(stickers.locator('.forest-sticker-count')).toHaveText('모은 도장 1장')
   const [, month, day] = today().split('-').map(Number)
-  const cell = stickers.getByRole('list', { name: '모은 스티커' }).getByRole('listitem')
+  const cell = stickers.getByRole('list', { name: '모은 도장' }).getByRole('listitem')
   await expect(cell).toHaveCount(1)
   await expect(cell).toHaveText(`${emotions[topicId].label}${month}월 ${day}일`)
   await expect(stickers.getByRole('button')).toHaveCount(2) // 뒤로 가기, 닫기 only

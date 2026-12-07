@@ -108,7 +108,6 @@ test('서버를 켜면 학습 1·2·3과 대화 턴이 기록되고, 가입하�
   await expect(account).toBeVisible()
   await expect(account.getByRole('status')).toHaveCount(0)
   await account.getByRole('button', { name: '뒤로 가기' }).click()
-  await expect(page.getByRole('button', { name: /학습 대시보드/ })).toContainText('이번 주 1번')
   await page.getByRole('button', { name: /학습 대시보드/ }).click()
   const dashboard = page.getByRole('dialog', { name: '학습 대시보드' })
   const [, month, day] = today().split('-').map(Number)

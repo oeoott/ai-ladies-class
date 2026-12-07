@@ -222,6 +222,12 @@
 .precheck-form h1:focus {
   outline: none;
 }
+.precheck-form .precheck-retest-close {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  z-index: 1;
+}
 
 .precheck-description,
 .precheck-meta {

@@ -31,6 +31,7 @@ export function emptySession(day = localDay()) {
     childName: '',
     onboarded: false,
     level: 'basic',
+    precheckResult: null,
     step: 0,
     placement: null,
     activity: null,
@@ -44,6 +45,12 @@ export function emptySession(day = localDay()) {
 
 function dayValue(day) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day + 'T00:00:00Z') : NaN
+}
+
+function readPrecheckResult(result) {
+  if (!Number.isFinite(dayValue(result?.date)) || !Array.isArray(result.levels)
+    || result.levels.length !== 3 || !result.levels.every((level) => [1, 2, 3, null].includes(level))) return null
+  return { date: result.date, levels: result.levels }
 }
 
 // A walk that is already open keeps its date and topic until it finishes.
@@ -89,6 +96,7 @@ export function readSession(raw, today = localDay()) {
       childName: typeof saved.childName === 'string' ? saved.childName.trim().slice(0, 12) : '',
       onboarded: saved.onboarded === true,
       level: saved.level === 'expand' ? 'expand' : 'basic',
+      precheckResult: readPrecheckResult(saved.precheckResult),
       step: [0, 1, 2].includes(saved.step) ? saved.step : 0,
       placement: saved.placement && typeof saved.placement === 'object' ? saved.placement : null,
       activity: saved.activity && typeof saved.activity === 'object' ? saved.activity : null,

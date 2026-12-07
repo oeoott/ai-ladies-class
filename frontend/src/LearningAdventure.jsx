@@ -15,7 +15,7 @@ function FriendArt({ friend }) {
   return <img src={import.meta.env.BASE_URL + 'art/' + friend.id + '.webp'} alt="" />
 }
 
-export function LearningAdventure({ stage, onStage, onStart, labelId, results, initialFriend }) {
+export function LearningAdventure({ stage, onStage, onStart, onFinishResult, labelId, results, initialFriend }) {
   const [friend, setFriend] = useState(initialFriend?.id ?? null)
   const [headwear, setHeadwear] = useState(initialFriend?.headwear ?? null)
   const [charm, setCharm] = useState(initialFriend?.charm ?? null)
@@ -86,7 +86,7 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results, i
               </div>
             ))}
           </dl>
-          <p className="adventure-result-note">레벨에 맞게 학습 난이도를 조절해요.</p>
+          <p className="adventure-result-note">{onFinishResult ? '자가진단테스트에서 영역별 레벨을 확인할 수 있어요.' : '레벨에 맞게 학습 난이도를 조절해요.'}</p>
         </div>
       )}
       {stage === 'choose' && (
@@ -180,8 +180,10 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results, i
           </button>
         )}
         <button type="button" className="forest-panel-primary" disabled={stage === 'choose' && !selected}
-          onClick={() => stage === 'customize' ? onStart({ friendId: friend, friendHeadwear: headwear, friendCharm: charm, friendNickname: nickname.trim() }) : onStage(stage === 'result' ? 'choose' : 'customize')}>
-          {stage === 'result' ? '함께할 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요' : initialFriend ? '꾸미기 완료' : '산책 시작하기'}
+          onClick={stage === 'result' && onFinishResult ? onFinishResult
+            : () => stage === 'customize' ? onStart({ friendId: friend, friendHeadwear: headwear, friendCharm: charm, friendNickname: nickname.trim() }) : onStage(stage === 'result' ? 'choose' : 'customize')}>
+          {stage === 'result' ? (onFinishResult ? '완료' : '함께할 캐릭터 선택하기')
+            : stage === 'choose' ? '이 친구로 할래요' : initialFriend ? '꾸미기 완료' : '산책 시작하기'}
         </button>
       </footer>
     </section>

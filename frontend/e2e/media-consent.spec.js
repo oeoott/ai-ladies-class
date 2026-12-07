@@ -148,7 +148,7 @@ for (const [camera, microphone, line] of [
   })
 }
 
-test('설정의 "이번 주 N번": 로그인하면 대시보드와 같은 서버 값(기기 기록이 없어도)', async ({ page }) => {
+test('기기 기록이 없어도 로그인하면 대시보드에 이번 주 서버 기록이 표시된다', async ({ page }) => {
   await signedIn(page, { required: false })
   await page.route('**/auth/consent', (route) => json(route, 200, { version: 'draft-v1', accepted: false, accepted_at: null, required: false }))
   await page.route(`**/children/${CHILD}/report**`, (route) => json(route, 200, {
@@ -161,8 +161,6 @@ test('설정의 "이번 주 N번": 로그인하면 대시보드와 같은 서버
   await page.getByRole('button', { name: '산책 이어가기' }).click()
   await openMenu(page)
   const settings = page.getByRole('dialog', { name: '보호자 설정' })
-  await expect(settings.getByRole('button', { name: /학습 대시보드/ })).toContainText('이번 주 3번')
-  await expect(settings.getByRole('button', { name: /스티커판/ })).toContainText('아직 없어요')
   await settings.getByRole('button', { name: /학습 대시보드/ }).click()
   await expect(page.getByRole('dialog', { name: '학습 대시보드' }).locator('.dashboard-line').first()).toHaveText('이번 주 3번 산책했어요')
 })

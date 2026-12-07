@@ -2,16 +2,16 @@ import { useNarration } from './narration.js'
 import { GuidePortrait } from './PaintedFriend.jsx'
 import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 import { PawPrint, Play, Sprout } from 'lucide-react'
 import { LearningAdventure } from './LearningAdventure.jsx'
+import { PRECHECK_AREA_NAMES } from './LearningPrecheck.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
   GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
   PeriodToggle,
 } from './GuardianAccount.jsx'
-import { periodFor, weekWalks } from './dashboard.js'
-import { api } from './api.js'
+import { periodFor } from './dashboard.js'
 import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
 import { GuardianMediaSettings } from './GuardianMediaSettings.jsx'
 import { cameraConsent } from './signupConsent.js'
@@ -24,42 +24,18 @@ const SIGNUP_STEPS = 4
 
 // The report panel lists the latest walks only.
 const REPORT_WALKS = 5
-const LEVELS = { basic: '기본 과제', expand: '확장 과제' }
 const NOTHING_YET = '아직 없어요'
-const counted = (n, text) => (n ? text : NOTHING_YET)
 
-// Guardian settings: groups with a heading and a two-column tile grid; every tile has one small line under its
-// name ('아직 없어요' when there is nothing yet). Without a server address the dashboard and account tiles are
-// left out (and the account group with them).
-// This week's walks for the 학습 대시보드 tile: signed in, the server's count (the dashboard's own number);
-// signed out, the days with a sticker on this device. null while the server's count is coming (or failed).
-function useWeekWalks(guardian, records) {
-  const signedIn = Boolean(guardian.token && guardian.profileId)
-  const [server, setServer] = useState(null)
-  useEffect(() => {
-    if (!signedIn) return undefined
-    let alive = true
-    api.report(guardian.token, guardian.profileId, periodFor('week')).then((result) => {
-      if (alive) setServer(result.data?.walks?.completed ?? null)
-    })
-    return () => { alive = false }
-  }, [signedIn, guardian.token, guardian.profileId])
-  return signedIn ? server : weekWalks(records)
-}
-
-function Guardian({ onOpen, onSignOut, guardian, accountEnabled, records, level, friend, media, mediaSaved }) {
-  // 로그아웃 at the bottom, apart from the tiles, once signed in; asks once before it signs out.
+function Guardian({ onOpen, onSignOut, guardian, accountEnabled, media, mediaSaved }) {
   const [leaving, setLeaving] = useState(false)
-  const week = useWeekWalks(accountEnabled ? guardian : {}, records)
-  const recent = Math.min(records.length, REPORT_WALKS)
   const groups = [
     ['학습 및 설정', [
-      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard', detail: week === null ? null : counted(week, `이번 주 ${week}번`) },
-      { icon: 'letter', name: '학습 리포트', open: 'report', detail: counted(recent, `최근 ${recent}회`) },
-      { icon: 'sticker', name: '스티커판', open: 'records', detail: counted(records.length, `${records.length}장 모음`) },
-      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest', detail: LEVELS[level] || NOTHING_YET },
-      { icon: 'paw', name: '숲 친구', open: 'friends', detail: friend.species || NOTHING_YET },
-      { icon: 'lock', name: '카메라 및 음성', open: 'speech', detail: '사용 동의 관리' },
+      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard' },
+      { icon: 'letter', name: '학습 리포트', open: 'report' },
+      { icon: 'sticker', name: '도장판', open: 'records' },
+      { icon: 'book', name: '자가진단테스트', open: 'retest' },
+      { icon: 'paw', name: '숲 친구 꾸미기', open: 'friends' },
+      { icon: 'lock', name: '카메라 및 음성', open: 'speech' },
     ]],
     ['계정', [
       accountEnabled && { icon: 'guardian', name: '보호자 계정', open: guardian.token ? 'guardianAccount' : 'login',
@@ -219,12 +195,12 @@ function RecordBook({ records }) {
   return (
     <>
       {ordered.length > 0 && (
-        <p className="dashboard-line forest-sticker-count">모은 스티커 <strong>{ordered.length}장</strong></p>
+        <p className="dashboard-line forest-sticker-count">모은 도장 <strong>{ordered.length}장</strong></p>
       )}
       <div className="forest-sticker-board">
-        <ul className="forest-sticker-grid" aria-label="모은 스티커">
+        <ul className="forest-sticker-grid" aria-label="모은 도장">
           {ordered.map((record, index) => (
-            <li key={record.date + '-' + index} aria-label={record.topic + ' 스티커 · ' + dateLabel(record.date)}>
+            <li key={record.date + '-' + index} aria-label={record.topic + ' 도장 · ' + dateLabel(record.date)}>
               <span className="stamp filled" aria-hidden="true">
                 <Sprout />
                 <span>{record.topic}</span>
@@ -238,7 +214,7 @@ function RecordBook({ records }) {
             </li>
           ))}
         </ul>
-        {ordered.length === 0 && <p className="forest-sticker-empty">아직 모은 스티커가 없어요.</p>}
+        {ordered.length === 0 && <p className="forest-sticker-empty">아직 모은 도장이 없어요.</p>}
       </div>
     </>
   )
@@ -329,9 +305,9 @@ const titles = {
   bringParent: '부모님을 불러 주세요',
   signup: '이메일 입력',
   report: '학습 리포트',
-  records: '스티커판',
+  records: '도장판',
   rest: '잠깐 쉬어 가요',
-  retest: '학습 진단을 다시 할까요?',
+  retest: '자가진단테스트',
   login: '보호자 로그인',
   forgotPassword: '비밀번호 재설정',
   verifyEmail: '이메일 인증',
@@ -365,6 +341,7 @@ function PanelDialog({
   onChooseFirstFriend,
   onStartPlacement,
   onRetest,
+  precheckResult,
   practiceLevel,
   canAdjustPractice,
   onPracticeLevel,
@@ -392,7 +369,6 @@ function PanelDialog({
   onExpired,
   onDeleted,
   onBack,
-  level,
   speech = { provider: 'device' },
   onSpeechConsent,
 }) {
@@ -618,7 +594,7 @@ function PanelDialog({
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
       {mode === 'guardian' && <Guardian onOpen={(next) => { setMediaSaved(false); onOpen(next) }}
-        {...{ onSignOut, guardian, accountEnabled, records, level, friend, media, mediaSaved }} />}
+        {...{ onSignOut, guardian, accountEnabled, media, mediaSaved }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
           onOpen={onOpen} onExpired={onExpired} />
@@ -667,18 +643,28 @@ function PanelDialog({
       ))}
       {mode === 'retest' && (
         <>
-          <p className="forest-panel-note">
-            짧은 안내를 듣거나 보고 그림 두 장 중 하나를 고르는 놀이예요. 처음에는 아이와 함께 해 보세요.
-          </p>
-          <p className="forest-panel-note">기본은 마음 낱말 두 개를, 확장은 비슷한 낱말도 함께 살펴봐요.</p>
-          {canAdjustPractice ? (
+          <p className="forest-panel-note">두들의 자가진단테스트를 기반으로 아이에게 딱 맞는 학습을 제공해요</p>
+          <p className="forest-panel-note">보호자가 16개 질문에 답하면 아이의 영역별 레벨을 확인할 수 있어요.</p>
+          <section className="forest-precheck-summary" aria-label="최근 자가진단 결과">
+            <h3>현재 레벨</h3>
+            <dl>
+              {PRECHECK_AREA_NAMES.map((name, index) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{precheckResult?.levels[index] ? `레벨 ${precheckResult.levels[index]}` : '미확인'}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>마지막 자가진단 {precheckResult ? <time dateTime={precheckResult.date}>{dateLabel(precheckResult.date)}</time> : '기록 없음'}</p>
+          </section>
+          {canAdjustPractice && (
             <div className="forest-portrait-choices forest-practice-level" role="group" aria-label="학습 난이도">
               <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'basic'} onClick={() => onPracticeLevel('basic')}>기본</button>
               <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'expand'} onClick={() => onPracticeLevel('expand')}>확장</button>
             </div>
-          ) : <p className="forest-panel-note">산책을 마친 뒤 난이도를 바꿀 수 있어요.</p>}
-          <button className="forest-panel-primary" type="button" onClick={onRetest} disabled={!canAdjustPractice}>
-            준비 놀이 다시 하기 <Icon name="next" size={18} />
+          )}
+          <button className="forest-panel-primary" type="button" onClick={onRetest}>
+            {precheckResult ? '자가진단 다시 하기' : '자가진단 시작하기'} <Icon name="next" size={18} />
           </button>
         </>
       )}

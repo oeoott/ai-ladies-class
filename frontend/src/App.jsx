@@ -38,6 +38,7 @@ import {
   finishWalk,
   finishReplay,
   lessonTopicId,
+  localDay,
   forToday,
   readSession,
   nextStickerTopic,
@@ -437,10 +438,12 @@ function App() {
     setHasEntered(false)
   }
   function retest() {
-    history.current = []
-    const returnPage = page === 'placement' ? session.retestReturn : session.onboarded ? page : null
-    patch({ page: 'placement', placement: null, retestReturn: returnPage })
     setPanel(null)
+    setShowPrecheck('retest')
+  }
+  function returnFromRetest() {
+    setShowPrecheck(false)
+    setPanel('retest')
   }
   function open(mode, origin) {
     setResuming(false)
@@ -848,6 +851,8 @@ function App() {
         <LearningPrecheck
           background={asset('art/forest-gate.webp')}
           childName={childName}
+          onResult={(levels) => patch({ precheckResult: { date: localDay(), levels } })}
+          onReturn={showPrecheck === 'retest' ? returnFromRetest : undefined}
           onComplete={finishPrecheck} />
       )}
       <Panel
@@ -881,6 +886,7 @@ function App() {
         onSignupDraft={(email) => { signupDraft.current = email }}
         onAccountDone={completeAccount}
         onRetest={retest}
+        precheckResult={session.precheckResult}
         practiceLevel={session.level}
         canAdjustPractice={session.onboarded && page !== 'lesson' && page !== 'placement'}
         onPracticeLevel={(level) => patch({ level })}
@@ -905,7 +911,6 @@ function App() {
         onExpired={onExpired}
         onDeleted={forgetAccount}
         onBack={backTo ? () => setPanel(backTo) : undefined}
-        level={session.onboarded ? session.level : null}
       />
       </MediaAccess.Provider>
     </NarrationVoice.Provider>
