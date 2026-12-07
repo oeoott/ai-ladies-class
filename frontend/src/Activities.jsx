@@ -80,6 +80,11 @@ export function animalKind(friend) {
   if (/bear|곰/i.test(friend?.id + ' ' + friend?.species)) return 'bear'
   return 'lion'
 }
+// 받침에 맞춘 '이/가': 라온이 → 라온이가, 곰곰 → 곰곰이
+export function withSubject(name) {
+  const code = name.charCodeAt(name.length - 1) - 0xac00
+  return name + (code >= 0 && code < 11172 && code % 28 !== 0 ? '이' : '가')
+}
 function withFriend(name) {
   const code = name.charCodeAt(name.length - 1) - 0xac00
   return name + (code >= 0 && code < 11172 && code % 28 !== 0 ? '과' : '와')
@@ -1159,7 +1164,8 @@ export const TALK_REASK = '다시 물어볼게. 이 중에서 골라 줄래?'
 // narration's own 2-second hold that makes about 5 seconds after the voice).
 const TALK_HELP_DELAY = 3000
 // While the friend's answer is on its way (the AI can take a few seconds), the friend thinks aloud in its bubble.
-export const TALK_THINKING = '음…'
+// 답을 기다리는 동안 친구 머리 위 말풍선: '라온이가 생각 중이에요'
+export const talkThinking = (name) => withSubject(name) + ' 생각 중이에요'
 
 // Lesson 3 talk, one screen for the whole conversation (question → my answer → friend's reply → next question →
 // ending). One turn at a time: the friend's line is in the bubble over the friend (TaleScene), mine in the big
@@ -1302,7 +1308,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
   // Only after a spoken answer (no tapped choice): a tapped choice's ending is the tale's narration, even from the server.
   const endByFriend = isEnding && Boolean(state.serverEnd) && !Number.isInteger(state.extraChoice)
   const thinking = waiting && myTurn && pendingSaid?.key === turnKey
-  const friendSays = thinking ? TALK_THINKING
+  const friendSays = thinking ? talkThinking(friendName)
     : phase === 'consequence' && outcome ? outcome.line
     : reAsking ? TALK_REASK
     : phase === 'question' && outcome && outcome.expression === feeling ? quotedWords(conversation.ask)
@@ -1466,7 +1472,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           active={active}
           speech={transfer ? null : friendSays}
           speechTurn={!inDialogue || reAsking ? undefined : thinking || phase === 'reply' || endByFriend ? 'friend' : 'me'}
-          speechLive={!transfer && phase === 'reply'}
+          speechLive={!transfer && (phase === 'reply' || thinking)}
         >
           <Portrait
             friend={friend}
@@ -1569,7 +1575,7 @@ function StoryActivity({ fact, feeling, friend, state, update, onComplete, activ
           }}
           waiting={waiting}
           active={active}
-          note={waiting ? '생각하고 있어요.' : myTurn ? voiceNote : ''}
+          note={waiting ? (thinking ? '' : '생각하고 있어요.') : myTurn ? voiceNote : ''}
           story={isEnding && !endByFriend ? replyText : null}
           onStop={() => {
             if (talkId) api.endTalk(talkId)
