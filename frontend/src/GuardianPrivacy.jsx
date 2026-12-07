@@ -20,7 +20,7 @@ const SCOPES = [
     on: (m) => m.azureSpeech, azure: true },
 ]
 
-function Switch({ id, on, disabled, onChange, label }) {
+export function ConsentSwitch({ id, on, disabled, onChange, label }) {
   return (
     <button id={id} type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
       className="forest-switch" onClick={() => onChange(!on)}>
@@ -88,7 +88,7 @@ export function GuardianPrivacy({ guardian, media, onReload, onOpen, onExpired, 
               <strong>{item.name}</strong>
               <span>{item.about}</span>
             </label>
-            <Switch id={id + item.scope} label={item.name} on={Boolean(item.on(media))} disabled={busy !== null}
+            <ConsentSwitch id={id + item.scope} label={item.name} on={Boolean(item.on(media))} disabled={busy !== null}
               onChange={(on) => change(item, on)} />
           </li>
         ))}

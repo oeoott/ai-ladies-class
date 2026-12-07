@@ -43,8 +43,12 @@ export const pendingConsent = () => {
   return value && typeof value.items === 'object' ? value : null
 }
 
+export function cameraConsent() {
+  const value = read(CAMERA_KEY)?.allowed
+  return typeof value === 'boolean' ? value : null
+}
 // false only when the guardian refused the camera at sign-up on this device.
-export const cameraAllowed = () => read(CAMERA_KEY)?.allowed !== false
+export const cameraAllowed = () => cameraConsent() !== false
 // 보호자 메뉴 '개인정보·권한'에서 카메라를 켜고 끄면 이 기기 값도 같이 바꾼다.
 export const setCameraAllowed = (allowed) => write(CAMERA_KEY, { allowed: allowed === true })
 

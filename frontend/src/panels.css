@@ -1190,55 +1190,143 @@
   width: min(680px, calc(100vw - 36px));
 }
 .forest-panel.is-speech {
-  width: min(920px, calc(100vw - 36px));
-  height: min(560px, 61vw, 78dvh);
-  padding: 28px clamp(16px, 4vw, 44px) 20px;
+  width: min(960px, calc(100vw - 36px));
+  padding: 32px clamp(16px, 4vw, 32px) 24px;
   overflow: hidden;
 }
 .forest-panel.is-speech[open] {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .forest-panel.is-speech[open] > .forest-panel-head {
-  margin-bottom: var(--forest-space-2);
+  margin-bottom: 8px;
 }
-.forest-speech-content {
+.forest-panel.is-speech[open] > .forest-panel-head h2 {
+  max-width: calc(100% - 72px);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+}
+.guardian-media-content {
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable both-edges;
   padding: 4px;
+  color: var(--forest-ink);
+  font-size: 1rem;
+  line-height: 1.6;
 }
-.forest-speech-content:focus-visible {
+.guardian-media-content:focus-visible {
   outline: 2px solid var(--forest-focus);
   outline-offset: -2px;
 }
-.forest-speech-options {
+.guardian-media-content :is(p, h3, h4) {
+  margin: 0;
+}
+.guardian-media-intro {
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+}
+.guardian-media-intro .guardian-media-preview {
+  margin-top: 4px;
+  font-size: .875rem;
+  color: var(--forest-muted);
+}
+.guardian-media-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--forest-space-2);
+  gap: 20px;
 }
-.forest-panel.is-speech .forest-panel-group {
-  padding: var(--forest-space-3);
+.guardian-media-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  gap: 8px;
+  padding: clamp(16px, 2vw, 20px);
   border: 1.5px solid var(--forest-line);
-  border-radius: var(--forest-button-radius);
+  border-radius: var(--forest-card-radius);
   background: var(--forest-card-highlight);
 }
-.forest-panel.is-speech .forest-panel-group > :last-child {
-  margin-bottom: 0;
+.guardian-media-card header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
 }
-.forest-panel.is-speech :is(.forest-panel-note, .forest-panel-check) {
-  font-size: var(--guardian-login-links);
+.guardian-media-card header .forest-panel-row-icon {
+  width: var(--forest-touch);
+  height: var(--forest-touch);
 }
-.forest-panel.is-speech .forest-panel-check {
-  margin-bottom: var(--forest-space-2);
+.guardian-media-card h3 {
+  font-size: clamp(1.25rem, 1.8vw, 1.375rem);
+  line-height: 1.3;
 }
-@media (max-width: 600px) {
-  .forest-panel.is-speech {
-    height: min(480px, 78dvh);
-  }
-  .forest-speech-options {
+.guardian-media-card header p,
+.guardian-media-switch,
+.guardian-media-state {
+  color: var(--forest-muted);
+}
+.guardian-media-card header p,
+.guardian-media-switch {
+  font-size: .875rem;
+}
+.guardian-media-switch {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+.forest-panel .guardian-media-switch .forest-switch > span {
+  width: 58px;
+  height: 32px;
+}
+.forest-panel .guardian-media-switch .forest-switch > span::after {
+  top: 4px;
+  left: 4px;
+}
+.forest-panel .guardian-media-switch .forest-switch[aria-checked='true'] > span::after {
+  transform: translateX(26px);
+}
+.guardian-media-privacy {
+  padding: 12px 14px;
+  border-radius: var(--forest-button-radius);
+  background: #edf4e8;
+}
+.guardian-media-privacy ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.25em;
+  font-size: .9375rem;
+}
+.guardian-media-note {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  color: var(--forest-muted);
+  font-size: .9375rem;
+}
+.guardian-media-note svg {
+  flex: none;
+  color: var(--forest-action);
+}
+.guardian-media-footer {
+  padding-top: 8px;
+}
+.forest-panel.is-speech .guardian-media-save {
+  width: min(320px, 100%);
+  min-height: 60px;
+  margin-inline: auto;
+  font-size: 1.25rem;
+}
+.forest-panel .guardian-media-confirm {
+  text-align: center;
+}
+.guardian-media-confirm .forest-panel-actions {
+  gap: var(--forest-action-gap);
+}
+.forest-panel .guardian-media-saved {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .guardian-media-cards {
     grid-template-columns: 1fr;
+    row-gap: 12px;
   }
 }
 .forest-panel.is-guardian-detail .forest-practice-level .forest-panel-secondary[aria-pressed='true'] {

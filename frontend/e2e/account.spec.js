@@ -78,7 +78,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
 
   // ← back to the settings from each sub-screen; no '설정으로 돌아가기' left on 스티커판 and 학습 진단.
   for (const [tile, name] of [[/학습 대시보드/, '학습 대시보드'], [/학습 리포트/, '학습 리포트'], [/스티커판/, '스티커판'], [/학습 진단/, '학습 진단을 다시 할까요?'],
-    [/음성 기능/, '음성 기능'], [/보호자 계정/, '보호자 로그인']]) {
+    [/카메라 및 음성/, '카메라 및 음성 설정'], [/보호자 계정/, '보호자 로그인']]) {
     await settings.getByRole('button', { name: tile }).click()
     const screen = page.getByRole('dialog', { name })
     await expect(screen.getByRole('button', { name: '설정으로 돌아가기' })).toHaveCount(0)
