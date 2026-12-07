@@ -1705,7 +1705,7 @@ export function Lesson({ progress, onUpdate, onComplete, onReplayDone, onEndTale
   // 기쁨: the block castle tale (JoyBlockTale.jsx) instead of the tale.
   if (feeling === 'joy')
     return (
-      <JoyBlockTale friend={friend} state={state} update={update} active={active} childName={progress.childName}
+      <JoyBlockTale friend={friend} state={state} update={update} active={active} childName={progress.childName} walkId={progress.walkId}
         onDone={progress.replay ? () => onEndTale('welcome') : next} />
     )
   return (

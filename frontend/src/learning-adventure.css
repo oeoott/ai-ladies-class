@@ -1,4 +1,4 @@
-﻿.learning-precheck .precheck-form.adventure-wide {
+.learning-precheck .precheck-form.adventure-wide {
   width: min(960px, calc(100% - 32px));
 }
 
@@ -12,7 +12,7 @@
 }
 
 /* 캐릭터 고르기·꾸미기는 아이 화면: 학습 화면과 같은 카드 여백·본문 크기 (보호자 변형 --guardian-* 쓰지 않음) */
-.learning-precheck .precheck-form:has(.adventure-choose, .adventure-customize) {
+:is(.learning-precheck .precheck-form, .precheck-form.is-friends):has(.adventure-choose, .adventure-customize) {
   padding: var(--forest-lesson-card-padding);
   font-size: var(--forest-lesson-text-size);
 }
@@ -288,30 +288,6 @@
   margin-bottom: 0;
 }
 
-/* 꾸미기 묶음 이름과 캐릭터 이름 칸: 학습 화면 작은 글씨·보기 버튼 모양 */
-.learning-adventure .studio-group legend,
-.learning-adventure .studio-name label {
-  color: var(--forest-ink);
-  font-size: var(--forest-text-small);
-  font-weight: 700;
-}
-.learning-adventure .studio-name {
-  margin: var(--forest-space-3) 0 0;
-}
-.learning-adventure .studio-name label span {
-  font-size: var(--guardian-text-note);
-}
-.learning-adventure .studio-name input {
-  min-height: var(--forest-lesson-action-height);
-  margin: var(--forest-space-1) 0 0;
-  padding: var(--forest-lesson-action-padding);
-  border: 1.5px solid var(--forest-line);
-  border-radius: var(--forest-button-radius);
-  background: var(--forest-card-highlight);
-  color: var(--forest-ink);
-  font-size: var(--forest-text-small);
-}
-
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .adventure-friend:hover img {
     transform: translateY(-4px);
@@ -373,14 +349,14 @@
 
 /* 친구 고르기·꾸미기 (아이 화면): 학습 화면 카드 틀·글꼴·버튼. 두 화면은 같은 창 크기(880 × 640px, 화면이 작으면 맞게)라
    넘어갈 때 창이 튀지 않는다. 위에서부터 제목 / 가운데 내용 / 아래 버튼. */
-.learning-precheck .precheck-form:is(.adventure-stage-choose, .adventure-stage-customize) {
+:is(.learning-precheck .precheck-form, .precheck-form.is-friends):is(.adventure-stage-choose, .adventure-stage-customize) {
   width: min(880px, calc(100vw - 36px));
   /* 두 화면 같은 최소 높이(넘어갈 때 튀지 않게). 꾸미기는 내용이 늘면 화면 높이 - 위아래 48px까지 늘어난다 */
   height: auto;
   min-height: min(640px, calc(100dvh - 96px));
   max-height: calc(100dvh - 96px);
 }
-.learning-precheck .precheck-form[open]:is(.adventure-stage-choose, .adventure-stage-customize) {
+:is(.learning-precheck .precheck-form, .precheck-form.is-friends)[open]:is(.adventure-stage-choose, .adventure-stage-customize) {
   display: flex;
   flex-direction: column;
 }
@@ -393,6 +369,9 @@
 .learning-adventure:is(.adventure-choose, .adventure-customize) h1 {
   font-size: var(--forest-lesson-title-size);
 }
+.learning-adventure:is(.adventure-choose, .adventure-customize) > header {
+  padding-block-start: calc(48px - var(--forest-lesson-card-padding));
+}
 .learning-adventure:is(.adventure-choose, .adventure-customize) :is(.adventure-friends, .adventure-studio) {
   align-self: center;
   margin-top: var(--forest-space-3);
@@ -401,11 +380,11 @@
   margin-top: var(--forest-space-3);
 }
 /* '이전' 공통 보조, 다음 공통 주요(높이 56px). 꺼진 상태는 공통 꺼짐(흐린 초록, 그림자 없음). */
-.learning-precheck .learning-adventure > .precheck-footer > .forest-panel-secondary.forest-panel-secondary {
+.learning-adventure > .precheck-footer > .forest-panel-secondary.forest-panel-secondary {
   border: 1.5px solid var(--forest-line);
   box-shadow: none;
 }
-.learning-precheck .learning-adventure > .precheck-footer > .forest-panel-primary:disabled {
+.learning-adventure > .precheck-footer > .forest-panel-primary:disabled {
   border-color: #d8dfd8;
   background: #e2e8e1;
   color: #57665d;
@@ -443,20 +422,21 @@
   }
 }
 
-/* 2. 친구 꾸미기 (아이 화면). 세 칸 grid: 제목 / 가운데 / 버튼, 칸 사이 32px, 창 안쪽 여백 48px.
+/* 2. 친구 꾸미기 (아이 화면). 제목과 하단 버튼은 친구 선택 화면과 위치를 맞춘다.
    가운데는 같은 너비(1:1)·같은 높이(400px)의 밝은 상자 두 개(사이 24px): 왼쪽 미리보기, 오른쪽 장식 고르기. */
-.learning-precheck .precheck-form.adventure-stage-customize {
-  padding: 48px;
-}
 .learning-adventure.adventure-customize {
   row-gap: 32px;
 }
 .learning-adventure.adventure-customize > :is(.adventure-studio, .precheck-footer) {
   margin-top: 0;
 }
+.learning-adventure > .adventure-guardian-actions {
+  justify-content: center;
+}
 .learning-adventure.adventure-customize .adventure-studio {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
+  margin-inline: calc(48px - var(--forest-lesson-card-padding));
   align-self: center;
 }
 .adventure-customize :is(.adventure-preview, .adventure-inventory) {

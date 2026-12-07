@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Portrait, animalKind, answerClass } from './Activities.jsx'
 import { useNarration } from './narration.js'
 import { voices } from './voiceSsml.js'
 import { TaleScene } from './ForestTale.jsx'
 import { StoryVoice, voiceSupported } from './StoryVoice.jsx'
 import { Icon } from './PanelIcon.jsx'
+import { api } from './api.js'
+import { FACES } from './storyTalk.js'
 
 // 기쁨 동화: 블록 성 쌓기 (lesson 3 for joy), on the tale layout: the room picture fills the screen, the friend
 // stands on its rug with the castle beside it and speaks in its bubble; the tale card holds the buttons. Six screens: 1 좋아 → 2 the friend builds (three stages)
@@ -51,7 +53,7 @@ function CastleStage({ name, mode, red, from }) {
     </span>
   )
 }
-const HAPPY = /기뻐|기쁘|기쁨|신나|신난|좋아|좋은|행복|재밌|재미/
+const ASK_AGAIN = '다시 한 번 말해 줄래?'
 
 // The child's name with its particles (받침): 아름 → 아름아 / 아름이…; 지우 → 지우야 / 지우…. No name: none.
 export function childNameForms(name) {
@@ -71,13 +73,14 @@ export function joyLines(childName) {
     start: '나랑 같이\n블록 성을 만들어 볼래?',
     build: '내가 블록을\n하나씩 쌓아 볼게!',
     cheer: '마지막 블록을 쌓을 수 있게\n응원해 줄래?',
-    cheered: c ? `고마워 ${c.call}! 네가 응원해 줘서\n힘이 났어! 자, 조심조심 올려 볼게!`
-      : '고마워! 네가 응원해 줘서\n힘이 났어! 자, 조심조심 올려 볼게!',
+    cheered: '말해 줘서 고마워! 자, 조심조심 올려 볼게!',
     quiet: c ? `마음속으로 힘차게\n응원해 줬구나! 고마워, ${c.call}! 자, 조심조심 올려 볼게!`
       : '마음속으로 힘차게\n응원해 줬구나! 고마워! 자, 조심조심 올려 볼게!',
     done: c ? `드디어 우리 블록 성이\n완성됐어! 나는 ${c.base}랑 멋진 성을\n완성해서 정말 기뻐! 우리 ${c.base}는\n지금 기분이 어때?`
       : '드디어 우리 블록 성이\n완성됐어! 나는 너랑 멋진 성을\n완성해서 정말 기뻐! 너는 지금 기분이 어때?',
     happy: c ? `${c.base}도 기쁘구나!` : '너도 기쁘구나!',
+    heard: '네 기분을 말해 줘서 고마워.',
+    quietFeeling: '우리 함께 블록 성을 완성했어!',
     smile: c ? `환하게 웃는 걸 보니까\n${c.base}도 정말 기쁘구나!` : '환하게 웃는 걸 보니까\n너도 정말 기쁘구나!',
     why: '오늘 우리는\n무엇 때문에 기뻤을까?',
     right: c ? `정답이야~ ${c.base}랑 힘을 합쳐서\n멋진 블록 성을\n완성했기 때문이야!`
@@ -106,25 +109,39 @@ export function bubbles(line) {
 const BUBBLE_PAUSE_MS = 600
 
 // onDone: the right answer's lines are over; screen 6 is the usual end screen (App Reward, with JOY_PRAISE).
-export function JoyBlockTale({ friend, state, update, active, onDone, childName }) {
+export function JoyBlockTale({ friend, state, update, active, onDone, childName, walkId }) {
   const lines = joyLines(childName)
   const screen = state.joyScreen || 1
   const [read, setRead] = useState(null) // the line whose reading is done
   const [built, setBuilt] = useState(still() ? BUILD.length : 0) // screen 2: stages shown so far
   const [voice, setVoice] = useState({ listening: false, words: '' })
   const [said, setSaid] = useState('')
+  const [response, setResponse] = useState(null)
+  const [retryScreen, setRetryScreen] = useState(null)
+  const [waiting, setWaiting] = useState(false)
+  const conversation = useRef(null)
+  const request = useRef(null)
   // Listening: on-device Korean recognition or the guardian's Azure choice (read each time, it can come later).
   const [voiceFailed, setVoiceFailed] = useState(false)
   const noVoice = voiceFailed || !voiceSupported()
   const [raising, setRaising] = useState(false)
   const timer = useRef(null)
   useEffect(() => () => clearTimeout(timer.current), [])
+  useLayoutEffect(() => {
+    setWaiting(false)
+    return () => {
+      if (request.current) conversation.current = null
+      request.current = null
+    }
+  }, [active, screen, walkId])
 
   // What the friend says now: the screen's line, or its answer to the child.
+  const currentReply = response?.screen === screen ? response : null
+  const askingAgain = retryScreen === screen
   const line = screen === 1 ? lines.start
     : screen === 2 ? lines.build
-    : screen === 3 ? (state.joyCheer ? lines[state.joyCheer] : lines.cheer)
-    : screen === 4 ? (state.joyFeel ? lines[state.joyFeel] : lines.done)
+    : screen === 3 ? (state.joyCheer ? currentReply?.line || lines[state.joyCheer] : askingAgain ? ASK_AGAIN : lines.cheer)
+    : screen === 4 ? (state.joyFeel ? currentReply?.line || lines[state.joyFeel] : askingAgain ? ASK_AGAIN : lines.done)
     : state.joyAnswer === 'right' ? lines.right : state.joyAnswer === 'wrong' ? lines.wrong : lines.why
   const lineRead = read === line
   // The bubble now: which sentence of this line (kept with the line, so a new line starts at its first).
@@ -155,11 +172,35 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
   }, [screen, built, lineRead]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // '다 말했어요': judged now, from what was heard ('' for nothing).
-  function answer(text) {
+  async function answer(text) {
+    if (!active || request.current) return
     setSaid(text)
     setVoice({ listening: false, words: '' })
+    if (text && walkId && api.enabled) {
+      const pending = {}
+      request.current = pending
+      setWaiting(true)
+      const saved = conversation.current
+      const id = saved?.walkId === walkId && saved.screen === screen ? saved.id :
+        (await api.startTalk(walkId, { character: animalKind(friend), castleStage: screen === 3 ? 'cheer' : 'feeling' }))?.conversationId
+      if (request.current !== pending) return
+      const result = id ? await api.sendTalkTurn(id, { text: text.slice(0, 200), inputMode: 'voice' }) : null
+      if (request.current !== pending) return
+      request.current = null
+      setWaiting(false)
+      if (result?.resolvedBy === 'llm' && result.reply && !result.fallbackToPicture) {
+        setResponse({ screen, line: result.reply, expression: FACES.includes(result.expression) ? result.expression : 'neutral' })
+        conversation.current = result.finished ? null : { id, walkId, screen: 4 }
+      } else if (result?.offTopic && !askingAgain) {
+        conversation.current = { id, walkId, screen }
+        setRetryScreen(screen)
+        return
+      } else {
+        conversation.current = null
+      }
+    }
     if (screen === 3) update({ joyCheer: text ? 'cheered' : 'quiet' })
-    else if (screen === 4) update({ joyFeel: text && HAPPY.test(text) ? 'happy' : 'smile' })
+    else if (screen === 4) update({ joyFeel: text ? 'heard' : 'quietFeeling' })
   }
 
   // After the friend's line: what comes next on this screen.
@@ -219,11 +260,12 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
             <button type="button" className="edu-primary" onClick={() => answer('')}>다 말했어요</button>
           ) : (
             <span className="joy-voice" data-listening={voice.listening || undefined}>
-              <StoryVoice key={screen} primary manualEnd choices={[]} active={active}
-                onHeard={(text) => { answer(text); return true }} onFail={() => setVoiceFailed(true)}
+              <StoryVoice key={screen} primary manualEnd choices={[]} active={active} waiting={waiting}
+                onHeard={answer} onFail={() => setVoiceFailed(true)}
                 onStatus={({ listening, words }) => setVoice({ listening, words })} />
             </span>
           ))}
+          {waiting && <span role="status">생각하고 있어요.</span>}
           {screen === 5 && (
             <span className="edu-placement joy-choices" role="group" aria-label="기뻤던 까닭">
               {/* lesson 1's picture cards: the finished castle, the blocks fallen on the floor; each with its words */}
@@ -248,7 +290,8 @@ export function JoyBlockTale({ friend, state, update, active, onDone, childName 
       <TaleScene feeling="joy-block" page={screen - 1} active={active} speech={bubble} speechTurn="friend" speechLive>
         <span className="joy-raon" data-move={move}>
           {/* 화면 4 ('드디어 우리 블록 성이 완성됐어!', '…기쁘구나!'): 라온이가 웃는 눈 (PaintedFriend smileEyes). */}
-          <Portrait friend={friend} feeling="joy" active={active} smileEyes={screen === 4 && !voice.listening}
+          <Portrait friend={friend} feeling={currentReply?.expression || 'joy'} active={active}
+            smileEyes={screen === 4 && !voice.listening && (!currentReply || currentReply.expression === 'joy')}
             gesture={voice.listening ? 'listen' : undefined} actionKey={'joy-' + screen + (voice.listening ? '-listen' : '')} />
         </span>
         <span className={'joy-castle' + (looking ? ' is-look' : '')} aria-hidden="true">

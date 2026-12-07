@@ -1,4 +1,4 @@
-﻿.learning-precheck .precheck-form {
+:is(.learning-precheck .precheck-form, .precheck-form.is-friends) {
   /* 학습 화면 색 (design-tokens.css). 선택된 칸은 친구 꾸미기 선택 칸과 같은 연두. */
   --precheck-primary: var(--forest-action);
   --precheck-hover: #194d39;

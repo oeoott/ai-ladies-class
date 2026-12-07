@@ -694,14 +694,6 @@ function App() {
   useEffect(() => {
     if (guardian.token && pendingConsent()) saveHeldConsent()
   }, [guardian.token, guardian.profileId, saveHeldConsent])
-  // 음성 기능(이 기기)을 바꾸면 서버의 아이별 음성 인식 동의도 같이 (로그인하고 아이 프로필이 있을 때).
-  function recordSpeechConsent(accepted) {
-    const g = guardianRef.current
-    if (!api.enabled || !g.token || !g.profileId) return
-    api.mediaConsent(g.token, g.profileId).then((media) => {
-      if (media.data?.version) api.setMediaConsent(g.token, g.profileId, 'azure_speech', { version: media.data.version, accepted })
-    })
-  }
   function askConsentIfNeeded(shown) {
     saveHeldConsent().then(checkConsent).then(() => {
       if (needsConsent(guardianRef.current) && panelRef.current === shown) setPanel('consent')
@@ -894,11 +886,6 @@ function App() {
         onPracticeLevel={(level) => patch({ level })}
         accountEnabled={api.enabled}
         speech={speech}
-        speechServer={speechServer}
-        onSpeech={(provider, consent) => {
-          setSpeech(saveSpeechSetting(provider, { consent }))
-          recordSpeechConsent(provider === 'azure')
-        }}
         onSpeechConsent={(accepted) => setSpeech(saveSpeechSetting(accepted ? 'azure' : 'device', { consent: accepted }))}
         guardian={guardian}
         linkNote={linkNote}
