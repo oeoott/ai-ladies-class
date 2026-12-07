@@ -62,7 +62,7 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   // Every tile has one small line, '아직 없어요' when there is nothing yet.
   for (const [tile, detail] of [
     [/학습 대시보드/, '아직 없어요'], [/학습 리포트/, '아직 없어요'], [/스티커판/, '아직 없어요'],
-    [/학습 진단/, '기본 과제'], [/숲 친구/, '사자'], [/표정 카드/, '남자아이'], [/보호자 계정/, '로그인 안 함'],
+    [/학습 진단/, '기본 과제'], [/숲 친구/, '토끼'], [/보호자 계정/, '로그인 안 함'],
   ]) await expect(settings.getByRole('button', { name: tile }).locator('.forest-panel-row-detail')).toHaveText(detail)
   // One tile size for the two-column tiles; 보호자 계정 alone in its group is one low row across the panel,
   // the icon left of the name and its line.
@@ -77,8 +77,8 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
   expect(icon.x + icon.width).toBeLessThanOrEqual(name.x)
 
   // ← back to the settings from each sub-screen; no '설정으로 돌아가기' left on 스티커판 and 학습 진단.
-  for (const [tile, name] of [[/학습 리포트/, '학습 리포트'], [/스티커판/, '스티커판'], [/학습 진단/, '학습 진단을 다시 할까요?'],
-    [/숲 친구/, '나의 숲 친구 만들기'], [/표정 카드/, '어떤 얼굴로 연습할까요?'], [/보호자 계정/, '보호자 로그인']]) {
+  for (const [tile, name] of [[/학습 대시보드/, '학습 대시보드'], [/학습 리포트/, '학습 리포트'], [/스티커판/, '스티커판'], [/학습 진단/, '학습 진단을 다시 할까요?'],
+    [/음성 기능/, '음성 기능'], [/보호자 계정/, '보호자 로그인']]) {
     await settings.getByRole('button', { name: tile }).click()
     const screen = page.getByRole('dialog', { name })
     await expect(screen.getByRole('button', { name: '설정으로 돌아가기' })).toHaveCount(0)
@@ -86,38 +86,21 @@ test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호
     await expect(settings).toBeVisible()
   }
 
-  // The face in use and the forest friend name field.
-  await settings.getByRole('button', { name: /표정 카드/ }).click()
-  const faces = page.getByRole('dialog', { name: '어떤 얼굴로 연습할까요?' })
-  await expect(faces.getByRole('button', { name: '남자아이' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(faces.getByRole('button', { name: '여자아이' })).toHaveAttribute('aria-pressed', 'false')
-  await faces.getByRole('button', { name: '뒤로 가기' }).click()
   await settings.getByRole('button', { name: /숲 친구/ }).click()
-  const studio = page.getByRole('dialog', { name: '나의 숲 친구 만들기' })
-  const nameField = studio.getByLabel(/이름/)
-  await expect(nameField).toHaveValue('')
-  await expect(nameField).toHaveAttribute('placeholder', '이름을 지어 주세요')
-  await expect(studio.locator('figcaption')).toHaveCount(0)
+  const studio = page.getByRole('dialog', { name: '친구를 꾸며요' })
+  await expect(studio.locator('.adventure-nametag')).toHaveText('산들')
+  await studio.getByRole('button', { name: '이름 바꾸기' }).click()
+  const nameField = studio.getByRole('textbox', { name: '친구 이름' })
   await nameField.fill('콩이')
-  await expect(studio.locator('figcaption')).toHaveText('콩이')
-  // Four equal cells a row in every group (empty cells left empty): 가방 장식's four stay on one row.
-  const widths = await studio.locator('.studio-choice').evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().width)))
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1)
-  const charmTops = await studio.getByRole('group', { name: '가방 장식' }).locator('.studio-choice')
-    .evaluateAll((all) => all.map((c) => Math.round(c.getBoundingClientRect().top)))
-  expect(charmTops).toHaveLength(4)
-  expect(new Set(charmTops).size).toBe(1)
-  // Every label on one line, the name in full (only the letters get smaller).
-  const labels = await studio.locator('.studio-choice-label').evaluateAll((all) => all.map((l) => ({
-    text: l.textContent, fits: l.getBoundingClientRect().width <= l.parentElement.clientWidth, lines: l.getClientRects().length })))
-  expect(labels.map((l) => l.text)).toContain('하늘색 모자')
-  for (const label of labels) expect(label, label.text).toMatchObject({ fits: true, lines: 1 })
-  // The preview beside the choices, as tall as they are and close to square.
-  const [preview, choices] = await Promise.all([studio.locator('.studio-portrait').boundingBox(), studio.locator('.studio-controls').boundingBox()])
-  if (preview.x + preview.width <= choices.x) { // side by side (the narrow layout stacks them)
-    expect(Math.abs(preview.height - choices.height)).toBeLessThanOrEqual(2)
-    expect(preview.height / preview.width).toBeLessThan(1.25)
-  }
+  await nameField.press('Enter')
+  await studio.getByRole('tab', { name: '가방 장식' }).click()
+  await studio.getByRole('button', { name: '별', exact: true }).click()
+  await studio.getByRole('button', { name: '꾸미기 완료' }).click()
+  await expect(settings).toBeVisible()
+  await settings.getByRole('button', { name: /숲 친구/ }).click()
+  await expect(studio.locator('.adventure-nametag')).toHaveText('콩이')
+  await studio.getByRole('tab', { name: '가방 장식' }).click()
+  await expect(studio.getByRole('button', { name: '별', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
   // X closes the whole menu.
   await studio.getByRole('button', { name: '닫기' }).click()

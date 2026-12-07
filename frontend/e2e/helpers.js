@@ -184,7 +184,7 @@ export async function completePrecheck(page) {
   await expect(precheck.getByText('예시 학습 레벨')).toHaveCount(0)
   await button(precheck, '함께할 캐릭터 선택하기').click()
   await expect(button(precheck, '이 친구로 할래요')).toBeDisabled()
-  await precheck.getByRole('radio', { name: '보리' }).check()
+  await precheck.locator('label.adventure-friend').filter({ has: page.getByRole('radio', { name: '보리', exact: true }) }).click()
   await button(precheck, '이 친구로 할래요').click()
   await expect(precheck.locator('.adventure-nametag')).toHaveText('보리')
   await button(precheck, '이름 바꾸기').click()

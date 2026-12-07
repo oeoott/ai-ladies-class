@@ -4,7 +4,7 @@ import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { PawPrint, Play, Sprout } from 'lucide-react'
-import { FriendStudio } from './FriendStudio.jsx'
+import { LearningAdventure } from './LearningAdventure.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
 import {
   GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
@@ -79,6 +79,7 @@ function Guardian({ onOpen, onSignOut, guardian, accountEnabled, records, level,
         const shown = items.filter(Boolean)
         return shown.length > 0 && (
           <section key={title} className="forest-panel-group" aria-label={title}>
+            <h3>{title}</h3>
             <div className={'forest-panel-tiles' + (title === '학습 및 설정' ? ' guardian-main-tiles' : '')}>
               {shown.map((item) => (
                 // A group of one (보호자 계정 without 개인정보·권한) is one low row across the panel.
@@ -239,24 +240,33 @@ function RecordBook({ records }) {
 const topicIdOf = (label) => topics.find((t) => t.label === label)?.id
 
 function LearningReport({ records, recipient, onOpen }) {
-  const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, REPORT_WALKS)
+  const ordered = [...records].sort((a, b) => b.date.localeCompare(a.date))
+  const recent = ordered.slice(0, REPORT_WALKS)
+  const week = periodFor('week')
+  const weekly = ordered.filter(({ date }) => date >= week.from && date <= week.to)
+  const recordLine = ({ date, topic }) => dateLabel(date) + ' · ' + topic + ' 산책 완료'
+  const mailTo = (subject, lines) =>
+    'mailto:' + encodeURIComponent(recipient).replace('%40', '@') +
+    '?subject=' + encodeURIComponent(subject) +
+    '&body=' + encodeURIComponent(lines.join('\n'))
   const title = '두들 학습 리포트'
-  const rows = recent.map((record) => dateLabel(record.date) + ' · ' + record.topic + ' 산책 완료')
-  const body = [
+  const rows = recent.map(recordLine)
+  const mail = mailTo(title, [
     title,
     '',
     '최근 마친 산책',
     ...rows,
     '',
     '각 산책에서 감정을 알아보고 표정과 몸짓을 연습한 뒤, 동화 속에서 행동을 골라 보았어요.',
-  ].join('\n')
-  const mail =
-    'mailto:' +
-    encodeURIComponent(recipient).replace('%40', '@') +
-    '?subject=' +
-    encodeURIComponent(title) +
-    '&body=' +
-    encodeURIComponent(body)
+  ])
+  const weeklyTitle = '두들 주간 학습 리포트'
+  const weeklyMail = mailTo(weeklyTitle, [
+    weeklyTitle,
+    week.name,
+    '',
+    weekly.length ? '이번 주 마친 산책 ' + weekly.length + '회' : '이번 주에 마친 산책이 없어요.',
+    ...weekly.map(recordLine),
+  ])
   return (
     <>
       {recent.length ? (
@@ -288,6 +298,13 @@ function LearningReport({ records, recipient, onOpen }) {
       <button type="button" className="forest-panel-secondary" onClick={() => onOpen('account')}>
         {recipient ? '받을 주소 바꾸기' : '받을 이메일 입력하기'}
       </button>
+      {recipient ? (
+        <a className="forest-panel-primary report-weekly" href={weeklyMail}>주간 리포트 받기</a>
+      ) : (
+        <button type="button" className="forest-panel-primary report-weekly" onClick={() => onOpen('account')}>
+          주간 리포트 받기
+        </button>
+      )}
     </>
   )
 }
@@ -296,7 +313,7 @@ const titles = {
   guardian: '보호자 설정',
   speech: '음성 기능',
   gate: '보호자 비밀번호',
-  friends: '나의 숲 친구 만들기',
+  friends: '친구를 꾸며요',
   chooseFriend: '어떤 친구와 함께할까요?',
   friendHello: '숲 친구의 인사',
   portrait: '어떤 얼굴로 연습할까요?',
@@ -320,6 +337,8 @@ const titles = {
   dashboard: '학습 대시보드',
   deleteAccount: '계정과 기록 삭제',
 }
+
+const guardianDetails = new Set(['dashboard', 'report', 'records', 'retest', 'speech', 'guardianAccount'])
 
 export function Panel(props) {
   if (!titles[props.mode]) return null
@@ -373,6 +392,11 @@ function PanelDialog({
   onSpeechConsent,
 }) {
   const [dashboardKind, setDashboardKind] = useState('week')
+  const [friendStage, setFriendStage] = useState('customize')
+  const editingFriend = mode === 'friends'
+  useLayoutEffect(() => {
+    if (!editingFriend) setFriendStage('customize')
+  }, [editingFriend])
   const greeting = '안녕! 나는 ' + (friend.familiar || friend.name) + '야. 나랑 같이 놀자!'
   // 단계가 있는 창(첫 방문 회원가입): 지금 단계의 제목과 ← (GuardianSignIn onStep). 창이 바뀌면 처음으로.
   const [stepView, setStepView] = useState(null)
@@ -445,7 +469,9 @@ function PanelDialog({
   return (
     <dialog
       ref={dialog}
-      className={'forest-panel is-' + mode + (start ? ' is-start' : '')}
+      className={'forest-panel is-' + mode + (start ? ' is-start' : '')
+        + (guardianDetails.has(mode) ? ' is-guardian-detail' : '')
+        + (editingFriend ? ' precheck-form adventure-stage-' + friendStage : '')}
       aria-labelledby={titleId}
       onKeyDown={wrapFocus}
       onCancel={(event) => {
@@ -461,7 +487,18 @@ function PanelDialog({
           </ol>
         </div>
       )}
-      <div className="forest-panel-head">
+      {editingFriend ? (
+        <>
+          <button className="forest-panel-iconbtn forest-friend-close" type="button" onClick={onClose} aria-label="닫기">
+            <Icon name="close" />
+          </button>
+          <LearningAdventure stage={friendStage} onStage={setFriendStage} labelId={titleId}
+            initialFriend={friend}
+            onStart={({ friendId, friendHeadwear, friendCharm, friendNickname }) => onFriend(friendId, {
+              headwear: friendHeadwear, charm: friendCharm, nickname: friendNickname,
+            })} />
+        </>
+      ) : <div className="forest-panel-head">
         {(stepView?.back || onBack) && (
           <button className="forest-panel-iconbtn forest-panel-back" type="button" onClick={stepView?.back || onBack} aria-label="뒤로 가기">
             <Icon name="back" />
@@ -470,9 +507,6 @@ function PanelDialog({
         <h2 ref={heading} id={titleId} tabIndex="-1">
           {title}
         </h2>
-        {mode === 'dashboard' && guardian.token && guardian.profileId && (
-          <PeriodToggle kind={dashboardKind} onChange={setDashboardKind} />
-        )}
         {mode !== 'rest' && (
           <button
             className="forest-panel-iconbtn"
@@ -483,7 +517,10 @@ function PanelDialog({
             <Icon name="close" />
           </button>
         )}
-      </div>
+      </div>}
+      {mode === 'dashboard' && guardian.token && guardian.profileId && (
+        <div className="dashboard-controls"><PeriodToggle kind={dashboardKind} onChange={setDashboardKind} /></div>
+      )}
       {mode === 'portrait' && (
         <div className="forest-portrait-choices">
           {['boy', 'girl'].map((portrait) => (
@@ -523,7 +560,6 @@ function PanelDialog({
           ))}
         </div>
       )}
-      {mode === 'friends' && <FriendStudio friend={friend} friends={friends} onFriend={onFriend} />}
       {mode === 'together' && (
         <div className="forest-portrait-choices parent-choices">
           <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
@@ -542,7 +578,7 @@ function PanelDialog({
       {mode === 'bringParent' && (
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
-      {mode === 'gate' && <GuardianGate onUnlock={onUnlock} start={start} />}
+      {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
       {mode === 'guardian' && <Guardian {...{ onOpen, onSignOut, guardian, accountEnabled, records, level, friend, media, speech }} />}
       {mode === 'privacy' && (
         <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
@@ -617,46 +653,48 @@ function SpeechChoice({ speech, available, onSpeech }) {
   const [agree, setAgree] = useState(false)
   const azure = speech.provider === 'azure'
   return (
-    <>
+    <div className="forest-speech-content" role="region" aria-label="음성 기능 안내" tabIndex={0}>
       <p className="forest-panel-note">
         동화 대화에서 ‘말로 답하기’를 누르면 마이크를 써요. 어디에서 말을 글자로 바꿀지 골라 주세요.
       </p>
       <p className="forest-panel-note">
         읽어 주기는 서버에 Azure 음성이 있으면 늘 Azure 목소리로 해요. 앱의 안내와 동화 문장만 보내요.
       </p>
-      <section className="forest-panel-group" aria-label="이 기기에서 인식">
-        <h3>이 기기에서 인식{!azure && ' (사용 중)'}</h3>
-        <p className="forest-panel-note">
-          목소리를 이 기기 안에서만 글자로 바꿔요. 밖으로 보내지 않아요. 기기에 따라 말로 답하기가 보이지 않을 수 있어요.
-        </p>
-        {azure && (
-          <button type="button" className="forest-panel-secondary" onClick={() => onSpeech?.('device')}>
-            이 기기 인식으로 바꾸기
-          </button>
-        )}
-      </section>
-      <section className="forest-panel-group" aria-label="Azure 음성 인식과 읽어 주기">
-        <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
-        <p className="forest-panel-note">
-          ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요.
-          목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
-          가린 뒤 대화 기록에 남아요.
-        </p>
-        <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>
-        {!available ? (
-          <p className="forest-panel-note" role="status">지금은 서버에 Azure 음성 기능이 설정되어 있지 않아요.</p>
-        ) : !azure && (
-          <>
-            <label className="forest-panel-check">
-              <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
-              아이 목소리가 Microsoft Azure로 전송되는 것을 이해하고 동의해요.
-            </label>
-            <button type="button" className="forest-panel-primary" disabled={!agree} onClick={() => onSpeech?.('azure', true)}>
-              Azure 음성 사용하기
+      <div className="forest-speech-options">
+        <section className="forest-panel-group" aria-label="이 기기에서 인식">
+          <h3>이 기기에서 인식{!azure && ' (사용 중)'}</h3>
+          <p className="forest-panel-note">
+            목소리를 이 기기 안에서만 글자로 바꿔요. 밖으로 보내지 않아요. 기기에 따라 말로 답하기가 보이지 않을 수 있어요.
+          </p>
+          {azure && (
+            <button type="button" className="forest-panel-secondary" onClick={() => onSpeech?.('device')}>
+              이 기기 인식으로 바꾸기
             </button>
-          </>
-        )}
-      </section>
-    </>
+          )}
+        </section>
+        <section className="forest-panel-group" aria-label="Azure 음성 인식과 읽어 주기">
+          <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
+          <p className="forest-panel-note">
+            ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요.
+            목소리와 인식된 문장은 두들에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
+            가린 뒤 대화 기록에 남아요.
+          </p>
+          <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>
+          {!available ? (
+            <p className="forest-panel-note" role="status">지금은 서버에 Azure 음성 기능이 설정되어 있지 않아요.</p>
+          ) : !azure && (
+            <>
+              <label className="forest-panel-check">
+                <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
+                아이 목소리가 Microsoft Azure로 전송되는 것을 이해하고 동의해요.
+              </label>
+              <button type="button" className="forest-panel-primary" disabled={!agree} onClick={() => onSpeech?.('azure', true)}>
+                Azure 음성 사용하기
+              </button>
+            </>
+          )}
+        </section>
+      </div>
+    </div>
   )
 }

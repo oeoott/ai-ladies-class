@@ -15,11 +15,11 @@ function FriendArt({ friend }) {
   return <img src={import.meta.env.BASE_URL + 'art/' + friend.id + '.webp'} alt="" />
 }
 
-export function LearningAdventure({ stage, onStage, onStart, labelId, results }) {
-  const [friend, setFriend] = useState(null)
-  const [headwear, setHeadwear] = useState(null)
-  const [charm, setCharm] = useState(null)
-  const [nickname, setNickname] = useState('')
+export function LearningAdventure({ stage, onStage, onStart, labelId, results, initialFriend }) {
+  const [friend, setFriend] = useState(initialFriend?.id ?? null)
+  const [headwear, setHeadwear] = useState(initialFriend?.headwear ?? null)
+  const [charm, setCharm] = useState(initialFriend?.charm ?? null)
+  const [nickname, setNickname] = useState(initialFriend?.nickname ?? '')
   // 꾸미기: 이름표 고치기(연필) 중인지, 오른쪽 탭('headwear' 머리 장식 / 'charm' 가방 장식)
   const [editingName, setEditingName] = useState(false)
   const [tab, setTab] = useState('headwear')
@@ -171,16 +171,17 @@ export function LearningAdventure({ stage, onStage, onStart, labelId, results })
           </div>
         </>
       )}
-      <footer className={'precheck-footer' + (stage === 'result' ? ' precheck-footer-single' : '')}>
-        {stage !== 'result' && (
-          <button type="button" className={'forest-panel-secondary' + (stage === 'customize' ? ' precheck-back' : '')}
+      <footer className={'precheck-footer' + (stage === 'result' ? ' precheck-footer-single'
+        : initialFriend ? ' adventure-guardian-actions' : '')}>
+        {stage !== 'result' && !(stage === 'choose' && initialFriend) && (
+          <button type="button" className="forest-panel-secondary"
             onClick={() => onStage(stage === 'customize' ? 'choose' : 'result')}>
-            이전
+            {stage === 'customize' && initialFriend ? '친구 바꾸기' : '이전'}
           </button>
         )}
         <button type="button" className="forest-panel-primary" disabled={stage === 'choose' && !selected}
           onClick={() => stage === 'customize' ? onStart({ friendId: friend, friendHeadwear: headwear, friendCharm: charm, friendNickname: nickname.trim() }) : onStage(stage === 'result' ? 'choose' : 'customize')}>
-          {stage === 'result' ? '함께할 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요' : '산책 시작하기'}
+          {stage === 'result' ? '함께할 캐릭터 선택하기' : stage === 'choose' ? '이 친구로 할래요' : initialFriend ? '꾸미기 완료' : '산책 시작하기'}
         </button>
       </footer>
     </section>
