@@ -183,9 +183,9 @@ def _send_verification(
 
         email.send_email(
             recipient=guardian["email"],
-            subject="[마음숲] 보호자 이메일 인증",
+            subject="[두들] 보호자 이메일 인증",
             body=(
-                "안녕하세요, 마음숲입니다.\n\n"
+                "안녕하세요, 두들입니다.\n\n"
                 "보호자 계정의 이메일 인증을 완료해 주세요.\n\n"
                 f"인증 코드: {token}\n\n"
                 "인증 코드는 15분 동안 유효합니다.\n"
@@ -462,9 +462,9 @@ def _deliver_password_reset(
 
         email.send_email(
             recipient=guardian["email"],
-            subject="[마음숲] 비밀번호 재설정",
+            subject="[두들] 비밀번호 재설정",
             body=(
-                "안녕하세요, 마음숲입니다.\n\n"
+                "안녕하세요, 두들입니다.\n\n"
                 "보호자 계정의 비밀번호 재설정이 "
                 "요청되었습니다.\n\n"
                 f"재설정 코드: {token}\n\n"

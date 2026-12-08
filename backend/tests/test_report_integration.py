@@ -521,7 +521,7 @@ def test_manual_email_with_integrated_report(
         "parent@example.com"
     )
 
-    assert "마음숲" in sent["subject"]
+    assert "두들" in sent["subject"]
 
     assert_email_details(
         sent["body"]

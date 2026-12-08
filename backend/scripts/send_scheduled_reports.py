@@ -30,7 +30,7 @@ from app.store import build_store
 def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
-        description="마음숲 정기 학습 리포트 발송"
+        description="두들 정기 학습 리포트 발송"
     )
 
     parser.add_argument(
