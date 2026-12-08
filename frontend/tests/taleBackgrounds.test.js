@@ -18,9 +18,19 @@ function webpSize(b) {
   return null
 }
 
+// 기쁨 동화는 블록 성 쌓기(JoyBlockTale.jsx)로 바뀌어 그 방 그림(PNG, 870×341 비율)을 쓴다. 나머지는 생성한 WebP.
+const OWN_PICTURE = { joy: 'block_background.png' }
+
 test('every tale has one 1536×1024 WebP background used in all its scenes', async () => {
   for (const { id } of topics) {
     const name = TALE_BACKGROUNDS[id]
+    if (OWN_PICTURE[id]) {
+      assert.equal(name, OWN_PICTURE[id], id)
+      assert.equal(taleBackground(id), `art/tale/${name}`)
+      const png = await readFile(art(taleBackground(id)))
+      assert.equal(png.toString('latin1', 1, 4), 'PNG', id)
+      continue
+    }
     assert.match(name ?? '', new RegExp('^' + id + '-[a-z]+$'), id)
     assert.equal(taleBackground(id), `art/tale/${name}.webp`)
     const webp = await readFile(art(taleBackground(id)))
@@ -38,6 +48,7 @@ test('the earlier tale pictures are kept in the one backup folder', async () => 
 test('the prompt file lists the four pictures actually used', async () => {
   const prompts = await readFile(new URL('../../prompts/tale-backgrounds.md', import.meta.url), 'utf8')
   for (const [id, name] of Object.entries(TALE_BACKGROUNDS)) {
+    if (OWN_PICTURE[id]) continue // 블록 성 방 그림은 프롬프트로 만든 그림이 아니다
     assert.ok(prompts.includes(`public/art/tale/${name}.webp`), name)
     assert.ok(prompts.includes(`public/art/backup/tale-${id}.webp`), id)
   }

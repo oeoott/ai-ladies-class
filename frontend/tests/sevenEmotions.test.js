@@ -61,7 +61,8 @@ test('every feeling has a tale, the friend can draw every face used, and the mir
 
 test('drafts have the same fields as the reviewed feelings', () => {
   for (const id of NEW) {
-    assert.deepEqual(Object.keys(emotions[id]).sort(), Object.keys(emotions.joy).sort(), id)
+    // 기쁨에만 있는 소개 칸(intro, cake_demo)이 있어 견주는 기준은 슬픔
+    assert.deepEqual(Object.keys(emotions[id]).sort(), Object.keys(emotions.sad).sort(), id)
     assert.deepEqual(Object.keys(emotions[id].practice).sort(), Object.keys(emotions.joy.practice).sort(), id)
     assert.deepEqual(Object.keys(tales[id].talk).sort(), Object.keys(tales.joy.talk).sort(), id)
   }

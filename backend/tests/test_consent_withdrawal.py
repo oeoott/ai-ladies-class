@@ -90,6 +90,7 @@ def test_withdraw_consent(env):
         "accepted": False,
         "accepted_at": None,
         "required": False,
+        "items": None,  # 항목별 동의 (동의하기 전에는 없음)
     }
 
     assert status(

@@ -113,6 +113,7 @@ def test_initial_consent_status(env):
         "accepted": False,
         "accepted_at": None,
         "required": False,
+        "items": None,  # 항목별 동의 (동의하기 전에는 없음)
     }
 
 
