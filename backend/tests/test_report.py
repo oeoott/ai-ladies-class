@@ -38,9 +38,12 @@ def guardian(c, email="parent@example.com"):
     return headers, child_id
 
 
-def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",),), mirror="camera", talk=(), done=True):
-    wid = c.post("/walks", json={"child_id": child_id, "topic_id": topic_id, "day": day, "review": review},
-                 headers=h).json()["id"]
+def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",),), mirror="camera", talk=(), done=True,
+         replay_step=None):
+    body = {"child_id": child_id, "topic_id": topic_id, "day": day, "review": review}
+    if replay_step is not None:
+        body.update(replay=True, replay_step=replay_step)
+    wid = c.post("/walks", json=body, headers=h).json()["id"]
     for i, selected in enumerate(picks):
         c.post(f"/lessons/emotion/walks/{wid}/answer", json={"selected": list(selected), "used_hint": i > 0}, headers=h)
     if mirror:
@@ -55,15 +58,78 @@ def walk(c, h, child_id, day, topic_id="joy", review=False, picks=(("기뻐요",
 
 
 # ---------- 레벨 테스트 ----------
+
 def test_placement_saves_answers_and_level(c):
     h, child_id = guardian(c)
-    assert c.get(f"/children/{child_id}/placement", headers=h).status_code == 404
-    saved = c.post(f"/children/{child_id}/placement", json=PLACEMENT, headers=h)
+
+    path = f"/children/{child_id}/placement"
+
+    assert c.get(
+        path,
+        headers=h,
+    ).status_code == 404
+
+    # 기존 기본 난이도 진단 결과 저장
+    saved = c.post(
+        path,
+        json=PLACEMENT,
+        headers=h,
+    )
+
     assert saved.status_code == 201
-    again = {**PLACEMENT, "level": "expand"}
-    c.post(f"/children/{child_id}/placement", json=again, headers=h)  # 다시 하기: 마지막 결과를 돌려준다
-    got = c.get(f"/children/{child_id}/placement", headers=h).json()
-    assert got["level"] == "expand" and got["answers"] == PLACEMENT["answers"] and got["created_at"]
+    assert saved.json()["level"] == "basic"
+
+    # 클라이언트가 expand를 보내도
+    # 응답 기록이 같다면 서버 판정은 basic
+    again = {
+        **PLACEMENT,
+        "level": "expand",
+    }
+
+    saved = c.post(
+        path,
+        json=again,
+        headers=h,
+    )
+
+    assert saved.status_code == 201
+    assert saved.json()["level"] == "basic"
+
+    # 두 문항 모두 첫 시도에 정답을 선택한 경우
+    correct_answers = [
+        {
+            "target": "joy",
+            "picks": ["joy"],
+            "used_hint": False,
+        },
+        {
+            "target": "surprise",
+            "picks": ["surprise"],
+            "used_hint": False,
+        },
+    ]
+
+    saved = c.post(
+        path,
+        json={
+            "answers": correct_answers,
+            "level": "basic",
+        },
+        headers=h,
+    )
+
+    assert saved.status_code == 201
+    assert saved.json()["level"] == "expand"
+
+    # 마지막 진단 결과 조회
+    got = c.get(
+        path,
+        headers=h,
+    ).json()
+
+    assert got["level"] == "expand"
+    assert got["answers"] == correct_answers
+    assert got["created_at"]
 
 
 def test_placement_works_for_device_child_and_checks_owner(c):
@@ -86,6 +152,16 @@ def test_placement_checks_input(c, body):
 
 
 # ---------- 리포트 ----------
+def test_report_counts_replays_apart_from_walks(c):
+    h, child_id = guardian(c)
+    walk(c, h, child_id, "2026-11-20")
+    # 놀이 골라서 다시 하기 (표정 거울, 동화 놀이): 산책 수에는 없고 다시 하기 수로 센다
+    walk(c, h, child_id, "2026-11-20", picks=(), mirror="touch", replay_step=1)
+    walk(c, h, child_id, "2026-11-20", picks=(), mirror=None, replay_step=2, done=False)
+    r = c.get(f"/children/{child_id}/report?from=2026-11-20&to=2026-11-20", headers=h).json()
+    assert r["walks"] == {"completed": 1, "reviews": 0, "replays": 2}
+
+
 def test_report_numbers(c, monkeypatch):
     h, child_id = guardian(c)
     # 기쁨: 답 2번(오답 → 단서 보고 정답), 카메라, 그림으로 대화 2턴
@@ -101,7 +177,7 @@ def test_report_numbers(c, monkeypatch):
 
     r = c.get(f"/children/{child_id}/report?from=2026-11-20&to=2026-11-22", headers=h).json()
     assert r["from_day"] == "2026-11-20" and r["to_day"] == "2026-11-22"
-    assert r["walks"] == {"completed": 2, "reviews": 1}
+    assert r["walks"] == {"completed": 2, "reviews": 1, "replays": 0}
     joy, surprise, sad, anger = r["emotion"]
     assert joy == {"topic_id": "joy", "label": joy["label"], "answers": 4, "correct": 3, "accuracy": 0.75, "hint_used": 1}
     assert anger["answers"] == 1 and anger["accuracy"] == 1.0 and anger["hint_used"] == 0

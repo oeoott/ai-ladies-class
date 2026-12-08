@@ -30,6 +30,13 @@ from . import config
 from .schemas import Walk
 from .store import (Store, device_claim, empty_counts, latest, new_conversation, new_id, normalize_email, now_iso,
                     placement_doc, sticker_id)
+from azure.core import MatchConditions
+from azure.cosmos.exceptions import (
+    CosmosResourceExistsError,
+    CosmosResourceNotFoundError,
+    CosmosAccessConditionFailedError,
+    CosmosHttpResponseError,
+)
 
 log = logging.getLogger("maeum.store")
 
@@ -53,6 +60,7 @@ CONTAINERS = {
     "attempts": {"partition_key": "/child_id"},
     "conversations": {"partition_key": "/child_id"},
     "stickers": {"partition_key": "/child_id"},
+    "auth_attempts": {"partition_key": "/id", "default_ttl": -1,},
 }
 
 
@@ -72,10 +80,125 @@ class CosmosStore(Store):
         self._c = {}
         for name, spec in CONTAINERS.items():
             kwargs = {}
+            if "default_ttl" in spec:
+                kwargs["default_ttl"] = spec["default_ttl"]
             if spec.get("unique_keys"):  # 고유 키는 컨테이너를 만들 때만 정할 수 있다
                 kwargs["unique_key_policy"] = {"uniqueKeys": [{"paths": spec["unique_keys"]}]}
             self._c[name] = database.create_container_if_not_exists(
                 id=name, partition_key=PartitionKey(path=spec["partition_key"]), **kwargs)
+
+    
+    def create_walk_once(self, walk):
+
+        try:
+
+            saved = self._c["walks"].create_item(
+                walk.model_dump(mode="json")
+            )
+
+            return Walk.model_validate(
+                _clean(saved)
+            )
+
+        except CosmosResourceExistsError:
+
+            current = self._read(
+                "walks",
+                walk.id,
+                walk.child_id,
+            )
+
+            return (
+                Walk.model_validate(current)
+                if current is not None
+                else None
+            )
+
+    def add_attempt_once(self, row):
+
+        try:
+
+            saved = self._c["attempts"].create_item(row)
+
+            return _clean(saved)
+
+        except CosmosResourceExistsError:
+
+            return self._read(
+                "attempts",
+                row["id"],
+                row["child_id"],
+            )
+
+
+    
+    # ---------- 인증 시도 제한 ----------
+
+    def get_auth_attempt(self, key):
+
+        return self._read(
+            "auth_attempts",
+            key,
+            key,
+        )
+
+    def update_auth_attempt_if(
+        self,
+        key,
+        expected_revision,
+        changes,
+    ):
+
+        container = self._c["auth_attempts"]
+
+        updated = {
+            **changes,
+            "id": key,
+        }
+
+        # 아직 제한 문서가 없는 경우
+        if expected_revision is None:
+
+            try:
+
+                container.create_item(updated)
+
+                return True
+
+            except CosmosResourceExistsError:
+
+                return False
+
+        # 이미 존재하는 제한 문서 수정
+        try:
+
+            current = container.read_item(
+                item=key,
+                partition_key=key,
+            )
+
+            if current["revision"] != expected_revision:
+
+                return False
+
+            container.replace_item(
+                item=key,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return True
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            return False
+
 
     @classmethod
     def from_settings(cls, settings: config.Settings) -> "CosmosStore":
@@ -129,6 +252,72 @@ class CosmosStore(Store):
         link = self._read("guardian_emails", email, email)
         return self.get_guardian(link["guardian_id"]) if link else None
 
+    def list_report_subscriber_ids(self) -> list[str]:
+        items = self._c["guardians"].query_items(
+            query=(
+                "SELECT c.id, c.report_email_settings "
+                "FROM c "
+                "WHERE c.report_email_settings.enabled = @enabled"
+            ),
+            parameters=[
+                {
+                    "name": "@enabled",
+                    "value": True,
+                }
+            ],
+            enable_cross_partition_query=True,
+        )
+
+        return [
+            item["id"]
+            for item in items
+            if (
+                item.get("report_email_settings")
+                or {}
+            ).get("enabled") is True
+        ]
+
+    def update_guardian_if(self, guardian_id, expected, changes):
+        """Cosmos DB의 조건부 보호자 정보 업데이트."""
+
+        container = self._c["guardians"]
+
+        try:
+            current = container.read_item(
+                item=guardian_id,
+                partition_key=guardian_id,
+            )
+
+        except CosmosResourceNotFoundError:
+            return False
+
+        if any(
+            current.get(key) != value
+            for key, value in expected.items()
+        ):
+            return False
+
+        updated = _clean(current)
+        updated.update(changes)
+
+        try:
+            container.replace_item(
+                item=guardian_id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=MatchConditions.IfNotModified,
+            )
+
+        except CosmosHttpResponseError as error:
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            if error.status_code in (404, 412):
+                return False
+
+            raise
+
+        return True
+
+
     # --- 아이 프로필 ---
     def create_child(self, guardian_id, **profile):
         doc = {"id": new_id(), "guardian_id": guardian_id, **profile, "created_at": now_iso()}
@@ -151,6 +340,70 @@ class CosmosStore(Store):
     def save_child(self, child):
         self._c["children"].upsert_item(child)
 
+    def update_child_if(
+        self,
+        guardian_id,
+        child_id,
+        expected,
+        changes,
+    ):
+
+        protected = {
+            "id",
+            "guardian_id",
+            "created_at",
+        }
+
+        if protected.intersection(changes):
+            raise ValueError(
+                "아동 문서의 식별 정보는 변경할 수 없어요."
+            )
+
+        container = self._c["children"]
+
+        try:
+
+            # ETag를 포함한 최신 문서 조회
+            current = container.read_item(
+                item=child_id,
+                partition_key=guardian_id,
+            )
+
+            if current["guardian_id"] != guardian_id:
+                return None
+
+            if any(
+                current.get(key) != value
+                for key, value in expected.items()
+            ):
+                return None
+
+            updated = {
+                **_clean(current),
+                **changes,
+            }
+
+            # upsert 대신 replace 사용
+            saved = container.replace_item(
+                item=child_id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return _clean(saved)
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            return None
+
+
     # --- 산책 ---
     def create_walk(self, **data):
         walk = Walk(id=new_id(), **data)
@@ -163,6 +416,82 @@ class CosmosStore(Store):
 
     def save_walk(self, walk):
         self._c["walks"].upsert_item(walk.model_dump(mode="json"))
+
+    
+    def update_walk_if(
+        self,
+        expected,
+        changes,
+    ):
+
+        if set(changes) - {"step", "status"}:
+
+            raise ValueError(
+                "변경할 수 없는 산책 정보예요."
+            )
+
+        container = self._c["walks"]
+
+        try:
+
+            # ETag가 포함된 최신 산책 문서 조회
+            current = container.read_item(
+                item=expected.id,
+                partition_key=expected.child_id,
+            )
+
+            current_walk = Walk.model_validate(
+                _clean(current)
+            )
+
+            # 기존 요청의 산책 정보가 오래된 경우
+            if current_walk != expected:
+                return None
+
+            # 이미 종료된 산책은 수정 금지
+            if current_walk.status != "inProgress":
+                return None
+
+            # 진행 단계 역행 금지
+            if (
+                changes.get(
+                    "step",
+                    current_walk.step,
+                )
+                < current_walk.step
+            ):
+                return None
+
+            updated = {
+                **_clean(current),
+                **changes,
+            }
+
+            # 저장 전 데이터 형식 검증
+            Walk.model_validate(updated)
+
+            # 기존 문서만 조건부 수정
+            saved = container.replace_item(
+                item=expected.id,
+                body=updated,
+                etag=current["_etag"],
+                match_condition=(
+                    MatchConditions.IfNotModified
+                ),
+            )
+
+            return Walk.model_validate(
+                _clean(saved)
+            )
+
+        except (
+            CosmosResourceNotFoundError,
+            CosmosAccessConditionFailedError,
+        ):
+
+            # 삭제되었거나 다른 요청이 먼저 수정한 경우
+            return None
+
 
     def list_walks(self, child_id):
         return [Walk.model_validate(d) for d in self._query("walks", partition_key=child_id)]

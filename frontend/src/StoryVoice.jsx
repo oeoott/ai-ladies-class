@@ -22,42 +22,76 @@ export const VOICE_LINES = {
   heardUseChoices: '잘 들었어요. 이번에는 하고 싶은 말을 눌러 보아요.',
 }
 
-// onHeard receives a sentence that matched no choice and resolves to true when it was answered.
-// onStatus gets { listening, message } so the lesson can show the note under the choices and the
-// friend's existing 'listen' pose. Only the button is rendered here.
-export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = false, active }) {
+// How long the microphone stays open: after the child starts speaking, until this much quiet; never longer
+// than LISTEN_MAX_MS in all. '다 말했어요' ends it earlier.
+export const LISTEN_SILENCE_MS = 2000
+export const LISTEN_MAX_MS = 10000
+
+// onHeard receives every heard sentence, even one that is a choice's words (the friend answers what was said;
+// only a tapped choice gets the choice's own line); without onHeard a choice's words pick that choice. onStatus gets
+// { listening, message, words } so the lesson can show '듣고 있어요', the words heard so far in my bubble and the
+// friend's 'listen' pose. Only the buttons are rendered here.
+// manualEnd: never stop on quiet; only '다 말했어요' ends it, and
+// then onHeard gets what was heard ('' for nothing). onFail: listening could not run (instead of the choices).
+export function StoryVoice({ choices, onReply, onHeard, onStatus, onFail, manualEnd = false, waiting = false, active, primary = false }) {
+  const look = primary ? 'edu-primary' : 'edu-secondary'
   const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
   const supported = voiceSupported()
   const [status, setStatus] = useState('idle')
   const [message, setMessage] = useState('')
+  const [words, setWords] = useState('')
   const pending = useRef(null)
   const report = useRef(onStatus)
   report.current = onStatus
   useEffect(() => {
-    report.current?.({ listening: status === 'listening', message })
-  }, [status, message])
+    report.current?.({ listening: status === 'listening', message, words })
+  }, [status, message, words])
   // A recognised choice moves the scene on while still 'listening': clear the pose when this goes away.
-  useEffect(() => () => report.current?.({ listening: false, message: '' }), [])
+  useEffect(() => () => report.current?.({ listening: false, message: '', words: '' }), [])
 
   function cancel() {
     const request = pending.current
     pending.current = null
+    request?.stopTimers?.()
     request?.recognition?.abort()
     setMicOpen(false)
   }
 
-  // What was heard (best first) → a choice, a sentence for the friend, or back to the choices.
-  function heard(alternatives) {
-    const said = new Set(alternatives.map((t) => normalize(t)))
-    const index = choices.findIndex((choice) => said.has(normalize(choice)))
-    const sentence = alternatives[0]?.trim()
-    if (index >= 0) onReply(index, 'voice')
-    else if (onHeard && sentence) {
+  // The 2-second quiet and 10-second limits, the same for both engines. finish() keeps what was heard.
+  function timers(request, finish) {
+    if (manualEnd) {
+      request.stopTimers = () => {}
+      request.heardSomething = () => {}
+      return
+    }
+    let quiet
+    const limit = setTimeout(finish, LISTEN_MAX_MS)
+    request.stopTimers = () => { clearTimeout(quiet); clearTimeout(limit) }
+    request.heardSomething = () => {
+      clearTimeout(quiet)
+      quiet = setTimeout(finish, LISTEN_SILENCE_MS)
+    }
+  }
+
+  // What was heard → a choice (same words), or a sentence for the friend. Nothing → the choices.
+  function heard(sentence) {
+    const text = sentence?.trim()
+    setWords('')
+    if (manualEnd) {
       setStatus('idle')
-      Promise.resolve(onHeard(sentence)).then((answered) => {
-        if (!answered) useChoices(true)
+      setMessage('')
+      return onHeard?.(text || '')
+    }
+    if (!text) return useChoices()
+    const index = choices.findIndex((choice) => normalize(choice) === normalize(text))
+    setStatus('idle')
+    setMessage('')
+    if (onHeard) {
+      Promise.resolve(onHeard(text)).then((answered) => {
+        if (answered === false) useChoices(true)
       })
-    } else useChoices()
+    } else if (index >= 0) onReply(index, 'voice')
+    else useChoices()
   }
 
   // Azure STT: the microphone opens only now; the result is ignored if the scene moved on or was cancelled.
@@ -73,20 +107,28 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
         setStatus('listening')
         setMessage(VOICE_LINES.listening)
       },
+      onPartial: (text) => {
+        if (pending.current !== request) return
+        setWords(text)
+        if (text) request.heardSomething()
+      },
     })
     request.recognition = { abort: () => run.cancel() }
+    request.finish = () => run.finish()
+    timers(request, () => run.finish())
     const sentence = await run.result
     if (pending.current !== request) return
     pending.current = null
+    request.stopTimers()
     setMicOpen(false)
-    if (sentence) heard([sentence])
-    else useChoices() // nothing heard, permission refused, no token, network: tap instead
+    heard(sentence) // nothing heard, permission refused, no token, network: the choices
   }
 
   useEffect(() => {
     if (!active) {
       setStatus('idle')
       setMessage('')
+      setWords('')
       return
     }
     const onVisibility = () => {
@@ -94,6 +136,7 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
       cancel()
       setStatus('idle')
       setMessage('')
+      setWords('')
     }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', cancel)
@@ -105,13 +148,16 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
   }, [active])
 
   function useChoices(heard = false) {
+    if (onFail) { setStatus('idle'); setWords(''); setMessage(''); return onFail() }
     setStatus('idle')
+    setWords('')
     setMessage(heard ? VOICE_LINES.heardUseChoices : VOICE_LINES.useChoices)
   }
 
   async function begin() {
     if (pending.current || !supported || !active || document.hidden) return
     setMessage('')
+    setWords('')
     const azure = azureSpeech()
     if (azure) return beginAzure(azure)
     const request = {}
@@ -144,7 +190,24 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
       request.recognition = recognition
       recognition.lang = language.langs[0]
       recognition.processLocally = true
-      recognition.maxAlternatives = 3
+      // Keep listening through short pauses (the browser would stop at the first one) and show the words as
+      // they come; StoryVoice decides when it is over.
+      recognition.continuous = true
+      recognition.interimResults = true
+      let finals = ''
+      let interim = ''
+      const sofar = () => (finals + ' ' + interim).replace(/\s+/g, ' ').trim()
+      const finish = () => {
+        if (pending.current !== request) return
+        request.ended = true
+        pending.current = null
+        request.stopTimers()
+        try { recognition.stop() } catch { /* already stopped */ }
+        setMicOpen(false)
+        heard(sofar())
+      }
+      request.finish = finish
+      timers(request, finish)
       recognition.onstart = () => {
         if (pending.current !== request) return
         setStatus('listening')
@@ -152,15 +215,22 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
       }
       recognition.onresult = (event) => {
         if (pending.current !== request) return
-        const alternatives = Array.from(event.results[event.resultIndex] ?? []).map(({ transcript }) => transcript)
-        cancel()
-        heard(alternatives)
+        interim = ''
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i]
+          const transcript = result?.[0]?.transcript ?? ''
+          if (result?.isFinal) finals += ' ' + transcript
+          else interim += transcript
+        }
+        setWords(sofar())
+        if (sofar()) request.heardSomething()
       }
+      // manualEnd: the browser stops on its own after a quiet while; listen again until '다 말했어요'.
       recognition.onerror = recognition.onend = () => {
-        if (pending.current !== request) return
-        pending.current = null
-        setMicOpen(false)
-        useChoices()
+        if (manualEnd && pending.current === request && !request.ended) {
+          try { recognition.start(); return } catch { /* could not restart */ }
+        }
+        finish()
       }
       stopNarration()
       setMicOpen(true)
@@ -174,13 +244,9 @@ export function StoryVoice({ choices, onReply, onHeard, onStatus, waiting = fals
 
   if (!supported) return null
   return status === 'listening' ? (
-    <button type="button" className="edu-secondary" onClick={() => {
-      cancel()
-      setStatus('idle')
-      setMessage('')
-    }}>듣기 멈추기</button>
+    <button type="button" className={look} onClick={() => pending.current?.finish?.()}>다 말했어요</button>
   ) : (
-    <button type="button" className="edu-secondary" onClick={begin} disabled={!active || waiting || status === 'preparing'}>
+    <button type="button" className={look} onClick={begin} disabled={!active || waiting || status === 'preparing'}>
       {status === 'download' ? '한국어 음성 준비하기' : status === 'preparing' ? '준비 중이에요' : '말로 답하기'}
     </button>
   )

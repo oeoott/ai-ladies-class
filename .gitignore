@@ -9,6 +9,8 @@ backend/.venv/
 
 # 어느 폴더에 있어도 제외
 .env
+.env.local
+.env.*.local
 .venv/
 node_modules/
 __pycache__/

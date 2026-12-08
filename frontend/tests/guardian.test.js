@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createApi } from '../src/api.js'
 import {
-  emotionRows, hasRecords, monthCalendar, periodFor, practiceEmotion, stickerDots, storyLine, walkLine, dashboardTitle,
+  emotionRows, hasRecords, monthCalendar, periodFor, practiceEmotion, stickerDots, storyLine, walkLine, weekWalks,
 } from '../src/dashboard.js'
 import {
-  childNickname, choseProfile, createLinkGate, emptyGuardian, expired, learnerFor, linkedDevice, needsLink, newDeviceId, readGuardian, signedIn,
+  childNickname, choseProfile, createLinkGate, emptyGuardian, expired, learnerFor, linkedDevice, needsConsent, needsLink, newDeviceId,
+  readGuardian, signedIn,
 } from '../src/guardian.js'
 
 const DEVICE = 'device-3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b'
@@ -36,7 +37,10 @@ test('after linking, learning requests always use the profile id and token', () 
 test('guardian storage keeps only expected fields', () => {
   assert.deepEqual(readGuardian('not json'), emptyGuardian())
   assert.deepEqual(readGuardian(JSON.stringify({ token: 't', email: 'p@example.com', profileId: 5, extra: 'x' })),
-    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null })
+    { token: 't', email: 'p@example.com', profileId: null, profileName: '', linkedDevice: null, consent: null, loginNeeded: false })
+  assert.deepEqual(readGuardian(JSON.stringify({ consent: { required: true, accepted: 'yes', version: 'draft-v1', extra: 1 } })).consent,
+    { required: true, accepted: false, version: 'draft-v1' })
+  assert.equal(readGuardian(JSON.stringify({ consent: { required: true } })).consent, null) // no version
   assert.match(newDeviceId(), /^device-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 })
 
@@ -71,14 +75,14 @@ test('learning calls attach the token only in profile mode and skip when the lea
 test('guardian calls always send the token and report the status', async () => {
   const { calls, send } = recorder(403, { detail: 'no' })
   const online = createApi('http://server', { send })
-  assert.deepEqual(await online.report('t1', 'c71a', { from: '2026-11-16', to: '2026-11-22' }), { status: 403, data: null })
+  assert.deepEqual(await online.report('t1', 'c71a', { from: '2026-11-16', to: '2026-11-22' }), { status: 403, data: null, error: { code: null, message: 'no' } })
   await online.linkDevice('t1', 'c71a', DEVICE)
   assert.deepEqual(calls[0], { url: 'http://server/children/c71a/report?from=2026-11-16&to=2026-11-22', method: 'GET', auth: 'Bearer t1', body: undefined })
   assert.deepEqual(calls[1].body, { device_child_id: DEVICE })
   const offline = createApi('')
-  assert.deepEqual(await offline.login('p@example.com', 'password1'), { status: 0, data: null })
+  assert.deepEqual(await offline.login('p@example.com', 'password1'), { status: 0, data: null, error: null })
   const broken = createApi('http://server', { send: async () => { throw new TypeError('offline') } })
-  assert.deepEqual(await broken.me('t1'), { status: 0, data: null })
+  assert.deepEqual(await broken.me('t1'), { status: 0, data: null, error: null })
 })
 
 test('dashboard helpers', () => {
@@ -89,10 +93,21 @@ test('dashboard helpers', () => {
   assert.deepEqual(walkLine(periodFor('week', 0, '2026-11-23'), walks), ['이번 주', '4번', '산책했어요'])
   assert.deepEqual(walkLine(periodFor('week', -1, '2026-11-23'), walks), ['이 주에', '4번', '산책했어요'])
   assert.deepEqual(walkLine(periodFor('month', -1, '2026-11-23'), walks), ['10월에', '4번', '산책했어요'])
-  assert.deepEqual(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 0, accuracy: null }]),
-    [{ topicId: 'joy', label: '기쁨', ratio: null, percent: null }])
-  assert.deepEqual(storyLine({ conversations: 4, voiceRatio: null }), { count: '4번', voice: '0%' })
-  assert.deepEqual(storyLine({ conversations: 2, voiceRatio: 0.5 }), { count: '2번', voice: '50%' })
+  assert.deepEqual(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 0, correct: 0, accuracy: null }]),
+    [{ topicId: 'joy', label: '기쁨', ratio: null, percent: null, value: null, correct: 0, answers: 0 }]) // 기록 없음
+  const [none, half] = emotionRows([
+    { topicId: 'joy', label: '기쁨', answers: 1, correct: 0, accuracy: 0 },
+    { topicId: 'sad', label: '슬픔', answers: 4, correct: 2, accuracy: 0.5 },
+  ])
+  assert.equal(none.value, '0/1') // 항상 맞힌 수/시도 수, 퍼센트 없음
+  assert.equal(none.percent, 0)
+  assert.equal(half.value, '2/4')
+  assert.equal(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 1, correct: 1, accuracy: 1 }])[0].value, '1/1')
+  assert.equal(emotionRows([{ topicId: 'joy', label: '기쁨', answers: 2, accuracy: 0 }])[0].value, '0/2') // correct 없는 응답
+  assert.deepEqual(storyLine({ conversations: 0, turns: 0, voiceTurns: 0, voiceRatio: null }), { count: '0번', voice: '0/0' })
+  assert.deepEqual(storyLine({ conversations: 4, turns: 3, voiceTurns: 0, voiceRatio: 0 }), { count: '4번', voice: '0/3' })
+  assert.deepEqual(storyLine({ conversations: 2, turns: 2, voiceTurns: 1, voiceRatio: 0.5 }), { count: '2번', voice: '1/2' })
+  assert.deepEqual(storyLine({ conversations: 1, turns: 4, voiceRatio: 0.5 }), { count: '1번', voice: '2/4' }) // voiceTurns 없는 응답
 })
 
 // --- Requests made while this device's records are being linked ---
@@ -102,7 +117,7 @@ function linkingApi({ timeout } = {}) {
   let guardian = choseProfile(signedIn(emptyGuardian(), { token: 't1', email: 'p@example.com' }), PROFILE)
   const gate = createLinkGate(() => learnerFor(guardian, DEVICE))
   const { calls, send } = recorder(200, { id: 'w1', conversationId: 'k1', reply: '좋아.' })
-  const online = createApi('http://server', { send, learner: gate.learner, ...(timeout ? { timeout } : {}) })
+  const online = createApi('http://server', { send, learner: gate.learner, ...(timeout ? { timeout, talkTimeout: timeout } : {}) })
   return { gate, calls, online, link: (ok) => { if (ok) guardian = linkedDevice(guardian, DEVICE); gate.finish() } }
 }
 
@@ -198,7 +213,7 @@ test('child create and update send only nickname and character with the guardian
     ['PATCH', '/children/c71a', 'Bearer t1', { nickname: '보리', character: 'rabbit' }],
   ])
   const offline = createApi('')
-  assert.deepEqual(await offline.updateChild('t1', 'c71a', { nickname: '보리', character: 'rabbit' }), { status: 0, data: null })
+  assert.deepEqual(await offline.updateChild('t1', 'c71a', { nickname: '보리', character: 'rabbit' }), { status: 0, data: null, error: null })
 })
 
 test('the feeling to practise is the lowest one, hidden when all are the same or nothing is recorded', () => {
@@ -255,14 +270,16 @@ test('month calendar: Monday first, empty cells outside the month, walked days a
   assert.equal(aug.cells.some((c) => c?.today), false) // 다른 달에는 오늘 표시 없음
 })
 
-test('dashboard title adds 이 only after a Hangul final consonant', () => {
-  assert.equal(dashboardTitle('하늘'), '하늘이의 학습 대시보드') // 받침 있음
-  assert.equal(dashboardTitle('보리'), '보리의 학습 대시보드') // 받침 없음
-  assert.equal(dashboardTitle('Mia'), 'Mia의 학습 대시보드') // 영어
-  assert.equal(dashboardTitle('하늘7'), '하늘7의 학습 대시보드') // 숫자로 끝남
-  assert.equal(dashboardTitle(''), '학습 대시보드') // 빈 별명
-  assert.equal(dashboardTitle('  '), '학습 대시보드')
-  assert.equal(dashboardTitle(undefined), '학습 대시보드')
+test('settings tile: sticker days this week (Monday to Sunday) on this device', () => {
+  const records = [
+    { date: '2026-11-22', topic: '기쁨' }, // 지난주 일요일
+    { date: '2026-11-23', topic: '놀람' }, // 이번 주 월요일
+    { date: '2026-11-25', topic: '슬픔' },
+    { date: '2026-11-25', topic: '화남' }, // 같은 날은 한 번
+  ]
+  assert.equal(weekWalks(records, '2026-11-26'), 2)
+  assert.equal(weekWalks([], '2026-11-26'), 0)
+  assert.equal(weekWalks(records, '2026-12-01'), 0) // 다음 주
 })
 
 test('month totals: this month and last month from the monthly API', async () => {
@@ -285,4 +302,13 @@ test('month chart: viewed month on the right, highest value at the top', async (
   assert.equal(chart.points[0].y, 80) // 0번은 맨 아래
   assert.deepEqual(chart.points.map((p) => p.current), [false, false, false, false, false, true])
   assert.ok(monthChart(months.map((m) => ({ ...m, walks: 0 }))).points.every((p) => Number.isFinite(p.y))) // 모두 0이어도 그림
+})
+
+test('consent screens only on a server that requires consent, until the current document is agreed', () => {
+  const g = signedIn(emptyGuardian(), { token: 't1', email: 'p@example.com' })
+  assert.equal(needsConsent(g), false) // not checked yet
+  assert.equal(needsConsent({ ...g, consent: { required: false, accepted: false, version: 'draft-v1' } }), false) // setting off
+  assert.equal(needsConsent({ ...g, consent: { required: true, accepted: false, version: 'draft-v2' } }), true)
+  assert.equal(needsConsent({ ...g, consent: { required: true, accepted: true, version: 'draft-v2' } }), false)
+  assert.equal(needsConsent({ ...emptyGuardian(), consent: { required: true, accepted: false, version: 'v' } }), false) // signed out
 })

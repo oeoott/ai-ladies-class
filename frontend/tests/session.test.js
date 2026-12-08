@@ -5,7 +5,10 @@ import {
   emptySession,
   forToday,
   finishWalk,
+  finishReplay,
+  lessonTopicId,
   readSession,
+  startReplay,
   reviewSticker,
   nextStickerTopic,
   startNextStickerLesson,
@@ -177,4 +180,46 @@ test('a server walk id survives reloads, pauses for a guardian review and clears
   assert.equal(back.walkId, 'w-daily')
   assert.equal(finishWalk(back).walkId, null)
   assert.equal(finishWalk(reviewSticker(finishWalk(daily), { topic: '기쁨' })).walkId, null)
+})
+
+
+test('놀이 골라서 다시 하기: one play from the end screen, then back to it with nothing else changed', () => {
+  const praise = { ...emptySession(date), onboarded: true, page: 'praise', step: 2, records: [{ date, topic: '기쁨' }] }
+  const replay = startReplay(praise, 1, 'anger')
+  assert.equal(replay.page, 'lesson')
+  assert.equal(replay.replay.topicId, 'anger')
+  assert.equal(lessonTopicId(replay), 'anger') // the lesson shows the chosen feeling
+  assert.equal(replay.step, 1)
+  assert.equal(replay.walkId, null)
+  assert.deepEqual(replay.replay.step, 1)
+  assert.equal(replay.replay.back.page, 'praise')
+  const stored = readSession(JSON.stringify({ ...replay, activity: { step: 1, topic: 'joy' } }), date)
+  assert.deepEqual(stored.replay, replay.replay) // a reload keeps it
+  const back = finishReplay({ ...stored, walkId: 'w9' })
+  assert.equal(back.page, 'praise')
+  assert.equal(back.replay, null)
+  assert.equal(back.walkId, null)
+  assert.deepEqual(back.records, praise.records) // no new sticker
+  assert.equal(lessonTopicId(back), praise.topicId)
+})
+
+test('놀이 골라서 다시 하기 without a known feeling keeps today’s', () => {
+  const praise = { ...emptySession(date), onboarded: true, page: 'praise', step: 2 }
+  for (const topicId of [undefined, 'nope']) {
+    const replay = startReplay(praise, 0, topicId)
+    assert.equal(replay.replay.topicId, null)
+    assert.equal(lessonTopicId(replay), praise.topicId)
+  }
+  const stored = readSession(JSON.stringify({ ...startReplay(praise, 0, 'sad'), replay: { ...startReplay(praise, 0, 'sad').replay, topicId: 'x' } }), date)
+  assert.equal(stored.replay.topicId, null)
+})
+
+test('놀이 골라서 다시 하기 keeps an open walk and needs a finished first visit', () => {
+  const open = { ...emptySession(date), onboarded: true, page: 'lesson', step: 1, walkId: 'w1', activity: { step: 1, topic: 'joy', x: 1 } }
+  const back = finishReplay(startReplay(open, 2))
+  assert.deepEqual({ page: back.page, step: back.step, walkId: back.walkId, activity: back.activity },
+    { page: 'lesson', step: 1, walkId: 'w1', activity: open.activity })
+  const first = emptySession(date)
+  assert.equal(startReplay(first, 0), first)
+  assert.equal(startReplay({ ...open, onboarded: true }, 3).replay, null)
 })

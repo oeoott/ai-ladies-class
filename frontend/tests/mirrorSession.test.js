@@ -133,11 +133,15 @@ test('with the provisional baseline nothing is scored or shown, only presence ti
 const measuredJoy = { ...baseline, status: 'measured', approval: { approved: true, version: baseline.version },
   emotions: { ...baseline.emotions, joy: { ...baseline.emotions.joy, status: 'measured' } } }
 
-test('the shipped baseline scores joy and surprise on the child screen, and only shows presence for the others', () => {
+test('the shipped baseline scores all seven feelings on the child screen (joy·surprise measured, the others provisional)', () => {
   assert.equal(scoringEnabled(shipped), true)
-  for (const feeling of ['joy', 'surprise']) assert.equal(createMirrorSession(shipped, feeling).supported, true, feeling)
+  for (const feeling of ['joy', 'surprise']) {
+    assert.equal(feelingMeasured(shipped, feeling), true, feeling)
+    assert.equal(createMirrorSession(shipped, feeling).supported, true, feeling)
+  }
   for (const feeling of ['sad', 'anger', 'fear', 'disgust', 'neutral']) {
-    assert.equal(createMirrorSession(shipped, feeling).supported, false, feeling)
+    assert.equal(feelingMeasured(shipped, feeling), false, feeling)
+    assert.equal(createMirrorSession(shipped, feeling).supported, true, feeling)
   }
 })
 
@@ -147,16 +151,18 @@ test('an approved baseline scores without the test switch', () => {
   assert.equal(session.frame(joyFace(0), 0).phase, 'calibrating')
 })
 
-test('an approved baseline that measured only some feelings scores only those on the child screen', () => {
+test('an approved baseline that measured only some feelings also scores the provisional ones on the child screen', () => {
   assert.equal(feelingMeasured(measuredJoy, 'joy'), true)
   assert.equal(feelingMeasured(measuredJoy, 'sad'), false) // 임시 값으로 남은 감정
   const sad = createMirrorSession(measuredJoy, 'sad')
-  assert.equal(sad.supported, false)
+  assert.equal(sad.supported, true)
   sad.cameraStarted(0)
-  assert.equal(sad.frame(joyFace(1), 0), null)
-  assert.equal(sad.record().scoreVersion, null)
-  // 팀 시험 스위치는 임시 감정도 채점한다 (승인과 무관)
-  assert.equal(createMirrorSession(measuredJoy, 'sad', { force: true }).supported, true)
+  const restFace = { faces: [{ browInnerUp: 0, mouthFrownLeft: 0, mouthFrownRight: 0 }] }
+  assert.equal(sad.frame(restFace, 0).phase, 'calibrating')
+  assert.equal(sad.record().scoreVersion, measuredJoy.version)
+  // 기준값 자체가 승인 전이면 아이 화면은 여전히 채점하지 않는다 (팀 시험 스위치만 켠다)
+  assert.equal(createMirrorSession(baseline, 'sad').supported, false)
+  assert.equal(createMirrorSession(baseline, 'sad', { force: true }).supported, true)
 })
 
 

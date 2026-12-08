@@ -67,6 +67,21 @@ def new_conversation(walk: Walk, friend: str = "lion") -> dict:
 class Store(ABC):
     """저장소 인터페이스. 돌려주는 값은 복사본이므로 바꾼 뒤에는 save_*로 저장한다."""
 
+
+    @abstractmethod
+    def create_walk_once(
+        self,
+        walk: Walk,
+    ) -> Walk | None:
+        """같은 ID의 산책이 있으면 기존 산책을 반환한다."""
+
+    @abstractmethod
+    def add_attempt_once(
+        self,
+        row: dict,
+    ) -> dict | None:
+        """같은 ID의 학습 기록이 있으면 기존 기록을 반환한다."""
+
     # --- 보호자 ---
     @abstractmethod
     def create_guardian(self, email: str, password_hash: str) -> dict | None:
@@ -77,6 +92,17 @@ class Store(ABC):
 
     @abstractmethod
     def get_guardian_by_email(self, email: str) -> dict | None: ...
+
+    @abstractmethod
+    def list_report_subscriber_ids(self) -> list[str]:
+        """정기 학습 리포트를 활성화한 보호자 ID 목록."""
+        ...
+
+    @abstractmethod
+    def update_guardian_if(self, guardian_id: str, expected: dict, changes: dict,
+    ) -> bool:
+        """보호자 문서가 예상 상태와 일치할 때만 변경한다."""
+        ...
 
     # --- 아이 프로필 ---
     @abstractmethod
@@ -97,6 +123,20 @@ class Store(ABC):
     @abstractmethod
     def save_child(self, child: dict) -> None: ...
 
+    @abstractmethod
+    def update_child_if(
+            self,
+            guardian_id: str,
+            child_id: str,
+            expected: dict,
+            changes: dict,
+        ) -> dict | None:
+            """조건이 일치하는 기존 아동 문서만 수정한다.
+    
+            성공하면 수정된 문서를 반환하고,
+            문서가 없거나 충돌하면 None을 반환한다.
+            """
+
     # --- 산책 ---
     @abstractmethod
     def create_walk(self, **data) -> Walk: ...
@@ -106,6 +146,18 @@ class Store(ABC):
 
     @abstractmethod
     def save_walk(self, walk: Walk) -> None: ...
+
+    @abstractmethod
+    def update_walk_if(
+        self,
+        expected: Walk,
+        changes: dict,
+    ) -> Walk | None:
+        """기존 산책 상태가 일치할 때만 변경 사항을 저장한다.
+
+        문서가 삭제되었거나 수정 충돌이 발생하면
+        None을 반환한다.
+        """
 
     @abstractmethod
     def list_walks(self, child_id: str) -> list[Walk]: ...
@@ -197,6 +249,27 @@ class Store(ABC):
         """받은 날짜 (YYYY-MM-DD, 오름차순)."""
 
 
+    @abstractmethod
+    def get_auth_attempt(
+        self,
+        key: str,
+    ) -> dict | None:
+        """저장된 인증 시도 제한 상태를 조회한다."""
+
+    @abstractmethod
+    def update_auth_attempt_if(
+        self,
+        key: str,
+        expected_revision: str | None,
+        changes: dict,
+    ) -> bool:
+        """기존 revision이 일치할 때만 상태를 저장한다.
+
+        expected_revision이 None이면
+        문서가 존재하지 않을 때만 생성한다.
+        """
+
+
 class MemoryStore(Store):
     """서버를 다시 켜면 비는 저장소. 테스트와 로컬 개발용."""
 
@@ -210,7 +283,82 @@ class MemoryStore(Store):
         self.conversations: dict[str, dict] = {}
         self.stickers: dict[str, dict] = {}  # sticker_id -> 문서
         self.device_links: dict[str, dict] = {}  # 기기 child_id -> 연결
+        self.auth_attempts: dict[str, dict] = {}
         self.generations: dict[tuple[str, str], int] = {}  # (child_id, 날짜) -> 모델 호출 수
+
+    
+    def create_walk_once(self, walk):
+
+        with self._lock:
+
+            current = self.walks.get(walk.id)
+
+            if current is not None:
+                return current.model_copy(deep=True)
+
+            self.walks[walk.id] = (
+                walk.model_copy(deep=True)
+            )
+
+            return walk.model_copy(deep=True)
+
+    def add_attempt_once(self, row):
+
+        with self._lock:
+
+            for current in self.attempts:
+
+                if (
+                    current["id"] == row["id"]
+                    and current["child_id"] == row["child_id"]
+                ):
+
+                    return copy.deepcopy(current)
+
+            self.attempts.append(
+                copy.deepcopy(row)
+            )
+
+            return copy.deepcopy(row)
+
+
+    # ---------- 인증 시도 제한 ----------
+
+    def get_auth_attempt(self, key):
+
+        with self._lock:
+
+            return copy.deepcopy(
+                self.auth_attempts.get(key)
+            )
+
+    def update_auth_attempt_if(
+        self,
+        key,
+        expected_revision,
+        changes,
+    ):
+
+        with self._lock:
+
+            current = self.auth_attempts.get(key)
+
+            current_revision = (
+                current["revision"]
+                if current is not None
+                else None
+            )
+
+            if current_revision != expected_revision:
+                return False
+
+            self.auth_attempts[key] = {
+                **copy.deepcopy(changes),
+                "id": key,
+            }
+
+            return True
+
 
     # --- 보호자 ---
     def create_guardian(self, email, password_hash):
@@ -229,6 +377,37 @@ class MemoryStore(Store):
     def get_guardian_by_email(self, email):
         guardian_id = self.guardian_emails.get(normalize_email(email))
         return self.get_guardian(guardian_id) if guardian_id else None
+
+    def list_report_subscriber_ids(self) -> list[str]:
+        with self._lock:
+            return [
+                guardian["id"]
+                for guardian in self.guardians.values()
+                if (
+                    guardian.get("report_email_settings")
+                    or {}
+                ).get("enabled") is True
+            ]
+
+    def update_guardian_if(self, guardian_id, expected, changes):
+        """메모리 저장소의 조건부 보호자 정보 업데이트."""
+
+        with self._lock:
+            guardian = self.guardians.get(guardian_id)
+
+            if guardian is None:
+                return False
+
+            if any(
+                guardian.get(key) != value
+                for key, value in expected.items()
+            ):
+                return False
+
+            guardian.update(copy.deepcopy(changes))
+
+            return True
+
 
     # --- 아이 프로필 ---
     def create_child(self, guardian_id, **profile):
@@ -252,6 +431,55 @@ class MemoryStore(Store):
     def save_child(self, child):
         self.children[child["id"]] = copy.deepcopy(child)
 
+    
+    def update_child_if(
+        self,
+        guardian_id,
+        child_id,
+        expected,
+        changes,
+    ):
+
+        # 문서의 식별 정보 변경 금지
+        protected = {
+            "id",
+            "guardian_id",
+            "created_at",
+        }
+
+        if protected.intersection(changes):
+            raise ValueError(
+                "아동 문서의 식별 정보는 변경할 수 없어요."
+            )
+
+        with self._lock:
+
+            current = self.children.get(child_id)
+
+            # 삭제되었거나 다른 보호자의 아동인 경우
+            if (
+                current is None
+                or current["guardian_id"] != guardian_id
+            ):
+                return None
+
+            # 예상한 값과 현재 값 비교
+            if any(
+                current.get(key) != value
+                for key, value in expected.items()
+            ):
+                return None
+
+            updated = {
+                **copy.deepcopy(current),
+                **copy.deepcopy(changes),
+            }
+
+            self.children[child_id] = updated
+
+            return copy.deepcopy(updated)
+
+
     # --- 산책 ---
     def create_walk(self, **data):
         walk = Walk(id=new_id(), **data)
@@ -264,6 +492,52 @@ class MemoryStore(Store):
 
     def save_walk(self, walk):
         self.walks[walk.id] = walk.model_copy()
+
+    
+    def update_walk_if(
+        self,
+        expected,
+        changes,
+    ):
+
+        # 산책 진행 단계와 상태만 변경 가능
+        if set(changes) - {"step", "status"}:
+            raise ValueError(
+                "변경할 수 없는 산책 정보예요."
+            )
+
+        with self._lock:
+
+            current = self.walks.get(
+                expected.id
+            )
+
+            if current is None:
+                return None
+
+            # 오래된 산책 객체의 저장 방지
+            if current != expected:
+                return None
+
+            # 종료된 산책은 다시 수정할 수 없음
+            if current.status != "inProgress":
+                return None
+
+            # 학습 진행 단계 역행 방지
+            if changes.get("step", current.step) < current.step:
+                return None
+
+            updated = Walk.model_validate({
+                **current.model_dump(),
+                **changes,
+            })
+
+            self.walks[updated.id] = (
+                updated.model_copy(deep=True)
+            )
+
+            return updated.model_copy(deep=True)
+
 
     def list_walks(self, child_id):
         return [w.model_copy() for w in self.walks.values() if w.child_id == child_id]

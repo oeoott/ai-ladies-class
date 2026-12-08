@@ -10,7 +10,7 @@ Cosmos에는 여러 문서를 한 번에 지우는 트랜잭션이 없다. 중�
 같은 토큰과 비밀번호로 다시 부르면 남은 문서만 지운다 (없는 문서를 지우는 것은 오류가 아니다).
 """
 from ..store import Store
-
+from .child_lifecycle import mark_child_deleting
 
 def delete_account(store: Store, guardian: dict) -> dict:
     deleted = {"children": 0, "device_links": 0, "walks": 0, "attempts": 0, "conversations": 0, "stickers": 0}
@@ -20,6 +20,13 @@ def delete_account(store: Store, guardian: dict) -> dict:
             deleted[name] += value
 
     for child in store.list_children(guardian["id"]):
+
+        mark_child_deleting(
+            store,
+            guardian["id"],
+            child["id"],
+        )
+
         add(store.delete_child_records(child["id"]))
         for claim in store.list_device_claims(child["id"]):
             add(store.delete_child_records(claim["id"]))

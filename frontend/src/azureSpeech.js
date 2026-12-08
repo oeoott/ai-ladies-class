@@ -4,11 +4,13 @@
 // Audio goes from the browser to Azure directly; the app stores no audio and no recognised text.
 //
 // createAzureSpeech({ getToken, loadSdk })
-//   listen({ onStart }) → { result: Promise<string|null>, cancel() }   the microphone is opened only here
-//   speak(text, { onStart, onEnd }) → { stop() }                       resolves silently on failure (onError)
+//   listen({ onStart, onPartial }) → { result: Promise<string|null>, finish(), cancel() }   the microphone opens only here
+//   speak(text, { onStart, onEnd, voice }) → { stop() }                resolves silently on failure (onError)
 //   stopSpeaking()
 // Late results after cancel() or a newer listen/speak are ignored. Listening stops any playback first so the
 // friend's voice is not heard by the microphone (echo).
+
+import { voiceSsml } from './voiceSsml.js'
 
 export const LANGUAGE = 'ko-KR'
 const MARGIN_MS = 30_000 // ask for a new token this long before it expires
@@ -54,12 +56,14 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     try { current.recognizer?.close() } catch { /* already closed */ }
   }
 
-  function listen({ onStart } = {}) {
+  // Continuous: Azure keeps listening through pauses until finish() (StoryVoice stops after 2 s of quiet or
+  // 10 s), with the words so far in onPartial. result: everything heard, or null when nothing was.
+  function listen({ onStart, onPartial } = {}) {
     cancelListening()
     stopSpeaking() // no playback while the microphone is open
     let settle
     const result = new Promise((resolve) => { settle = resolve })
-    const request = { recognizer: null, settle: (v) => { if (request.done) return; request.done = true; settle(v) } }
+    const request = { recognizer: null, finish: null, settle: (v) => { if (request.done) return; request.done = true; settle(v) } }
     listening = request
     ;(async () => {
       try {
@@ -69,13 +73,34 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
         if (!speechConfig) return request.settle(null)
         const recognizer = new sdk.SpeechRecognizer(speechConfig, sdk.AudioConfig.fromDefaultMicrophoneInput())
         request.recognizer = recognizer
-        recognizer.sessionStarted = () => { if (listening === request) onStart?.() }
-        recognizer.recognizeOnceAsync((r) => {
-          const text = r?.reason === sdk.ResultReason.RecognizedSpeech ? (r.text || '').trim() : ''
+        const finals = []
+        let interim = ''
+        const heard = () => [...finals, interim].join(' ').replace(/\s+/g, ' ').trim()
+        const done = () => {
           if (listening === request) listening = null
-          request.settle(text || null)
+          request.settle(heard() || null)
           try { recognizer.close() } catch { /* closed */ }
-        }, () => {
+        }
+        recognizer.sessionStarted = () => { if (listening === request) onStart?.() }
+        recognizer.recognizing = (_, event) => {
+          if (listening !== request) return
+          interim = event?.result?.text || ''
+          onPartial?.(heard())
+        }
+        recognizer.recognized = (_, event) => {
+          if (listening !== request) return
+          const text = event?.result?.reason === sdk.ResultReason.RecognizedSpeech ? (event.result.text || '').trim() : ''
+          if (text) finals.push(text)
+          interim = ''
+          onPartial?.(heard())
+        }
+        recognizer.canceled = () => done()
+        request.finish = () => {
+          if (request.stopping) return
+          request.stopping = true
+          try { recognizer.stopContinuousRecognitionAsync(done, done) } catch { done() }
+        }
+        recognizer.startContinuousRecognitionAsync(() => {}, () => {
           if (listening === request) listening = null
           request.settle(null)
           try { recognizer.close() } catch { /* closed */ }
@@ -87,6 +112,11 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     })()
     return {
       result,
+      // Stop listening and keep what was heard.
+      finish() {
+        if (request.finish) request.finish()
+        else if (listening === request) cancelListening()
+      },
       cancel() {
         if (listening === request) cancelListening()
         else request.settle(null)
@@ -94,17 +124,49 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
     }
   }
 
-  function speak(text, { onStart, onEnd, onError } = {}) {
+  // voice: { name, rate, pitch, style } (voices.json) reads with that voice through SSML; without it the server's
+  // default voice reads the plain text.
+  function speak(text, { onStart, onEnd, onError, voice, buffered = false } = {}) {
     stopSpeaking()
     if (listening) return { stop() {} } // never talk over the open microphone
     const turn = { synthesizer: null, player: null, done: null }
     speaking = turn
+    const finish = (callback) => {
+      if (speaking !== turn) return
+      stopSpeaking()
+      callback?.()
+    }
     ;(async () => {
       try {
         const sdk = await loadSdk()
         const speechConfig = await config(sdk)
         if (speaking !== turn) return
         if (!speechConfig) throw new Error('no token')
+        if (buffered) {
+          speechConfig.speechSynthesisOutputFormat = sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+          const synthesizer = new sdk.SpeechSynthesizer(speechConfig, null)
+          turn.synthesizer = synthesizer
+          synthesizer.speakSsmlAsync(voiceSsml(text, voice), (result) => {
+            if (speaking !== turn) return
+            if (result.reason !== sdk.ResultReason.SynthesizingAudioCompleted || !result.audioData?.byteLength) {
+              finish(onError)
+              return
+            }
+            const url = URL.createObjectURL(new Blob([result.audioData], { type: 'audio/mpeg' }))
+            turn.done = () => URL.revokeObjectURL(url)
+            try {
+              const audio = new Audio(url)
+              turn.player = audio
+              audio.onplaying = () => { if (speaking === turn) onStart?.() }
+              audio.onended = () => finish(onEnd)
+              audio.onerror = () => finish(onError)
+              audio.play().catch(() => finish(onError))
+            } catch {
+              finish(onError)
+            }
+          }, () => finish(onError))
+          return
+        }
         const player = new sdk.SpeakerAudioDestination()
         turn.player = player
         turn.done = () => {}
@@ -117,7 +179,9 @@ export function createAzureSpeech({ getToken, loadSdk = () => import('microsoft-
         }
         const synthesizer = new sdk.SpeechSynthesizer(speechConfig, sdk.AudioConfig.fromSpeakerOutput(player))
         turn.synthesizer = synthesizer
-        synthesizer.speakTextAsync(text, (r) => {
+        const say = voice?.name ? (ok, fail) => synthesizer.speakSsmlAsync(voiceSsml(text, voice), ok, fail)
+          : (ok, fail) => synthesizer.speakTextAsync(text, ok, fail)
+        say((r) => {
           if (speaking === turn && r?.reason !== sdk.ResultReason.SynthesizingAudioCompleted) {
             speaking = null
             onError?.()

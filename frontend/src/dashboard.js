@@ -48,16 +48,6 @@ export function monthCalendar(period, stickerDays, today = localDay()) {
   return { weekdays: ['월', '화', '수', '목', '금', '토', '일'], cells }
 }
 
-// "하늘이의 학습 대시보드": add 이 when the last Hangul syllable has a final consonant (받침).
-// Non-Hangul endings (English, digits) keep the name as is; no name gives the plain title.
-export function dashboardTitle(name) {
-  const nickname = (name || '').trim()
-  if (!nickname) return '학습 대시보드'
-  const code = nickname.charCodeAt(nickname.length - 1)
-  const batchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0
-  return `${nickname}${batchim ? '이' : ''}의 학습 대시보드`
-}
-
 export const percent = (ratio) => (ratio === null || ratio === undefined ? null : Math.round(ratio * 100))
 
 // Width of a bar, 0~100. Empty data draws an empty track.
@@ -66,7 +56,7 @@ export const barWidth = (ratio) => Math.max(0, Math.min(100, percent(ratio) ?? 0
 // Anything recorded in the period. Without it the screen shows one line instead of the three parts.
 export function hasRecords(report) {
   return Boolean(
-    report.walks.completed || report.walks.reviews || report.stickerDays.length
+    report.walks.completed || report.walks.reviews || report.walks.replays || report.stickerDays.length
     || report.story.conversations || report.emotion.some((stat) => stat.answers),
   )
 }
@@ -76,6 +66,9 @@ export function walkLine(period, report) {
   const before = period.kind === 'month' ? `${period.month}월에` : period.current ? '이번 주' : '이 주에'
   return [before, `${report.walks.completed}번`, '산책했어요']
 }
+
+// 놀이 골라서 다시 하기, counted apart from the walks: "다시 하기 2번", or null when there were none.
+export const replayLine = (report) => (report.walks.replays ? `다시 하기 ${report.walks.replays}번` : null)
 
 // "2026-11" for the month being viewed (the monthly API's `to`).
 export const monthKey = (period) => period.from.slice(0, 7)
@@ -106,14 +99,24 @@ export function monthChart(months, { width = 520, height = 78, side = 24, top = 
   return { width, height, points, line: points.map((pt) => `${pt.x},${pt.y}`).join(' ') }
 }
 
-// Name and percent for each feeling. percent is null when the feeling has no answers yet.
+// Always a count out of tries ("1/2"), never a percent, so 주간 and 월간 read the same way.
+const share = (part, whole) => `${part}/${whole}`
+
+// Name and numbers for each feeling. percent is null when the feeling has no answers yet (and is used only to
+// find the feeling to practise); value is what the row shows: right answers out of tries ("1/2").
 export function emotionRows(emotion) {
-  return emotion.map((stat) => ({
-    topicId: stat.topicId,
-    label: stat.label,
-    ratio: stat.answers ? stat.accuracy : null,
-    percent: stat.answers ? percent(stat.accuracy) : null,
-  }))
+  return emotion.map((stat) => {
+    const correct = stat.correct ?? Math.round((stat.accuracy ?? 0) * stat.answers)
+    return {
+      topicId: stat.topicId,
+      label: stat.label,
+      ratio: stat.answers ? stat.accuracy : null,
+      percent: stat.answers ? percent(stat.accuracy) : null,
+      value: stat.answers ? share(correct, stat.answers) : null,
+      correct,
+      answers: stat.answers,
+    }
+  })
 }
 
 // The feeling(s) with the lowest accuracy among those with answers.
@@ -126,9 +129,18 @@ export function practiceEmotion(emotion) {
   return rows.filter((row) => row.percent === low).map((row) => row.label).join(', ')
 }
 
-// "4번 이야기했어요 · 말로 답한 비율 0%" as parts; the two numbers are drawn large.
+// "4번 이야기했어요 · 말로 답한 비율 1/2" as parts; the two numbers are drawn large.
+// Spoken turns out of all turns, like the feelings ("0/3", "1/2").
 export function storyLine(story) {
-  return { count: `${story.conversations}번`, voice: `${percent(story.voiceRatio) ?? 0}%` }
+  const turns = story.turns ?? 0
+  const spoken = story.voiceTurns ?? Math.round((story.voiceRatio ?? 0) * turns)
+  return { count: `${story.conversations}번`, voice: share(spoken, turns) }
+}
+
+// Days with a sticker on this device this week (Monday to Sunday), for the settings tile.
+export function weekWalks(records, today = localDay()) {
+  const { from, to } = periodFor('week', 0, today)
+  return new Set(records.map((r) => String(r.date)).filter((day) => day >= from && day <= to)).size
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']

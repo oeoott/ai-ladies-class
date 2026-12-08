@@ -1,173 +1,168 @@
-# ai-ladies-class
-인공지능산업체특강 6팀 - 인공지능숙녀특강
+# DooDle
 
-<div align="center">
+인공지능산업체특강 6팀(인공지능숙녀특강) 프로젝트
 
-# AI 기반 감정 이해·사회적 의사소통 학습 플랫폼
+**DooDle은 자폐 스펙트럼 아동이 감정을 알아보고 얼굴과 말로 표현하는 연습을 놀이처럼 반복하는 AI 기반 학습 웹 앱입니다.**
 
-### 아이의 방식과 속도에 맞춰, 함께 배우는 감정과 소통
+아이는 숲 친구(기본 친구는 사자 라온)와 함께 하루에 감정 하나를 골라 '감정 탐색 → 표정 거울 → 동화 놀이' 3단계로 연습합니다. 다루는 감정은 기쁨, 슬픔, 놀람, 화남입니다. 학습 점수와 리포트는 활동 참여와 연습 기록이며, 의학적 진단이나 임상 평가를 위한 것이 아닙니다.
 
-자폐 스펙트럼 아동이 친근한 캐릭터와 함께 **감정을 알아보고, 표정을 연습하고, 일상 속 의사표현을 익히는** 맞춤형 웹 학습 플랫폼입니다.  
-보호자와 교사는 학습 기록과 추천 이유를 확인하며 아동의 학습을 함께 지원할 수 있습니다.
+<img src="./assets/images/maeum-forest-ipad.jpg" alt="숲 입구에 사자 라온이 서 있고 아래에 시작하기 버튼이 있는 첫 화면" width="100%" />
 
-<img src="./assets/images/maeum-forest-ipad.jpg" alt="전체 화면 숲 입구에서 사자 라온이 오솔길에 서 있고, 아래에 시작하기 버튼이 하나 있다." width="100%" />
+## 주요 기능
 
-</div>
+### 학습 1 · 감정 탐색
+- 표정 카드에서 눈, 눈썹, 입 모양 단서를 살피고 알맞은 감정 낱말을 고릅니다. 기쁨은 사진 퀴즈로 진행합니다.
+- 준비 산책 결과에 따라 기본 과제(낱말 두 개)와 확장 과제(비슷한 낱말 포함)로 나뉩니다.
 
-<br />
+### 학습 2 · 표정 거울
+- 제시된 표정을 보고 따라 합니다. 카메라는 아이가 원할 때만 켭니다.
+- 브라우저 안에서 MediaPipe Face Landmarker로 표정 유사도를 계산합니다. 기쁨과 놀람은 측정한 기준값을, 나머지 감정은 임시 기준값을 씁니다.
+- 영상과 얼굴 특징은 서버로 보내지 않습니다. 서버에는 연습 결과 요약만 저장합니다.
+- 카메라를 쓰지 않으면 터치로 연습하고 다음 단계로 넘어갑니다.
 
-## 마음숲 프론트엔드
+### 학습 3 · 동화 놀이
+- 감정마다 동화가 하나씩 있습니다. 슬픔, 놀람, 화남 동화에서는 상황을 보고 행동을 고른 뒤 친구와 대화합니다. 기쁨 동화는 친구와 블록 성을 함께 쌓는 형식입니다.
+- 대화는 보기 버튼을 누르거나 말로 답합니다. 말로 답하면 서버가 다음 순서로 처리합니다.
+  1. Azure AI Language로 개인정보를 가립니다.
+  2. Azure AI Content Safety로 검사합니다.
+  3. Azure OpenAI가 답을 만듭니다.
+- 응답이 실패하거나 늦으면(화면 8초, 서버 한 턴 7초) 그림 보기로 돌아갑니다.
+- 대화 기록에는 개인정보를 가린 문장만 남깁니다. 아이 한 명이 하루에 쓸 수 있는 모델 호출은 30번으로 제한합니다.
+- 안내와 친구 대사는 Azure Speech TTS로 읽습니다. 서버에 Speech 설정이 없으면 브라우저 음성으로 읽습니다.
 
-아이패드에서 하루에 한 가지 감정을 만나는 한국어 웹 앱입니다. 숲 입구의 버튼 하나를 누르면 사자 라온이 오솔길로 걸어갑니다. 토끼 보리나 곰 두리로 바꿀 수 있고, 직접 꾸민 친구가 화면 위쪽 가운데의 숲길에서 다음 정거장으로 이동합니다. 아이패드에서 동작 줄이기를 켜면 바로 진행합니다. 시작하기 → 부모님 동행 확인 → 혼자라면 부모님 부르기 → 부모님 이메일 → 숫자 4자리 비밀번호 → 학습 진단 → 학습 시작하기 → 1번 학습 순서로 진행합니다.
+### 보상
+- 단계를 마칠 때마다 스티커를 줍니다. 산책을 끝내면 도장판에 그 감정의 도장이 찍힙니다.
 
-**감정 알아보기 → 표정 거울 → 동화 속 역할놀이 → 칭찬과 스티커판**
+### 보호자 메뉴
+첫 화면의 방패 아이콘으로 열며, 보호자 비밀번호로 잠겨 있습니다.
 
-하루 산책은 약 5분 분량으로, 아이가 직접 다음 장면을 엽니다. 감정의 뜻을 먼저 알아보고, 숲속 물건을 움직여 친구의 표정에 어떤 변화가 생겼는지 살핍니다. 표정 거울에서 연습하면 오늘의 동화가 세 장에 걸쳐 펼쳐집니다. 아이는 이야기 속 상황을 살펴보고 행동을 골라 그 결과를 볼 수 있습니다. 예를 들어 기쁨 동화 《바람 우체국의 첫 편지》에서는 종이비행기 초대장을 어디로 보낼지 정합니다. 그다음 그림이 붙은 두 문구 중 친구에게 하고 싶은 말을 고릅니다. 친구의 답을 읽고 한 번 더 이야기하거나 산책을 마칠 수 있습니다.
-
-![탐험 모자를 쓴 토끼와 바람 우체국에서 초대장을 보낼 곳을 고르는 장면](./assets/images/maeum-forest-tale.jpg)
-
-오른쪽 위에서 잠깐 쉬거나 방패 아이콘으로 보호자 설정을 열 수 있습니다. 보호자 설정의 ‘학습 리포트’에서 최근 마친 산책을 확인하고 가입할 때 입력한 주소로 메일 초안을 열 수 있습니다. 최종 전송은 메일 앱에서 진행합니다. 학습을 마친 뒤에는 입구의 ‘오늘 학습 다시 하기’로 같은 감정을 몇 번이든 연습할 수 있습니다. 스티커는 하루에 하나씩 모입니다.
-
-안내와 동화는 기기의 한국어 음성으로 들을 수 있습니다. 동물 친구는 눈을 깜빡이고 말하는 동안 입을 움직입니다. 동화에서는 기기 내 한국어 음성 인식을 지원하는 경우 화면의 보기를 말로 답할 수 있습니다.
-
-준비 산책과 감정 학습은 네 가지 감정을 표현한 인물 그림 카드로 진행합니다. 표정 거울에서는 사람 표정을 보며 연습하고 원하면 카메라로 내 모습을 확인합니다. 카메라를 건너뛰고도 터치만으로 스티커까지 받을 수 있습니다. 실제 계정 인증과 데이터 동기화, AI 생성 대화 및 표정 유사도 채점은 백엔드·AI 연동 단계에 해당합니다.
-
-```sh
-cd frontend
-npm ci
-npm run dev
-```
-
-Node.js 22.12 이상을 권장합니다. `npm test`로 진행 상태를 검증하고 `npm run build`로 정적 웹 파일을 생성합니다. 실제 iPad에서 카메라 권한을 요청할 때는 HTTPS로 접속합니다. [앱 구현 계획](./PRD.md) · [프론트엔드 개발 지침](./AGENTS.md)
-
-## 배포 순서 (Azure, 준비만 함)
-
-아직 실제로 배포하지 않았습니다. 필요한 파일과 순서만 준비했습니다. 비밀값은 저장소에 넣지 않고 Azure 앱 설정과 GitHub Secrets에만 둡니다.
-
-| 파일 | 내용 |
+| 메뉴 | 하는 일 |
 | --- | --- |
-| `backend/startup.sh` | App Service 시작 명령. `STORE=cosmos`일 때만 워커 여러 개(`WEB_CONCURRENCY`, 기본 2), 메모리 저장소면 1개 |
-| `frontend/public/staticwebapp.config.json` | Static Web Apps 설정. 빌드하면 `dist/`에 들어감. 얼굴 모델(`.task`)·WASM 형식, 카메라·마이크는 같은 출처만 |
-| `.github/workflows/backend-appservice.yml` | 백엔드 테스트 → zip → App Service (초안, Actions에서 직접 실행할 때만) |
-| `.github/workflows/frontend-staticwebapp.yml` | 프론트 테스트 → 빌드 → Static Web Apps (초안, 직접 실행할 때만) |
+| 학습 대시보드 | 서버 계정이 있을 때 학습 기록을 봅니다. |
+| 학습 리포트 | 리포트를 보고, 서버에 메일 설정이 있으면 메일로 받습니다. |
+| 도장판 | 모은 도장을 봅니다. |
+| 자가진단테스트 | 사전 학습 체크(보호자 설문, 영역별 레벨)를 합니다. |
+| 숲 친구 꾸미기 | 친구를 바꾸거나 꾸밉니다. |
+| 카메라 및 음성 | 카메라와 음성 설정을 바꿉니다. |
+| 보호자 계정 | 회원가입, 이메일 인증, 로그인, 비밀번호 재설정, 로그아웃, 계정과 기록 삭제를 합니다. |
+| 개인정보·권한 | 동의 기록을 보고 아이별 카메라·마이크 동의를 철회합니다. |
 
-1. **Azure 리소스 만들기**: Cosmos DB(NoSQL), App Service(Linux, Python 3.12), Static Web Apps. 대화에 AI를 쓰려면 Azure OpenAI, AI Language, AI Content Safety.
-2. **App Service 앱 설정** (이름은 `backend/.env.example`과 같음)
-   - `STORE=cosmos`, `COSMOS_ENDPOINT`, `COSMOS_KEY`, `COSMOS_DATABASE`
-   - `JWT_SECRET` (`python -c "import secrets; print(secrets.token_urlsafe(48))"`로 만든 값)
-   - `CORS_ORIGINS=https://<Static Web Apps 주소>`
-   - (선택) `AZURE_OPENAI_*`, `AZURE_LANGUAGE_*`, `AZURE_CONTENT_SAFETY_*`. 비워 두면 대본과 그림 선택으로 동작
-   - `SCM_DO_BUILD_DURING_DEPLOYMENT=true` (올릴 때 `requirements.txt` 설치)
-   - 시작 명령 `sh startup.sh`, 상태 확인 경로 `/health`
-3. **GitHub 설정**
-   - Secrets: `AZURE_WEBAPP_PUBLISH_PROFILE`, `AZURE_STATIC_WEB_APPS_API_TOKEN`
-   - Variables: `AZURE_WEBAPP_NAME`, `VITE_API_URL=https://<앱 이름>.azurewebsites.net`
-4. **백엔드 먼저 올리기**: Actions에서 `backend (App Service) - draft` 실행 → `https://<앱 이름>.azurewebsites.net/health`에서 `store`가 `cosmos`, `auth`가 `true`인지 봅니다.
-5. **프론트 올리기**: `frontend (Static Web Apps) - draft` 실행. `VITE_API_URL`은 빌드할 때 들어가므로 주소가 바뀌면 다시 실행합니다.
-   - 프론트 빌드에 `backend/app/content`(감정·동화 JSON)가 필요합니다. 그래서 워크플로가 저장소 전체를 받아 빌드하고, Static Web Apps에는 `frontend/dist`만 올립니다.
-6. **확인**: iPad Safari에서 HTTPS 주소로 첫 방문부터 스티커판까지 진행하고, 보호자 가입 → 학습 대시보드를 봅니다.
+### 서버 없이 동작
+- `VITE_API_URL`이 비어 있거나 서버가 응답하지 않으면 기기 안의 데이터(localStorage)로 학습을 끝까지 진행합니다.
 
-## 🌱 About the Project
+### 화면
 
-표정을 구분하는 방법도, 생각을 표현하는 방법도 아동마다 다릅니다.  
-이 프로젝트는 **한 가지 정답이나 학습 속도를 강요하기보다**, 다양한 입력 방식과 반복 가능한 활동을 통해 아동이 편안하게 감정과 의사소통을 연습하는 경험을 만드는 데 초점을 맞춥니다.
+아이패드 가로(1180×820) 기준입니다.
 
-| 아동에게 | 보호자에게 | 교사에게 |
-| :--- | :--- | :--- |
-| 캐릭터와 함께하는 단계별 학습 | 아동별 학습 기록과 변화 확인 | 허용된 아동의 학습 과정 확인 |
-| 그림과 문구를 골라 의사표현 | 활동 및 감각 설정 조정 | 학습 미션의 순서 조정 |
-| 반복 연습과 긍정적 피드백 | 추천 활동과 추천 이유 확인 | 상담·지도에 참고할 학습 기록 |
+| | |
+|---|---|
+| ![첫 화면](docs/screenshots/01-entrance.png)<br>첫 화면 | ![감정 탐색](docs/screenshots/02-emotion.png)<br>학습 1 · 감정 탐색 |
+| ![표정 거울](docs/screenshots/03-mirror.png)<br>학습 2 · 표정 거울 | ![동화 놀이 대화](docs/screenshots/04-tale-talk.png)<br>학습 3 · 동화 놀이 대화 |
+| ![기쁨 블록 성](docs/screenshots/05-joy-castle.png)<br>학습 3 · 기쁨 블록 성 | ![칭찬 스티커](docs/screenshots/06-praise.png)<br>칭찬 스티커 |
+| ![도장판](docs/screenshots/07-stamps.png)<br>도장판 | ![보호자 대시보드](docs/screenshots/08-dashboard.png)<br>보호자 · 학습 대시보드 |
+| ![보호자 설정](docs/screenshots/09-guardian-settings.png)<br>보호자 설정 | |
 
-## ✨ 팀 전체 기능 계획
-
-아래는 백엔드와 AI를 포함한 팀의 기획 내용입니다.
-
-### 01. 🪞 Mirror — 표정 따라 하기
-
-캐릭터가 보여주는 **기쁨·슬픔·놀람·화남** 표정을 따라 하며 얼굴 움직임과 표정의 특징을 연습합니다.
-
-- **MediaPipe Face Landmarker**의 얼굴 랜드마크·블렌드셰이프를 활용한 표정 비교
-- 목표 표정과의 시각적 유사도 및 구체적인 피드백 제공
-- 카메라를 사용하지 않을 때는 **표정 카드 고르기** 활동으로 대체
-
-### 02. 🎭 Emotion Quiz — 감정 이미지 학습
-
-얼굴 이미지와 상황 그림을 보고 감정을 구분하는 학습 활동입니다.
-
-- **캐릭터 표정 → 인물 사진 → 표정이 포함된 상황 그림**으로 이어지는 단계별 구성
-- 난이도별 선택지와 눈·입·눈썹 특징을 알려 주는 힌트 제공
-- 이미지 분류 모델을 활용한 퀴즈 난이도 분석 및 취약 감정 반복 연습
-
-### 03. 💬 AI Conversation — 상황 대화하기
-
-친구에게 장난감을 빌리거나 도움이 필요할 때처럼 일상에서 마주하는 상황을 캐릭터와 연습합니다.
-
-- **그림과 문구 선택**으로 캐릭터에게 응답
-- **Azure OpenAI** 기반 상황별 응답 생성 계획 (초기안의 Azure AI Speech 음성 입출력은 현재 프론트엔드에서 제외)
-- 연습 목표에 따른 대화 진행, 대화 범위 제한 및 안전성 검사
-
-### 04. 🎯 하루 한 감정 산책
-
-준비 산책에서 선택한 수준에 맞춰 한 가지 감정을 그림, 표정, 이야기로 이어서 연습합니다. 아이가 쉬거나 브라우저를 다시 열어도 진행 중인 단계에서 이어갈 수 있습니다.
-
-### 05. 📊 Learning Report — 학습 과정 기록
-
-학습 결과만이 아니라 **어떻게 참여하고 표현했는지**를 기록합니다.
-
-- 활동별 학습 횟수, 정답률, 표정 연습 기록, 힌트 사용 현황
-- 주간·전체 학습 흐름 및 상황 대화 기록 확인
-- 보호자가 열람을 허용한 교사에게만 학습 기록 공유
-
-### 06. ✅ Content Review — 교육 콘텐츠 검수
-
-AI가 생성한 퀴즈 이미지와 상황 카드도 관리자가 확인한 뒤 학습에 활용할 수 있도록 구성합니다.
-
-- 콘텐츠 초안 생성·등록 및 승인/반려 관리
-- 감정 분류 결과를 참고한 퀴즈 난이도·복수 정답 검토
-- 생성 정보와 검수 이력 기록
-
-## 🔄 사용자 흐름
-
-처음 방문하면 시작하기 → 부모님 동행 확인 → 혼자라면 부모님 부르기 → 부모님 이메일 → 숫자 4자리 비밀번호 → 학습 진단 → 학습 시작하기 → 1번 학습 순서로 진행합니다. 보호자 메뉴에서 숲 친구를 꾸미고 모은 스티커를 볼 수 있습니다.
-
-**사용자별 경험**
-
-| 사용자 | 이용 내용 |
-| :--- | :--- |
-| **아동** | 감정 그림 → 표정 거울 → 이야기 나누기 → 보상 확인 |
-| **보호자** | 아동 프로필 및 감각 설정, 학습 리포트, 추천 순서 조정, 교사 연결 |
-| **교사** | 연결이 허용된 아동의 학습 기록 및 추천 내역 확인 |
-| **관리자** | 퀴즈·상황 카드 등록, AI 생성 콘텐츠 검수 및 승인 |
-
-## 🛠️ Tech Stack
+## 기술 스택
 
 | 영역 | 기술 |
-| :--- | :--- |
-| **Frontend** | React · Vite · CSS · MediaPipe Tasks Vision |
-| **Backend** | Python · FastAPI |
-| **Computer Vision** | PyTorch · MediaPipe Tasks Vision · ONNX Runtime |
-| **AI / ML** | Azure Machine Learning · Azure OpenAI |
-| **언어·안전성 (팀 계획)** | Azure AI Language · Azure AI Content Safety |
-| **Database & Storage** | Azure Cosmos DB · Azure Blob Storage |
-| **Auth & Cloud** | Microsoft Entra External ID · Azure App Service · Azure Static Web Apps · GitHub Actions |
+| --- | --- |
+| 프론트엔드 | React 19, Vite 7, CSS, MediaPipe Tasks Vision, Microsoft Speech SDK |
+| 백엔드 | Python, FastAPI, Pydantic, httpx, PyJWT |
+| 저장소 | 메모리 저장소(기본값), Azure Cosmos DB(코드 있음, `STORE=cosmos`일 때 사용) |
+| Azure AI | Azure OpenAI, Azure AI Language(PII), Azure AI Content Safety, Azure AI Speech |
+| 테스트 | Node test runner, Playwright, pytest |
+| 배포(준비) | Azure App Service, Azure Static Web Apps, GitHub Actions |
 
-## ♿ Accessibility & Responsible AI
+## 폴더 구조
 
-아동의 특성을 고려해 **선택권, 감각적 편안함, 안전한 데이터 처리**를 중요하게 다룹니다.
+```
+frontend/   React + Vite 앱 (src: 화면, e2e: Playwright, tests: 단위 테스트, public: 그림·소리)
+backend/    FastAPI 서버 (app/routers: API, app/services: 대화·안전·리포트, app/content: 감정·동화 데이터, tests)
+ai/         AI 담당 도구 (사진 태그, 표정 기준값 측정, Colab)
+docs/       동의서(consent.md), 라온 목소리(voice-todo.md), 배포 절차(deploy.md), AI 인수인계(ai/)
+assets/     README와 문서용 그림
+```
 
-- **의사표현** · 아이가 그림과 짧은 문구를 직접 선택
-- **동작 줄이기** · 기기 설정에 따라 캐릭터를 정지된 그림으로 표시
-- **카메라 사용 선택:** 브라우저에서 얼굴 특징을 처리하고, 미동의 시 대체 학습 제공
-- **개인정보 최소화** · 별명 기반 프로필, 법정대리인 및 카메라 동의 절차
-- **안전한 AI 대화:** 개인정보 마스킹, 응답 필터링, 대화 범위·턴 제한
-- **사람의 검토:** AI 생성 학습 콘텐츠는 관리자 승인 후 노출
+디자인과 문구 기준은 `DESIGN-SYSTEM.md`, `UX-WRITING.md`, 제품 요구사항은 `PRD.md`, 백엔드 API와 담당별 할 일은 `backend/README.md`에 있습니다.
 
-학습 점수와 리포트는 **활동 참여 및 연습 기록**이며, 의학적 진단이나 임상적 평가를 목적으로 하지 않습니다.
+## 로컬 실행
 
-## 👥 Team
+필요 버전: Node.js 20.19 이상 또는 22.12 이상, Python 3.12
 
-| Part | Members | memo |
-| :--- | :--- | :--- |
-| **Frontend** | 효정 |
-| **Backend** | 나린 · 명주 · 나은 | 키 기능 3개 + 이야기관련 |
-| **AI** | 수정 |
+```sh
+# 백엔드
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate   /  macOS: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env                 # 값은 직접 채움 (비워 두면 대본·로컬 규칙으로 동작)
+uvicorn app.main:app --reload        # http://localhost:8000/docs
+
+# 프론트엔드 (새 터미널)
+cd frontend
+cp .env.example .env.local           # VITE_API_URL=http://localhost:8000
+npm ci
+npm run dev                          # http://localhost:5173
+```
+
+`GET /health`에서 Azure 기능이 켜져 있는지(`openai`, `language`, `content_safety`)와 저장소 종류(`store`)를 확인할 수 있습니다. 실제 iPad에서 카메라를 쓰려면 HTTPS로 접속해야 합니다.
+
+## 환경 변수
+
+값은 저장소에 넣지 않습니다. 이름과 설명은 `backend/.env.example`, `frontend/.env.example` 기준입니다.
+
+### 백엔드 (`backend/.env`)
+
+| 이름 | 설명 |
+| --- | --- |
+| `CORS_ORIGINS` | 허용할 프론트 주소 (쉼표로 여러 개) |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_KEY`, `AZURE_OPENAI_DEPLOYMENT` | 동화 대화 답 생성. 비우면 내장 대본 |
+| `AZURE_LANGUAGE_ENDPOINT`, `AZURE_LANGUAGE_KEY` | 개인정보 가리기. 비우면 로컬 규칙 |
+| `AZURE_CONTENT_SAFETY_ENDPOINT`, `AZURE_CONTENT_SAFETY_KEY` | 입력·출력 안전 검사. 비우면 통과 |
+| `AI_SAFETY_REQUIRED` | true면 안전 서비스가 없거나 실패할 때 모델을 부르지 않고 그림 선택으로 |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION`, `AZURE_SPEECH_VOICE` | 음성 인식·읽어 주기. 브라우저는 10분짜리 토큰만 받음 |
+| `STORE` | `memory`(기본값, 서버를 끄면 비워짐) 또는 `cosmos` |
+| `COSMOS_ENDPOINT`, `COSMOS_KEY`, `COSMOS_DATABASE` | `STORE=cosmos`일 때 필요 |
+| `JWT_SECRET` | 보호자 로그인 토큰 비밀키. 비우면 로그인 없이 기기 기록으로만 동작 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | 인증 코드, 비밀번호 재설정, 리포트 메일 발송 |
+| `EMAIL_VERIFICATION_REQUIRED` | 이메일 인증 필수 여부 |
+| `LEARNING_COMPLETION_REQUIRED` | 산책 완료 때 서버 학습 기록 검증 여부 |
+| `PLACEMENT_LEVEL_SYNC` | 서버 레벨 테스트 결과를 산책 난이도에 적용할지 |
+| `PRIVACY_CONSENT_REQUIRED` | 개인정보 동의에 따라 학습 기록 수집을 제한할지 |
+| `AUTH_SHARED_RATE_LIMIT` | 공유 저장소 기반 로그인 시도 제한 |
+| `CONTENT_DRAFTS` | 검수 전 감정 초안(두려움·혐오·무표정) 합치기 (미리보기용) |
+
+### 프론트엔드 (`frontend/.env.local`)
+
+| 이름 | 설명 |
+| --- | --- |
+| `VITE_API_URL` | 백엔드 주소. 비우면 서버 없이 로컬 데이터로 동작 |
+| `VITE_CONTENT_DRAFTS` | 1이면 감정 초안을 합친 미리보기 빌드 |
+
+## 테스트
+
+```sh
+cd backend && pytest -q              # 외부 호출은 모두 가짜로 바꿔 실행 (실제 키 불필요)
+cd frontend && npm test              # 단위 테스트
+cd frontend && npm run build         # 빌드 확인
+cd frontend && npm run e2e           # Playwright (가로·세로 화면, 서버 켬·끔, 동화 화면 크기별 배치 등)
+```
+
+## Azure 배포 상태
+
+**배포 준비만 했고, 실제 배포는 아직 하지 않았습니다.**
+- 준비한 것: App Service 시작 스크립트(`backend/startup.sh`), Static Web Apps 설정(`frontend/public/staticwebapp.config.json`), GitHub Actions 워크플로 초안 두 개(`.github/workflows/`)
+- 절차는 [docs/deploy.md](./docs/deploy.md)에 있습니다.
+- Cosmos DB 저장소 코드는 있지만 실제 Azure 계정에 연결해 확인한 기록은 없습니다.
+
+## 팀원과 역할
+
+수행계획서 기준입니다.
+
+| 이름 | 역할 |
+| --- | --- |
+| 임수정 (팀장) | Azure·AI 모델 |
+| 고명주 | 프론트엔드·백엔드 |
+| 구나은 | 프론트엔드·백엔드 |
+| 김나린 | 프론트엔드·백엔드 |
+| 김효정 | 프론트엔드·디자인 |

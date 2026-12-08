@@ -24,6 +24,16 @@ class Settings:
     cosmos_key: str = ""
     cosmos_database: str = ""
     jwt_secret: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    email_verification_required: bool = False
+    learning_completion_required: bool = False
+    placement_level_sync: bool = False
+    privacy_consent_required: bool = False
+    auth_shared_rate_limit: bool = False
     # true면 안전 서비스가 빠지거나 실패할 때 모델을 부르지 않는다 (배포 권장). 비우면 false (로컬·시연).
     ai_safety_required: bool = False
     # true면 검수 전 감정 초안(content/drafts)을 합친다. 미리보기·검수용. 비우면 false (아이 화면은 검수된 감정만).
@@ -57,21 +67,108 @@ class Settings:
     def cosmos_enabled(self) -> bool:
         return bool(self.cosmos_endpoint and self.cosmos_key and self.cosmos_database)
 
+    @property
+    def email_enabled(self) -> bool:
+        return bool(
+            self.smtp_host
+            and self.smtp_username
+            and self.smtp_password
+            and self.smtp_from
+        )
+
 
 def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = None) -> Settings:
     environ = os.environ if environ is None else environ
     # 브라우저 검사(playwright)처럼 실제 키를 쓰면 안 되는 실행은 MAEUM_IGNORE_DOTENV=1로 backend/.env를 읽지 않는다.
     use_file = path.exists() and (environ.get("MAEUM_IGNORE_DOTENV") or "").strip() not in ("1", "true")
     file = {k: (v or "").strip() for k, v in dotenv_values(path).items()} if use_file else {}
-    names = ("CORS_ORIGINS", "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_KEY", "AZURE_OPENAI_DEPLOYMENT",
-             "AZURE_LANGUAGE_ENDPOINT", "AZURE_LANGUAGE_KEY", "AZURE_CONTENT_SAFETY_ENDPOINT", "AZURE_CONTENT_SAFETY_KEY",
-             "STORE", "COSMOS_ENDPOINT", "COSMOS_KEY", "COSMOS_DATABASE", "JWT_SECRET", "AI_SAFETY_REQUIRED",
-             "CONTENT_DRAFTS", "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "AZURE_SPEECH_VOICE")
+    names = (
+        "CORS_ORIGINS",
+        "AZURE_OPENAI_ENDPOINT",
+        "AZURE_OPENAI_KEY",
+        "AZURE_OPENAI_DEPLOYMENT",
+        "AZURE_LANGUAGE_ENDPOINT",
+        "AZURE_LANGUAGE_KEY",
+        "AZURE_CONTENT_SAFETY_ENDPOINT",
+        "AZURE_CONTENT_SAFETY_KEY",
+        "STORE",
+        "COSMOS_ENDPOINT",
+        "COSMOS_KEY",
+        "COSMOS_DATABASE",
+        "JWT_SECRET",
+        "SMTP_HOST",
+        "SMTP_PORT",
+        "SMTP_USERNAME",
+        "SMTP_PASSWORD",
+        "SMTP_FROM",
+        "EMAIL_VERIFICATION_REQUIRED",
+        "LEARNING_COMPLETION_REQUIRED",
+        "PLACEMENT_LEVEL_SYNC",
+        "PRIVACY_CONSENT_REQUIRED",
+        "AUTH_SHARED_RATE_LIMIT",
+        "AI_SAFETY_REQUIRED",
+        "CONTENT_DRAFTS",
+        "AZURE_SPEECH_KEY",
+        "AZURE_SPEECH_REGION",
+        "AZURE_SPEECH_VOICE",
+    )
     env = {name: (environ.get(name) or "").strip() or file.get(name, "") for name in names}
     store = env.get("STORE", "").lower() or "memory"
     if store not in ("memory", "cosmos"):
         raise ValueError(f"STORE는 memory 또는 cosmos여야 해요: {store}")
     origins = [v.strip() for v in env.get("CORS_ORIGINS", "").split(",") if v.strip()]
+    verification_required = (
+        env.get("EMAIL_VERIFICATION_REQUIRED", "").lower()
+        or "false"
+    )
+
+    if verification_required not in ("true", "false"):
+        raise ValueError(
+            "EMAIL_VERIFICATION_REQUIRED는 true 또는 false여야 해요."
+        )
+
+    completion_required = (
+        env.get("LEARNING_COMPLETION_REQUIRED", "").lower()
+        or "false"
+    )
+
+    if completion_required not in ("true", "false"):
+        raise ValueError(
+            "LEARNING_COMPLETION_REQUIRED는 true 또는 false여야 해요."
+        )
+
+    placement_sync = env.get(
+        "PLACEMENT_LEVEL_SYNC", ""
+    ).lower()
+
+    if placement_sync not in ("", "true", "false"):
+        raise ValueError(
+            "PLACEMENT_LEVEL_SYNC는 true 또는 false여야 해요."
+        )
+
+    privacy_required = env.get(
+        "PRIVACY_CONSENT_REQUIRED", ""
+    ).lower()
+
+    if privacy_required not in (
+        "", "true", "false"
+    ):
+        raise ValueError(
+            "PRIVACY_CONSENT_REQUIRED는 "
+            "true 또는 false여야 해요."
+        )
+
+
+    shared_rate_limit = env.get(
+        "AUTH_SHARED_RATE_LIMIT", ""
+    ).lower()
+
+    if shared_rate_limit not in ("", "true", "false"):
+        raise ValueError(
+            "AUTH_SHARED_RATE_LIMIT는 "
+            "true 또는 false여야 해요."
+        )
+    
     return Settings(
         **({"cors_origins": origins} if origins else {}),
         openai_endpoint=env.get("AZURE_OPENAI_ENDPOINT", "").rstrip("/"),
@@ -86,6 +183,16 @@ def load_settings(path: Path = ENV_FILE, environ: Mapping[str, str] | None = Non
         cosmos_key=env.get("COSMOS_KEY", ""),
         cosmos_database=env.get("COSMOS_DATABASE", ""),
         jwt_secret=env.get("JWT_SECRET", ""),
+        smtp_host=env.get("SMTP_HOST", ""),
+        smtp_port=int(env.get("SMTP_PORT") or "587"),
+        smtp_username=env.get("SMTP_USERNAME", ""),
+        smtp_password=env.get("SMTP_PASSWORD", ""),
+        smtp_from=env.get("SMTP_FROM", ""),
+        email_verification_required=(verification_required == "true"),
+        learning_completion_required=(completion_required == "true"),
+        placement_level_sync=placement_sync == "true",
+        privacy_consent_required=(privacy_required == "true"),
+        auth_shared_rate_limit=(shared_rate_limit == "true"),
         ai_safety_required=env.get("AI_SAFETY_REQUIRED", "").lower() in ("1", "true", "yes"),
         content_drafts=env.get("CONTENT_DRAFTS", "").lower() in ("1", "true", "yes"),
         speech_key=env.get("AZURE_SPEECH_KEY", ""),

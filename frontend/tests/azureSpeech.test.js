@@ -19,7 +19,17 @@ function fakeSdk() {
     next: { recognize: null, synth: null },
     SpeechRecognizer: class {
       constructor(config) { this.config = config; sdk.recognizer = this; log.push(['recognizer', config.speechRecognitionLanguage]) }
-      recognizeOnceAsync(ok, fail) { this.sessionStarted?.(); sdk.finish = (r) => (r instanceof Error ? fail(r.message) : ok(r)) }
+      // Continuous recognition. sdk.finish(r): one last result, then the session ends (or fails with an Error).
+      startContinuousRecognitionAsync(ok, fail) {
+        this.sessionStarted?.()
+        sdk.finish = (r) => {
+          if (r instanceof Error) return fail(r.message)
+          this.recognized?.(null, { result: r })
+          this.canceled?.()
+        }
+        ok()
+      }
+      stopContinuousRecognitionAsync(ok) { log.push(['stop']); ok() }
       close() { log.push(['recognizer.close']) }
     },
     SpeakerAudioDestination: class {
@@ -180,4 +190,19 @@ test('api: status without a server is null; the token request uses the learner c
   assert.deepEqual(await api.speechToken(), { token: 't', region: 'koreacentral', expiresIn: 540 })
   await api.speechStatus()
   assert.deepEqual(sent, [['http://server/speech/token', 'POST', { child_id: 'device-1' }], ['http://server/speech/status', 'GET', undefined]])
+})
+
+test('listening goes on through pauses: words so far in onPartial, finish() keeps everything heard', async () => {
+  const { speech, sdk } = engine()
+  const partial = []
+  const run = speech.listen({ onPartial: (t) => partial.push(t) })
+  await tick(); await tick()
+  sdk.recognizer.recognizing(null, { result: { text: '같이' } })
+  sdk.recognizer.recognized(null, { result: { reason: 3, text: '같이 놀자.' } })
+  sdk.recognizer.recognizing(null, { result: { text: '초대장도' } })
+  assert.deepEqual(partial, ['같이', '같이 놀자.', '같이 놀자. 초대장도'])
+  assert.equal(speech.listening, true) // a pause does not end it
+  run.finish()
+  assert.equal(await run.result, '같이 놀자. 초대장도')
+  assert.ok(sdk.log.some(([k]) => k === 'stop'))
 })

@@ -16,7 +16,7 @@ test('계정과 기록 삭제: 비밀번호를 한 번 더 확인하고, 지우�
   await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
   await signup.getByRole('button', { name: '가입하기' }).click()
   const account = page.getByRole('dialog', { name: '보호자 계정' })
-  await expect(account).toContainText('아이 별명 라온')
+  await expect(account).toContainText('숲 친구 이름 라온')
   const before = await readStored(page, GUARDIAN_KEY)
   const deviceBefore = await page.evaluate((key) => localStorage.getItem(key), DEVICE_KEY)
 
@@ -50,4 +50,160 @@ test('계정과 기록 삭제: 비밀번호를 한 번 더 확인하고, 지우�
 
   await confirm.getByRole('button', { name: '설정으로 돌아가기' }).click()
   await expect(page.getByRole('button', { name: /보호자 계정/ })).toContainText('로그인 안 함')
+})
+
+test('보호자 메뉴: ←는 설정으로, X는 메뉴를 닫고, 비밀번호 재설정은 메일이 없으면 안내한다', async ({ page }) => {
+  await prepare(page)
+  await page.goto(ONLINE)
+  await onboard(page, { email: `menu-${Date.now()}@example.com` })
+  await openGuardian(page)
+  const settings = page.getByRole('dialog', { name: '보호자 설정' })
+
+  await expect(settings.getByRole('region', { name: '학습 및 설정' }).locator('.forest-panel-row-detail')).toHaveCount(0)
+  await expect(settings.getByRole('button', { name: /보호자 계정/ }).locator('.forest-panel-row-detail')).toHaveText('로그인 안 함')
+  // One tile size for the two-column tiles; 보호자 계정 alone in its group is one low row across the panel,
+  // the icon left of the name and its line.
+  const sizes = await settings.locator('.forest-panel-tile:not(.is-wide)').evaluateAll((tiles) => tiles.map((t) => `${t.offsetWidth}x${t.offsetHeight}`))
+  expect(new Set(sizes).size).toBe(1)
+  const account = settings.getByRole('button', { name: /보호자 계정/ })
+  await expect(account).toHaveClass(/is-wide/)
+  const [one, wide, icon, name] = await Promise.all([settings.getByRole('button', { name: /학습 대시보드/ }).boundingBox(), account.boundingBox(),
+    account.locator('.forest-panel-row-icon').boundingBox(), account.locator('.forest-panel-tile-title').boundingBox()])
+  expect(wide.width).toBeGreaterThan(one.width * 2)
+  expect(wide.height).toBeLessThan(one.height)
+  expect(icon.x + icon.width).toBeLessThanOrEqual(name.x)
+
+  // ← back to the settings from each sub-screen; no '설정으로 돌아가기' left on 스티커판 and 학습 진단.
+  for (const [tile, name] of [[/학습 대시보드/, '학습 대시보드'], [/학습 리포트/, '학습 리포트'], [/도장판/, '도장판'], [/자가진단테스트/, '자가진단테스트'],
+    [/카메라 및 음성/, '카메라 및 음성 설정'], [/보호자 계정/, '보호자 로그인']]) {
+    await settings.getByRole('button', { name: tile }).click()
+    const screen = page.getByRole('dialog', { name })
+    await expect(screen.getByRole('button', { name: '설정으로 돌아가기' })).toHaveCount(0)
+    await screen.getByRole('button', { name: '뒤로 가기' }).click()
+    await expect(settings).toBeVisible()
+  }
+
+  await settings.getByRole('button', { name: /숲 친구/ }).click()
+  const studio = page.getByRole('dialog', { name: '친구를 꾸며요' })
+  await expect(studio.locator('.adventure-nametag')).toHaveText('산들')
+  await studio.getByRole('button', { name: '이름 바꾸기' }).click()
+  const nameField = studio.getByRole('textbox', { name: '친구 이름' })
+  await nameField.fill('콩이')
+  await nameField.press('Enter')
+  await studio.getByRole('tab', { name: '가방 장식' }).click()
+  await studio.getByRole('button', { name: '별', exact: true }).click()
+  await studio.getByRole('button', { name: '꾸미기 완료' }).click()
+  await expect(settings).toBeVisible()
+  await settings.getByRole('button', { name: /숲 친구/ }).click()
+  await expect(studio.locator('.adventure-nametag')).toHaveText('콩이')
+  await studio.getByRole('tab', { name: '가방 장식' }).click()
+  await expect(studio.getByRole('button', { name: '별', exact: true })).toHaveAttribute('aria-pressed', 'true')
+
+  // X closes the whole menu.
+  await studio.getByRole('button', { name: '닫기' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // 비밀번호를 잊었어요 → reset screen; the e2e server has no mail set up (503).
+  await openGuardian(page)
+  await settings.getByRole('button', { name: /보호자 계정/ }).click()
+  await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '비밀번호를 잊었어요' }).click()
+  const reset = page.getByRole('dialog', { name: '비밀번호 재설정' })
+  await reset.getByLabel('이메일 주소').fill('parent@example.com')
+  await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('지금은 메일을 보낼 수 없어요. 잠시 후 다시 시도해 주세요.')
+  await reset.getByRole('button', { name: '뒤로 가기' }).click()
+  await expect(page.getByRole('dialog', { name: '보호자 로그인' })).toBeVisible()
+})
+
+test('비밀번호 재설정: 6자리 코드와 새 비밀번호를 받고, 429·틀린 코드·다시 받을 코드를 안내한다', async ({ page }) => {
+  await prepare(page)
+  let forgot = 0
+  await page.route('**/auth/forgot-password', (route) => {
+    forgot += 1
+    return forgot === 1
+      ? route.fulfill({ status: 429, contentType: 'application/json', body: '{"detail":"too many"}' })
+      : route.fulfill({ status: 200, contentType: 'application/json', body: '{"message":"ok"}' })
+  })
+  const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+  await page.route('**/auth/reset-password', (route) => {
+    const { token } = route.request().postDataJSON()
+    if (token === '123456') return json(route, 200, { message: 'ok' })
+    if (token === '000000') return json(route, 400, { detail: { code: 'CODE_EXPIRED', message: '코드를 다시 받아 주세요.' } })
+    return json(route, 400, { detail: { code: 'INVALID_CODE', message: '재설정 코드가 맞지 않아요.' } })
+  })
+  await page.goto(ONLINE)
+  await onboard(page, { email: `reset-${Date.now()}@example.com` })
+  await openGuardian(page)
+  await page.getByRole('button', { name: /보호자 계정/ }).click()
+  await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '비밀번호를 잊었어요' }).click()
+  const reset = page.getByRole('dialog', { name: '비밀번호 재설정' })
+  await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('요청이 너무 많아요. 잠시 후 다시 시도해 주세요.')
+  await reset.getByRole('button', { name: '재설정 코드 받기' }).click()
+  await expect(reset.getByRole('status')).toContainText('6자리 재설정 코드를 보냈어요')
+  const code = reset.getByLabel('재설정 코드 (6자리 숫자)')
+  await expect(code).toHaveAttribute('inputmode', 'numeric')
+  await expect(code).toHaveAttribute('autocomplete', 'one-time-code')
+  await reset.getByLabel('새 비밀번호 (8자 이상)').fill('new-forest-pass')
+  await code.fill('12345')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('메일로 받은 6자리 숫자를 입력해 주세요.')
+  await code.fill('654321')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('코드가 맞지 않아요. 메일의 6자리 숫자를 확인해 주세요.')
+  // 15 minutes passed or 5 wrong tries: ask for a new code, with a button for it.
+  await code.fill('000000')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('alert')).toHaveText('코드를 다시 받아 주세요.')
+  await expect(reset.getByRole('button', { name: '코드 다시 받기' })).toHaveClass(/forest-panel-secondary/)
+  await reset.getByRole('button', { name: '코드 다시 받기' }).click()
+  await expect(code).toHaveValue('')
+  await expect(reset.getByRole('alert')).toHaveCount(0)
+  await code.fill(' 123 456 ') // pasted with spaces
+  await expect(code).toHaveValue('123456')
+  await reset.getByRole('button', { name: '비밀번호 바꾸기' }).click()
+  await expect(reset.getByRole('status')).toHaveText('비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.')
+  await reset.getByRole('button', { name: '로그인하기' }).click()
+  await expect(page.getByRole('dialog', { name: '보호자 로그인' })).toBeVisible()
+})
+
+test('보호자 설정 첫 화면 맨 아래 로그아웃: 로그인했을 때만, 보조 버튼으로 따로, 한 번 묻고 로그아웃', async ({ page }, info) => {
+  await prepare(page)
+  await page.goto(ONLINE)
+  await onboard(page, { email: `signout-${info.project.name}-${Date.now()}@example.com` })
+  await openGuardian(page)
+  const settings = page.getByRole('dialog', { name: '보호자 설정' })
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).toContainText('로그인 안 함')
+  await expect(settings.getByRole('button', { name: '로그아웃' })).toHaveCount(0) // not signed in: none
+
+  await settings.getByRole('button', { name: /보호자 계정/ }).click()
+  await page.getByRole('dialog', { name: '보호자 로그인' }).getByRole('button', { name: '계정 만들기' }).click()
+  const signup = page.getByRole('dialog', { name: '보호자 계정 만들기' })
+  await signup.getByLabel('비밀번호 (8자 이상)').fill('forest-e2e-pass')
+  await signup.getByRole('button', { name: '가입하기' }).click()
+  const account = page.getByRole('dialog', { name: '보호자 계정' })
+  await expect(account).toContainText('숲 친구 이름 라온')
+  await account.getByRole('button', { name: '뒤로 가기' }).click()
+
+  // Below every tile, under a thin line, in the secondary style.
+  const logout = settings.getByRole('button', { name: '로그아웃' })
+  await expect(logout).toHaveClass('forest-panel-secondary')
+  const [out, line, tiles] = await Promise.all([logout.boundingBox(), settings.locator('.forest-signout').boundingBox(),
+    settings.locator('.forest-panel-group').last().boundingBox()])
+  expect(line.y - (tiles.y + tiles.height)).toBeGreaterThanOrEqual(24)
+  expect(out.y).toBeGreaterThan(line.y)
+  expect(await settings.locator('.forest-signout').evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe('solid')
+
+  // One question first; 취소 keeps the account.
+  await logout.click()
+  await expect(settings.getByRole('status')).toHaveText('로그아웃할까요?')
+  await settings.getByRole('button', { name: '취소' }).click()
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).not.toContainText('로그인 안 함')
+  expect((await readStored(page, GUARDIAN_KEY)).token).toBeTruthy()
+
+  await settings.getByRole('button', { name: '로그아웃' }).click()
+  await settings.getByRole('button', { name: '로그아웃' }).click()
+  await expect(settings.getByRole('button', { name: /보호자 계정/ })).toContainText('로그인 안 함')
+  await expect(settings.getByRole('button', { name: '로그아웃' })).toHaveCount(0)
+  expect((await readStored(page, GUARDIAN_KEY)).token).toBeNull()
 })

@@ -1,6 +1,6 @@
 // Lesson 2 mirror score gate. The fake camera of these tests shows no face, so with scoring on the child is asked
-// to bring the face into view. Without the team switch only feelings measured and approved in the baseline are scored;
-// the others (provisional) only show camera/face presence.
+// to bring the face into view. With an approved baseline every feeling in it is scored without the team switch:
+// measured ones (joy·surprise) and provisional ones alike.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { OFFLINE } from './ports.js'
@@ -9,7 +9,7 @@ import { STORAGE_KEY, emotions, prepare, today, topicIds } from './helpers.js'
 const baseline = JSON.parse(readFileSync(new URL('../src/mirrorBaseline.json', import.meta.url)))
 const measured = (id) => baseline.approval?.approved && baseline.emotions[id]?.status === 'measured'
 const topicId = topicIds[0]
-// one reviewed feeling still provisional in the shipped baseline, and one measured (if any)
+// one reviewed feeling still provisional in the shipped baseline, and one measured (if any). Both are scored.
 const provisionalTopic = topicIds.find((id) => !measured(id))
 const measuredTopic = topicIds.find((id) => measured(id))
 
@@ -34,14 +34,13 @@ async function openMirror(page, query = '', topicId = topicIds[0]) {
 
 const status = (page) => page.locator('.edu-camera-status')
 
-test('임시 기준값인 감정에서는 점수·별·힌트를 보이지 않고 얼굴 안내만 한다', async ({ page }) => {
+test('임시 기준값인 감정도 승인된 기준값이면 시험 스위치 없이 채점기가 돌고, 얼굴이 없으면 얼굴을 보이게 하라고 안내한다', async ({ page }) => {
+  test.skip(!provisionalTopic, '임시 값 감정이 없는 기준값')
   expect(measured(provisionalTopic)).toBeFalsy()
+  test.skip(!baseline.approval?.approved, '승인 전 기준값')
   await openMirror(page, '', provisionalTopic)
-  await expect(status(page)).toHaveText('내 모습은 이 화면에만 보여요.')
-  await page.waitForTimeout(1500) // the detector runs; still no score line
-  await expect(status(page)).toHaveText('내 모습은 이 화면에만 보여요.')
-  await expect(page.locator('.edu-response-copy')).toHaveText(emotions[provisionalTopic].motion)
-  await expect(page.locator('.edu-mirror-stars')).toHaveCount(0)
+  await expect(status(page)).toHaveText('얼굴이 화면에 보이게 해 봐요.', { timeout: 20_000 })
+  await expect(page.locator('.edu-mirror-stars')).toHaveCount(0) // not scoring yet: no stars
 })
 
 test('승인된 기준값으로 잰 감정은 시험 스위치 없이 채점기가 돌고, 얼굴이 없으면 얼굴을 보이게 하라고 안내한다', async ({ page }) => {
@@ -100,12 +99,13 @@ test('카메라를 켜면 내 모습을 보며 영점·채점·성공 판정을 
   await expect(page.getByRole('button', { name: '표정 연습 마쳤어요' })).toBeEnabled()
   await expect(page.getByRole('heading', { name: '표정을 잘 따라 했어요!' })).toBeVisible()
   await expect(page.locator('.edu-mirror-stars')).toHaveAttribute('data-stars', '1')
-  await expect(video).toBeVisible()
+  await expect(video).toHaveCount(0)
+  await expect(page.locator('.edu-mirror-result-friend')).toBeVisible()
   expect(await page.evaluate(() => window.__cameraRequests)).toBe(1)
-  await expect(page.getByRole('button', { name: '마음 전하기', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '마음 전하러 가기', exact: true })).toBeEnabled()
   await page.waitForTimeout(250) // Success stays visible and never forces the next scene.
   await expect(page.getByRole('heading', { name: '표정을 잘 따라 했어요!' })).toBeVisible()
-  await page.getByRole('button', { name: '마음 전하기', exact: true }).click()
+  await page.getByRole('button', { name: '마음 전하러 가기', exact: true }).click()
   await expect(page.getByRole('heading', { name: '내 마음을 전해 봐요' })).toBeVisible()
   await expect(page.getByLabel('이 기기의 내 모습')).toHaveCount(0)
 })

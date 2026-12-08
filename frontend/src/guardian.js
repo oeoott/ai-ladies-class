@@ -4,8 +4,18 @@ export const GUARDIAN_KEY = 'maeum-forest.guardian.v1'
 export const DEVICE_KEY = 'maeum-forest.child-id.v1'
 
 export function emptyGuardian() {
-  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null }
+  return { token: null, email: '', profileId: null, profileName: '', linkedDevice: null, consent: null, loginNeeded: false }
 }
+
+// GET /auth/consent as kept here: { required, accepted, version }. required is the server's
+// PRIVACY_CONSENT_REQUIRED; only then the consent screens are shown.
+export function readConsent(value) {
+  if (!value || typeof value !== 'object' || typeof value.version !== 'string') return null
+  return { required: value.required === true, accepted: value.accepted === true, version: value.version }
+}
+
+// Signed in on a server that requires consent, and not agreed (or the document changed since).
+export const needsConsent = (guardian) => Boolean(guardian.token && guardian.consent?.required && !guardian.consent.accepted)
 
 const text = (value) => (typeof value === 'string' && value ? value : null)
 
@@ -19,6 +29,9 @@ export function readGuardian(raw) {
       profileId: text(saved.profileId),
       profileName: text(saved.profileName) || '',
       linkedDevice: text(saved.linkedDevice),
+      consent: readConsent(saved.consent),
+      // The server refused this device's records until a guardian signs in (401 LOGIN_REQUIRED).
+      loginNeeded: saved.loginNeeded === true,
     }
   } catch {
     return emptyGuardian()
@@ -69,7 +82,7 @@ export function childNickname(nickname, friendName) {
   return (typeof nickname === 'string' ? nickname.trim() : '') || friendName
 }
 
-export const signedIn = (guardian, { token, email }) => ({ ...guardian, token, email })
+export const signedIn = (guardian, { token, email }) => ({ ...guardian, token, email, loginNeeded: false })
 export const choseProfile = (guardian, profile) => ({ ...guardian, profileId: profile.id, profileName: profile.nickname })
 export const linkedDevice = (guardian, deviceId) => ({ ...guardian, linkedDevice: deviceId })
 export const expired = (guardian) => ({ ...guardian, token: null })
@@ -92,10 +105,10 @@ export function loadGuardian() {
   return memoryGuardian
 }
 
-export function saveGuardian(guardian) {
+export function saveGuardian(guardian, remember = true) {
   memoryGuardian = guardian
   try {
-    localStorage.setItem(GUARDIAN_KEY, JSON.stringify(guardian))
+    localStorage.setItem(GUARDIAN_KEY, JSON.stringify(remember ? guardian : { ...guardian, token: null }))
   } catch {
     // the in-memory copy is used for this visit
   }

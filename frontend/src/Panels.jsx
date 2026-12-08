@@ -1,45 +1,73 @@
 import { useNarration } from './narration.js'
 import { GuidePortrait } from './PaintedFriend.jsx'
+import { FriendLook } from './FriendLook.jsx'
 import { GuardianGate } from './GuardianGate.jsx'
 import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 import { PawPrint, Play, Sprout } from 'lucide-react'
-import { FriendStudio } from './FriendStudio.jsx'
+import { LearningAdventure } from './LearningAdventure.jsx'
+import { PRECHECK_AREA_NAMES } from './LearningPrecheck.jsx'
 import { Icon, MenuTile } from './PanelIcon.jsx'
-import { GuardianAccountInfo, GuardianDashboard, GuardianDeleteAccount, GuardianSignIn, PeriodToggle } from './GuardianAccount.jsx'
-import { dashboardTitle } from './dashboard.js'
+import {
+  GuardianAccountInfo, GuardianConsent, GuardianDashboard, GuardianDeleteAccount, GuardianResetPassword, GuardianSignIn, GuardianVerifyEmail,
+  PeriodToggle,
+} from './GuardianAccount.jsx'
+import { periodFor } from './dashboard.js'
+import { GuardianConsentHistory, GuardianPrivacy, GuardianWithdraw } from './GuardianPrivacy.jsx'
+import { GuardianMediaSettings } from './GuardianMediaSettings.jsx'
+import { cameraConsent } from './signupConsent.js'
+import { mediaSummary } from './mediaAccess.js'
+import { topics } from './session.js'
 import './panels.css'
 
-// Guardian settings: groups with a heading and a two-column tile grid. Without a server address the
-// dashboard and account tiles are left out (and the account group with them); the rest fill the grid.
-function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, speech }) {
+// 첫 방문 회원가입 단계 수: 계정 만들기, 아이 이름, 개인정보 동의, 보호자 비밀번호
+const SIGNUP_STEPS = 4
+
+// The report panel lists the latest walks only.
+const REPORT_WALKS = 5
+const NOTHING_YET = '아직 없어요'
+
+function Guardian({ onOpen, onSignOut, guardian, accountEnabled, media, mediaSaved }) {
+  const [leaving, setLeaving] = useState(false)
   const groups = [
-    ['아이 학습', [
-      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard',
-        detail: guardian.token && guardian.profileName ? guardian.profileName : undefined },
+    ['학습 및 설정', [
+      accountEnabled && { icon: 'chart', name: '학습 대시보드', open: 'dashboard' },
       { icon: 'letter', name: '학습 리포트', open: 'report' },
-      { icon: 'sticker', name: '스티커판', open: 'records' },
-      { icon: 'book', name: '학습 진단 다시 하기', open: 'retest' },
-    ]],
-    ['꾸미기', [
-      { icon: 'paw', name: '숲 친구', open: 'friends' },
-      { icon: 'mic', name: '음성 기능', open: 'speech', detail: speech?.provider === 'azure' ? 'Azure 음성' : '이 기기 음성' },
-      { icon: 'faceCard', name: '표정 카드', open: 'portrait', detail: cardPortrait === 'girl' ? '여자아이' : '남자아이' },
+      { icon: 'sticker', name: '도장판', open: 'records' },
+      { icon: 'book', name: '자가진단테스트', open: 'retest' },
+      { icon: 'paw', name: '숲 친구 꾸미기', open: 'friends' },
+      { icon: 'lock', name: '카메라 및 음성', open: 'speech' },
     ]],
     ['계정', [
       accountEnabled && { icon: 'guardian', name: '보호자 계정', open: guardian.token ? 'guardianAccount' : 'login',
         detail: guardian.token ? guardian.email : '로그인 안 함' },
+      // Only on a server that requires consent (GET /auth/consent required).
+      accountEnabled && guardian.token && guardian.consent?.required && { icon: 'lock', name: '개인정보·권한', open: 'privacy',
+        detail: mediaSummary(media) || NOTHING_YET },
     ]],
   ]
   return (
     <div className="forest-panel-groups">
+      {mediaSaved && (
+        <p className="forest-panel-note guardian-media-saved" role="status">
+          시연 설정이 저장되었어요. 실제 동의 상태는 변경되지 않았어요.
+        </p>
+      )}
+      {accountEnabled && !guardian.token && guardian.loginNeeded && (
+        <div className="forest-login-note">
+          <p>로그인하면 학습 기록이 저장돼요</p>
+          <button type="button" className="forest-panel-primary" onClick={() => onOpen('login')}>로그인</button>
+        </div>
+      )}
       {groups.map(([title, items]) => {
         const shown = items.filter(Boolean)
         return shown.length > 0 && (
-          <section key={title} className="forest-panel-group">
+          <section key={title} className="forest-panel-group" aria-label={title}>
             <h3>{title}</h3>
-            <div className="forest-panel-tiles">
+            <div className={'forest-panel-tiles' + (title === '학습 및 설정' ? ' guardian-main-tiles' : '')}>
               {shown.map((item) => (
-                <MenuTile key={item.name} icon={item.icon} detail={item.detail} onClick={() => onOpen(item.open)}>
+                // A group of one (보호자 계정 without 개인정보·권한) is one low row across the panel.
+                <MenuTile key={item.name} icon={item.icon} detail={item.detail} wide={shown.length === 1}
+                  onClick={() => onOpen(item.open)}>
                   {item.name}
                 </MenuTile>
               ))}
@@ -47,11 +75,27 @@ function Guardian({ onOpen, cardPortrait, guardian, accountEnabled, speech }) {
           </section>
         )
       })}
+      {accountEnabled && guardian.token && (
+        <div className="forest-signout">
+          {leaving ? (
+            <>
+              <p className="forest-panel-note" role="status">로그아웃할까요?</p>
+              <div className="forest-panel-actions">
+                <button type="button" className="forest-panel-secondary" onClick={onSignOut}>로그아웃</button>
+                <button type="button" className="forest-panel-link" onClick={() => setLeaving(false)} autoFocus>취소</button>
+              </div>
+            </>
+          ) : (
+            <button type="button" className="forest-panel-secondary" onClick={() => setLeaving(true)}>로그아웃</button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-function Account({ initialEmail, signup, onAccountDone, onDraft }) {
+// start: 첫 방문의 '계정 없이 시작하기' 이메일 입력 — 보호자 로그인과 같은 틀(.is-start, 플로팅 라벨, 아래 작은 링크).
+function Account({ initialEmail, signup, start = false, onAccountDone, onDraft, onLogin }) {
   const [email, setEmail] = useState(initialEmail)
   const [error, setError] = useState('')
   const input = useRef(null)
@@ -67,12 +111,7 @@ function Account({ initialEmail, signup, onAccountDone, onDraft }) {
     onAccountDone(input.current.value.trim())
   }
 
-  return (
-    <>
-      <p className="forest-panel-note" id={fieldId + '-purpose'}>
-        {signup ? '보호자 설정에서 이 주소로 학습 리포트를 보낼 수 있어요.' : '학습 리포트를 받을 이메일을 입력해 주세요.'}
-      </p>
-      <form className="forest-account-form" noValidate onSubmit={submit}>
+  const field = (
         <input
           id={fieldId}
           ref={input}
@@ -81,8 +120,8 @@ function Account({ initialEmail, signup, onAccountDone, onDraft }) {
           autoComplete="email"
           autoCapitalize="none"
           spellCheck="false"
-          aria-label="보호자 이메일"
-          placeholder="이메일 주소"
+          aria-label={start ? undefined : '보호자 이메일'}
+          placeholder={start ? ' ' : '이메일 주소'}
           required
           maxLength={254}
           value={email}
@@ -94,15 +133,37 @@ function Account({ initialEmail, signup, onAccountDone, onDraft }) {
             setError('')
           }}
         />
+  )
+  return (
+    <>
+      <p className={'forest-panel-note' + (start ? ' forest-start-note' : '')} id={fieldId + '-purpose'}>
+        {start ? '보호자 메뉴에서 학습 리포트를 보낼 주소예요.'
+          : signup ? '보호자 설정에서 이 주소로 학습 리포트를 보낼 수 있어요.' : '학습 리포트를 받을 이메일을 입력해 주세요.'}
+      </p>
+      <form className={'forest-account-form' + (start ? ' forest-login-start' : '')} noValidate onSubmit={submit}>
+        {start ? (
+          <div className="forest-float-field">
+            {field}
+            <label htmlFor={fieldId}>이메일</label>
+          </div>
+        ) : field}
         {error && (
           <p className="forest-field-error" role="alert" id={fieldId + '-error'}>
             {error}
           </p>
         )}
         <button type="submit" className="forest-panel-primary">
-          {signup ? '다음' : '저장'} <Icon name="next" size={18} />
+          {signup ? '다음' : '저장'}{!start && <> <Icon name="next" size={18} /></>}
         </button>
       </form>
+      {/* First visit with a server: a guardian with an account signs in instead of typing an email. */}
+      {onLogin && (start ? (
+        <p className="forest-start-links">
+          <button type="button" className="forest-panel-link" onClick={onLogin}>이미 계정이 있어요</button>
+        </p>
+      ) : (
+        <button type="button" className="forest-panel-link" onClick={onLogin}>이미 계정이 있어요</button>
+      ))}
 
     </>
   )
@@ -128,18 +189,18 @@ function shortDate(value) {
 // with round stickers (.stamp.filled), five a row, newest first, the date under each. The last row is filled
 // with empty paw slots. Many stickers scroll inside the board only.
 const BOARD_ROW = 5
-function RecordBook({ records, onOpen }) {
+function RecordBook({ records }) {
   const ordered = [...records].sort((a, b) => String(b.date).localeCompare(String(a.date)))
   const empty = Math.max(BOARD_ROW, Math.ceil(ordered.length / BOARD_ROW) * BOARD_ROW) - ordered.length
   return (
     <>
       {ordered.length > 0 && (
-        <p className="dashboard-line forest-sticker-count">모은 스티커 <strong>{ordered.length}장</strong></p>
+        <p className="dashboard-line forest-sticker-count">모은 도장 <strong>{ordered.length}장</strong></p>
       )}
       <div className="forest-sticker-board">
-        <ul className="forest-sticker-grid" aria-label="모은 스티커">
+        <ul className="forest-sticker-grid" aria-label="모은 도장">
           {ordered.map((record, index) => (
-            <li key={record.date + '-' + index} aria-label={record.topic + ' 스티커 · ' + dateLabel(record.date)}>
+            <li key={record.date + '-' + index} aria-label={record.topic + ' 도장 · ' + dateLabel(record.date)}>
               <span className="stamp filled" aria-hidden="true">
                 <Sprout />
                 <span>{record.topic}</span>
@@ -153,42 +214,54 @@ function RecordBook({ records, onOpen }) {
             </li>
           ))}
         </ul>
-        {ordered.length === 0 && <p className="forest-sticker-empty">아직 모은 스티커가 없어요.</p>}
+        {ordered.length === 0 && <p className="forest-sticker-empty">아직 모은 도장이 없어요.</p>}
       </div>
-      <button className="forest-panel-secondary" type="button" onClick={() => onOpen('guardian')}>
-        설정으로 돌아가기
-      </button>
     </>
   )
 }
 
+const topicIdOf = (label) => topics.find((t) => t.label === label)?.id
+
 function LearningReport({ records, recipient, onOpen }) {
-  const recent = [...records].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
-  const title = '마음숲 학습 리포트'
-  const rows = recent.map((record) => dateLabel(record.date) + ' · ' + record.topic + ' 산책 완료')
-  const body = [
+  const ordered = [...records].sort((a, b) => b.date.localeCompare(a.date))
+  const recent = ordered.slice(0, REPORT_WALKS)
+  const week = periodFor('week')
+  const weekly = ordered.filter(({ date }) => date >= week.from && date <= week.to)
+  const recordLine = ({ date, topic }) => dateLabel(date) + ' · ' + topic + ' 산책 완료'
+  const mailTo = (subject, lines) =>
+    'mailto:' + encodeURIComponent(recipient).replace('%40', '@') +
+    '?subject=' + encodeURIComponent(subject) +
+    '&body=' + encodeURIComponent(lines.join('\n'))
+  const title = '두들 학습 리포트'
+  const rows = recent.map(recordLine)
+  const mail = mailTo(title, [
     title,
     '',
     '최근 마친 산책',
     ...rows,
     '',
     '각 산책에서 감정을 알아보고 표정과 몸짓을 연습한 뒤, 동화 속에서 행동을 골라 보았어요.',
-  ].join('\n')
-  const mail =
-    'mailto:' +
-    encodeURIComponent(recipient).replace('%40', '@') +
-    '?subject=' +
-    encodeURIComponent(title) +
-    '&body=' +
-    encodeURIComponent(body)
+  ])
+  const weeklyTitle = '두들 주간 학습 리포트'
+  const weeklyMail = mailTo(weeklyTitle, [
+    weeklyTitle,
+    week.name,
+    '',
+    weekly.length ? '이번 주 마친 산책 ' + weekly.length + '회' : '이번 주에 마친 산책이 없어요.',
+    ...weekly.map(recordLine),
+  ])
   return (
     <>
       {recent.length ? (
         <>
           <p className="forest-panel-note">최근 마친 산책 {recent.length}회의 기록이에요.</p>
+          {/* Like the dashboard rows: date and the feeling as a chip in its colour. */}
           <ul className="report-walks">
-            {rows.map((row) => (
-              <li key={row}>{row}</li>
+            {recent.map((record, index) => (
+              <li key={record.date + '-' + index} aria-label={rows[index]}>
+                <span className="report-date" aria-hidden="true">{shortDate(record.date)}</span>
+                <span className="report-chip" data-topic={topicIdOf(record.topic)} aria-hidden="true">{record.topic}</span>
+              </li>
             ))}
           </ul>
         </>
@@ -208,32 +281,47 @@ function LearningReport({ records, recipient, onOpen }) {
       <button type="button" className="forest-panel-secondary" onClick={() => onOpen('account')}>
         {recipient ? '받을 주소 바꾸기' : '받을 이메일 입력하기'}
       </button>
+      {recipient ? (
+        <a className="forest-panel-primary report-weekly" href={weeklyMail}>주간 리포트 받기</a>
+      ) : (
+        <button type="button" className="forest-panel-primary report-weekly" onClick={() => onOpen('account')}>
+          주간 리포트 받기
+        </button>
+      )}
     </>
   )
 }
 
 const titles = {
   guardian: '보호자 설정',
-  speech: '음성 기능',
+  speech: '카메라 및 음성 설정',
   gate: '보호자 비밀번호',
-  friends: '나의 숲 친구 만들기',
+  friends: '친구를 꾸며요',
   chooseFriend: '어떤 친구와 함께할까요?',
   friendHello: '숲 친구의 인사',
   portrait: '어떤 얼굴로 연습할까요?',
   account: '리포트 받을 주소',
   together: '부모님과 함께 있나요?',
   bringParent: '부모님을 불러 주세요',
-  signup: '부모님 이메일',
+  signup: '이메일 입력',
   report: '학습 리포트',
-  records: '스티커판',
+  records: '도장판',
   rest: '잠깐 쉬어 가요',
-  retest: '학습 진단을 다시 할까요?',
+  retest: '자가진단테스트',
   login: '보호자 로그인',
+  forgotPassword: '비밀번호 재설정',
+  verifyEmail: '이메일 인증',
+  consent: '개인정보 수집·이용 동의',
+  privacy: '개인정보·권한',
+  consentHistory: '동의 기록',
+  withdraw: '개인정보 동의 철회',
   signupAccount: '보호자 계정 만들기',
   guardianAccount: '보호자 계정',
   dashboard: '학습 대시보드',
   deleteAccount: '계정과 기록 삭제',
 }
+
+const guardianDetails = new Set(['dashboard', 'report', 'records', 'retest', 'speech', 'guardianAccount'])
 
 export function Panel(props) {
   if (!titles[props.mode]) return null
@@ -242,14 +330,21 @@ export function Panel(props) {
 
 function PanelDialog({
   mode,
+  onboarding,
+  signupGate = false,
   onClose,
   cardPortrait,
   onCardPortrait,
   friend,
   friends = [],
   onFriend,
+  onChooseFirstFriend,
   onStartPlacement,
   onRetest,
+  precheckResult,
+  practiceLevel,
+  canAdjustPractice,
+  onPracticeLevel,
   onUnlock,
   records = [],
   onOpen,
@@ -262,26 +357,88 @@ function PanelDialog({
   accountEnabled = false,
   linkNote,
   onSignedIn,
+  onVerify,
+  pendingAccount,
+  onVerified,
+  onConsented,
+  media,
+  onReloadMedia,
+  onWithdrawn,
   onEnsureChild,
   onSignOut,
   onExpired,
   onDeleted,
+  onBack,
   speech = { provider: 'device' },
-  speechServer = false,
-  onSpeech,
+  onSpeechConsent,
 }) {
   const [dashboardKind, setDashboardKind] = useState('week')
+  const [mediaDraft, setMediaDraft] = useState({})
+  const [mediaExit, setMediaExit] = useState(null)
+  const [mediaPreview, setMediaPreview] = useState(null)
+  const [mediaSaved, setMediaSaved] = useState(false)
+  const editingMedia = mode === 'speech'
+  const mediaBaseline = mediaPreview ?? {
+    camera: media?.camera ?? cameraConsent(),
+    azure: media?.azureSpeech ?? (speech.provider === 'azure' && speech.consentAt ? true : null),
+  }
+  const mediaValues = { ...mediaBaseline, ...mediaDraft }
+  const mediaChanged = Object.keys(mediaDraft).some((key) => mediaDraft[key] !== mediaBaseline[key])
+
+  function leaveMedia(action) {
+    if (!editingMedia) return action()
+    if (mediaExit) return setMediaExit(null)
+    if (mediaChanged) return setMediaExit(() => action)
+    setMediaDraft({})
+    action()
+  }
+
+  function saveMediaDemo() {
+    setMediaPreview(mediaValues)
+    setMediaDraft({})
+    setMediaExit(null)
+    setMediaSaved(true)
+    onBack?.()
+  }
+  const [friendStage, setFriendStage] = useState('customize')
+  const editingFriend = mode === 'friends'
+  useLayoutEffect(() => {
+    if (!editingFriend) setFriendStage('customize')
+  }, [editingFriend])
   const greeting = '안녕! 나는 ' + (friend.familiar || friend.name) + '야. 나랑 같이 놀자!'
-  const title = mode === 'friendHello' ? greeting
-    : mode === 'dashboard' ? dashboardTitle(guardian.token ? guardian.profileName : '')
-    : titles[mode]
+  // 단계가 있는 창(첫 방문 회원가입): 지금 단계의 제목과 ← (GuardianSignIn onStep). 창이 바뀌면 처음으로.
+  const [stepView, setStepView] = useState(null)
+  // 레이아웃 효과로 비운다: 안쪽 GuardianSignIn의 onStep(일반 효과)보다 먼저 돌아야 첫 단계 값이 지워지지 않는다.
+  useLayoutEffect(() => setStepView(null), [mode])
+  const title = editingMedia && mediaExit ? '변경한 설정을 저장할까요?' : mode === 'friendHello' ? greeting
+    : stepView?.title || (onboarding && mode === 'signupAccount' ? '계정 만들기' : titles[mode])
   useNarration(mode === 'together' ? '반가워요! 지금 부모님과 함께 있나요?'
     : mode === 'bringParent' ? '괜찮아요. 부모님을 부르고, 함께 시작해요.'
+    : mode === 'signup' ? '부모님 이메일 주소를 입력해 주세요.'
     : mode === 'chooseFriend' || mode === 'portrait' ? titles[mode]
     : mode === 'friendHello' ? greeting : '')
+  // 첫 방문의 보호자 창(로그인, 회원가입, 계정 없이 시작하기 이메일, 보호자 비밀번호): 같은 틀 .is-start
+  const start = onboarding && (mode === 'login' || mode === 'signupAccount' || mode === 'signup' || mode === 'gate')
+  // 회원가입 단계 점: 계정 → 아이 이름 → 동의(GuardianSignIn onStep) → 보호자 비밀번호(이 창)
+  const steps = stepView?.step !== undefined ? stepView.step : mode === 'gate' && signupGate ? SIGNUP_STEPS - 1 : undefined
   const dialog = useRef(null)
   const heading = useRef(null)
   const titleId = useId()
+  // 회원가입 단계가 바뀌면 단계 점 아래 내용(제목·입력칸·버튼)만 0.22초 동안 살짝 옆에서 들어오며 나타난다.
+  // 앞으로 가면 오른쪽에서, 뒤로 가면 왼쪽에서. 창을 처음 열 때와 움직임 줄이기 설정에서는 하지 않는다.
+  const shownStep = useRef(steps)
+  useLayoutEffect(() => {
+    const before = shownStep.current
+    shownStep.current = steps
+    if (steps === undefined || before === undefined || before === steps) return
+    if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const from = steps > before ? '12px' : '-12px'
+    for (const part of dialog.current?.children ?? []) {
+      if (part.classList.contains('forest-signup-top')) continue
+      part.animate?.([{ opacity: 0, transform: `translateX(${from})` }, { opacity: 1, transform: 'none' }],
+        { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    }
+  }, [steps])
   useLayoutEffect(() => {
     const element = dialog.current
     const trigger = document.activeElement
@@ -299,7 +456,7 @@ function PanelDialog({
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true })
     dialog.current.scrollTop = 0
-  }, [mode])
+  }, [mode, title])
 
   function wrapFocus(event) {
     if (event.key !== 'Tab') return
@@ -320,39 +477,75 @@ function PanelDialog({
   return (
     <dialog
       ref={dialog}
-      className={'forest-panel is-' + mode + (mode === 'chooseFriend' ? ' is-friends' : '')}
+      className={'forest-panel is-' + mode + (start ? ' is-start' : '')
+        + (guardianDetails.has(mode) ? ' is-guardian-detail' : '')
+        + (editingFriend ? ' precheck-form adventure-stage-' + friendStage : '')}
       aria-labelledby={titleId}
       onKeyDown={wrapFocus}
       onCancel={(event) => {
         event.preventDefault()
-        onClose()
+        leaveMedia(onClose)
       }}
     >
-      <div className="forest-panel-head">
+      {/* 회원가입 단계 창: 위쪽 단계 점 SIGNUP_STEPS개(지금 단계만 진한 초록) */}
+      {steps !== undefined && (
+        <div className="forest-signup-top">
+          <ol className="forest-step-dots" aria-label={'회원가입 ' + (steps + 1) + ' / ' + SIGNUP_STEPS + '단계'}>
+            {Array.from({ length: SIGNUP_STEPS }, (_, dot) => <li key={dot} aria-current={dot === steps ? 'step' : undefined} />)}
+          </ol>
+        </div>
+      )}
+      {editingFriend ? (
+        <>
+          {friendStage === 'customize' && onBack && (
+            <button className="forest-panel-iconbtn forest-friend-back" type="button" onClick={onBack} aria-label="뒤로 가기">
+              <Icon name="back" />
+            </button>
+          )}
+          <button className="forest-panel-iconbtn forest-friend-close" type="button" onClick={onClose} aria-label="닫기">
+            <Icon name="close" />
+          </button>
+          <LearningAdventure stage={friendStage} onStage={setFriendStage} labelId={titleId}
+            initialFriend={friend}
+            onStart={({ friendId, friendHeadwear, friendCharm, friendNickname }) => onFriend(friendId, {
+              headwear: friendHeadwear, charm: friendCharm, nickname: friendNickname,
+            })} />
+        </>
+      ) : <div className="forest-panel-head">
+        {(stepView?.back || onBack) && (
+          <button className="forest-panel-iconbtn forest-panel-back" type="button"
+            onClick={() => leaveMedia(stepView?.back || onBack)} aria-label="뒤로 가기">
+            <Icon name="back" />
+          </button>
+        )}
         <h2 ref={heading} id={titleId} tabIndex="-1">
           {title}
         </h2>
-        {mode === 'dashboard' && guardian.token && guardian.profileId && (
-          <PeriodToggle kind={dashboardKind} onChange={setDashboardKind} />
-        )}
         {mode !== 'rest' && (
           <button
             className="forest-panel-iconbtn"
             type="button"
-            onClick={onClose}
+            onClick={() => leaveMedia(onClose)}
             aria-label="닫기"
           >
             <Icon name="close" />
           </button>
         )}
-      </div>
+      </div>}
+      {mode === 'dashboard' && guardian.token && guardian.profileId && (
+        <div className="dashboard-controls"><PeriodToggle kind={dashboardKind} onChange={setDashboardKind} /></div>
+      )}
       {mode === 'portrait' && (
         <div className="forest-portrait-choices">
           {['boy', 'girl'].map((portrait) => (
             <button type="button" className="forest-panel-secondary" key={portrait}
+              aria-pressed={(cardPortrait === 'girl' ? 'girl' : 'boy') === portrait}
               onClick={() => onCardPortrait(portrait)}>
               <img src={import.meta.env.BASE_URL + 'art/cards/' + (portrait === 'girl' ? 'girl-' : '') + 'joy.webp'} alt="" />
               <span>{portrait === 'girl' ? '여자아이' : '남자아이'}</span>
+              {(cardPortrait === 'girl' ? 'girl' : 'boy') === portrait && (
+                <span className="studio-choice-check" aria-hidden="true">✓</span>
+              )}
             </button>
           ))}
         </div>
@@ -368,64 +561,119 @@ function PanelDialog({
           </button>
         </>
       )}
-      {(mode === 'chooseFriend' || mode === 'friends') && (
-        <FriendStudio friend={friend} friends={friends} onFriend={onFriend}
-          submitLabel={mode === 'chooseFriend' ? '이 친구와 함께하기' : '꾸미기 완료'} />
-      )}
-      {(mode === 'together' || mode === 'bringParent') && (
-        <GuidePortrait friend={friend} className="parent-prompt-guide" />
+      {mode === 'chooseFriend' && (
+        <div className="forest-friend-choices">
+          {friends.map((animal) => (
+            <button type="button" className="forest-panel-secondary" key={animal.id}
+              aria-label={animal.species + ' ' + animal.name}
+              onClick={() => onChooseFirstFriend(animal.id)}
+            >
+              <FriendLook friend={animal} alt="" />
+              <span>{animal.name}</span>
+            </button>
+          ))}
+        </div>
       )}
       {mode === 'together' && (
-        <div className="forest-panel-menu">
-          <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>함께 있어요</button>
-          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('bringParent')}>혼자 있어요</button>
+        <div className="forest-portrait-choices parent-choices">
+          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('signup')}>
+            <img src={import.meta.env.BASE_URL + 'art/parent-together.png'} alt="" />
+            <span>함께 있어요</span>
+          </button>
+          <button type="button" className="forest-panel-secondary" onClick={() => onOpen('bringParent')}>
+            <img src={import.meta.env.BASE_URL + 'art/parent-alone.png'} alt="" />
+            <span>혼자 있어요</span>
+          </button>
         </div>
+      )}
+      {mode === 'bringParent' && (
+        <GuidePortrait friend={friend} className="parent-prompt-guide" />
       )}
       {mode === 'bringParent' && (
         <button type="button" className="forest-panel-primary" onClick={() => onOpen('signup')}>부모님이 오셨어요</button>
       )}
       {mode === 'gate' && <GuardianGate onUnlock={onUnlock} />}
-      {mode === 'guardian' && <Guardian {...{ onOpen, cardPortrait, guardian, accountEnabled, speech }} />}
+      {mode === 'guardian' && <Guardian onOpen={(next) => { setMediaSaved(false); onOpen(next) }}
+        {...{ onSignOut, guardian, accountEnabled, media, mediaSaved }} />}
+      {mode === 'privacy' && (
+        <GuardianPrivacy guardian={guardian} media={media} onReload={onReloadMedia} onSpeechConsent={onSpeechConsent}
+          onOpen={onOpen} onExpired={onExpired} />
+      )}
+      {mode === 'consentHistory' && <GuardianConsentHistory guardian={guardian} onExpired={onExpired} />}
+      {mode === 'withdraw' && <GuardianWithdraw {...{ guardian, onWithdrawn, onOpen, onExpired }} />}
       {(mode === 'login' || mode === 'signupAccount') && (
-        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onOpen={onOpen} onSignedIn={onSignedIn}
+        <GuardianSignIn key={mode} signup={mode === 'signupAccount'} onboarding={onboarding}
+          start={start} accountEnabled={accountEnabled} onStep={setStepView} speechAzure={speech.provider === 'azure'} onOpen={onOpen} onSignedIn={onSignedIn} onVerify={onVerify}
           initialEmail={guardian.email || recipient || signupEmail} />
       )}
+      {mode === 'consent' && <GuardianConsent guardian={guardian} onAccepted={onConsented} onExpired={onExpired} />}
+      {mode === 'verifyEmail' && <GuardianVerifyEmail account={pendingAccount} onSignedIn={onVerified} onOpen={onOpen} />}
+      {mode === 'forgotPassword' && <GuardianResetPassword initialEmail={guardian.email || recipient || signupEmail} onOpen={onOpen} />}
       {mode === 'guardianAccount' && <GuardianAccountInfo {...{ guardian, linkNote, onSignOut, onOpen }} />}
       {mode === 'deleteAccount' && <GuardianDeleteAccount {...{ guardian, onOpen, onDeleted, onExpired }} />}
-      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild }} kind={dashboardKind} />}
+      {mode === 'dashboard' && <GuardianDashboard key={dashboardKind} {...{ guardian, onOpen, onExpired, onEnsureChild, media }} kind={dashboardKind} />}
       {(mode === 'account' || mode === 'signup') && (
         <Account
           key={mode}
           initialEmail={mode === 'signup' ? signupEmail : recipient}
           onDraft={mode === 'signup' ? onSignupDraft : undefined}
           signup={mode === 'signup'}
+          start={start}
           onAccountDone={onAccountDone}
+          onLogin={mode === 'signup' && accountEnabled && !guardian.token ? () => onOpen('login') : undefined}
         />
       )}
       {mode === 'report' && <LearningReport {...{ records, recipient, onOpen }} />}
       {mode === 'records' && <RecordBook records={records} onOpen={onOpen} />}
-      {mode === 'speech' && (
-        <SpeechChoice speech={speech} available={speechServer} onSpeech={onSpeech} onBack={() => onOpen('guardian')} />
-      )}
+      {editingMedia && (mediaExit ? (
+        <div className="guardian-media-content guardian-media-confirm">
+          <p className="forest-panel-note">저장하지 않고 나가면 변경한 설정이 적용되지 않아요.</p>
+          <div className="forest-panel-actions">
+            <button type="button" className="forest-panel-secondary" onClick={() => {
+              setMediaDraft({})
+              setMediaExit(null)
+              mediaExit()
+            }}>저장하지 않고 나가기</button>
+            <button type="button" className="forest-panel-primary" onClick={saveMediaDemo}>설정 저장</button>
+          </div>
+        </div>
+      ) : (
+        <GuardianMediaSettings values={mediaValues} changed={mediaChanged} onSave={saveMediaDemo}
+          onChange={(key, value) => setMediaDraft((current) => ({ ...current, [key]: value }))} />
+      ))}
       {mode === 'retest' && (
         <>
-          <p className="forest-panel-note">
-            그림을 보고 감정 단어를 골라요. 놀이가 끝나면 다음 학습의 단어 난이도가 달라질 수
-            있어요.
-          </p>
+          <p className="forest-panel-note">두들의 자가진단테스트를 기반으로 아이에게 딱 맞는 학습을 제공해요</p>
+          <p className="forest-panel-note">보호자가 16개 질문에 답하면 아이의 영역별 레벨을 확인할 수 있어요.</p>
+          <section className="forest-precheck-summary" aria-label="최근 자가진단 결과">
+            <h3>현재 레벨</h3>
+            <dl>
+              {PRECHECK_AREA_NAMES.map((name, index) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{precheckResult?.levels[index] ? `레벨 ${precheckResult.levels[index]}` : '미확인'}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>마지막 자가진단 {precheckResult ? <time dateTime={precheckResult.date}>{dateLabel(precheckResult.date)}</time> : '기록 없음'}</p>
+          </section>
+          {canAdjustPractice && (
+            <div className="forest-portrait-choices forest-practice-level" role="group" aria-label="학습 난이도">
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'basic'} onClick={() => onPracticeLevel('basic')}>기본</button>
+              <button className="forest-panel-secondary" type="button" aria-pressed={practiceLevel === 'expand'} onClick={() => onPracticeLevel('expand')}>확장</button>
+            </div>
+          )}
           <button className="forest-panel-primary" type="button" onClick={onRetest}>
-            학습 진단 시작 <Icon name="next" size={18} />
-          </button>
-          <button className="forest-panel-link" type="button" onClick={() => onOpen('guardian')}>
-            설정으로 돌아가기
+            {precheckResult ? '자가진단 다시 하기' : '자가진단 시작하기'} <Icon name="next" size={18} />
           </button>
         </>
       )}
       {mode === 'rest' && (
         <>
-          <div className="forest-rest-symbol" aria-hidden="true">
-            <Icon name="leaf" size={40} />
-          </div>
+          <picture className="forest-rest-lion">
+            <source media="(prefers-reduced-motion: reduce)" srcSet={import.meta.env.BASE_URL + 'art/rest-lion-still.webp'} />
+            <img src={import.meta.env.BASE_URL + 'art/rest-lion.gif'} alt="" width={420} height={415} />
+          </picture>
           <button className="forest-panel-primary" type="button" onClick={onClose}>
             <Play aria-hidden="true" /> 이어서 하기
           </button>
@@ -436,53 +684,3 @@ function PanelDialog({
 }
 
 export default Panel
-
-// 음성 기능: the guardian chooses where the child's voice is turned into text. Azure sends the voice to
-// Microsoft, so it needs a clear explanation and an explicit agreement. Not verified on an iPad yet.
-function SpeechChoice({ speech, available, onSpeech, onBack }) {
-  const [agree, setAgree] = useState(false)
-  const azure = speech.provider === 'azure'
-  return (
-    <>
-      <p className="forest-panel-note">
-        동화 대화에서 ‘말로 답하기’를 누르면 마이크를 써요. 어디에서 말을 글자로 바꿀지 골라 주세요.
-      </p>
-      <section className="forest-panel-group" aria-label="이 기기에서 인식">
-        <h3>이 기기에서 인식{!azure && ' (사용 중)'}</h3>
-        <p className="forest-panel-note">
-          목소리를 이 기기 안에서만 글자로 바꿔요. 밖으로 보내지 않아요. 기기에 따라 말로 답하기가 보이지 않을 수 있어요.
-        </p>
-        {azure && (
-          <button type="button" className="forest-panel-secondary" onClick={() => onSpeech?.('device')}>
-            이 기기 인식으로 바꾸기
-          </button>
-        )}
-      </section>
-      <section className="forest-panel-group" aria-label="Azure 음성 인식과 읽어 주기">
-        <h3>Azure 음성 인식과 읽어 주기{azure && (available ? ' (사용 중)' : ' (서버 연결 안 됨)')}</h3>
-        <p className="forest-panel-note">
-          ‘말로 답하기’를 누른 동안의 목소리가 Microsoft Azure로 전송되어 글자로 바뀌어요. 안내와 동화도 Azure 목소리로
-          읽어 줘요. 목소리와 인식된 문장은 마음숲에 저장하지 않아요. 인식된 문장 중 보기와 다른 말은 개인정보를
-          가린 뒤 대화 기록에 남아요.
-        </p>
-        <p className="forest-panel-note">아직 아이패드에서 확인하지 않은 기능이에요. 잘 안 되면 화면의 문구를 눌러 계속할 수 있어요.</p>
-        {!available ? (
-          <p className="forest-panel-note" role="status">지금은 서버에 Azure 음성 기능이 설정되어 있지 않아요.</p>
-        ) : !azure && (
-          <>
-            <label className="forest-panel-check">
-              <input type="checkbox" checked={agree} onChange={(event) => setAgree(event.target.checked)} />
-              아이 목소리가 Microsoft Azure로 전송되는 것을 이해하고 동의해요.
-            </label>
-            <button type="button" className="forest-panel-primary" disabled={!agree} onClick={() => onSpeech?.('azure', true)}>
-              Azure 음성 사용하기
-            </button>
-          </>
-        )}
-      </section>
-      <button className="forest-panel-link" type="button" onClick={onBack}>
-        설정으로 돌아가기
-      </button>
-    </>
-  )
-}

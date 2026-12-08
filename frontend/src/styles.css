@@ -7,9 +7,27 @@
   font-weight: 400;
   font-display: swap;
 }
+/* 제목·버튼 글꼴: 숙명눈꽃체 SMU Snowflake (public/fonts, 받은 TTF 그대로: LICENSE-SMUSnowflake.txt). */
+@font-face {
+  font-family: ForestSnowflake;
+  src: url('/fonts/SMUSnowflake-Regular.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: ForestSnowflake;
+  src: url('/fonts/SMUSnowflake-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
   color-scheme: light;
-  font-family: 'Apple SD Gothic Neo', 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  /* 본문: Pretendard (index.html에서 public/fonts/pretendard의 dynamic subset CSS를 불러온다) */
+  font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  /* 본문 굵기: Pretendard Medium(500). 굵은 글씨(strong, b, h1~)는 700. */
+  font-weight: 500;
   color: #253f36;
   background: #f8f9f2;
   font-synthesis: none;
@@ -18,7 +36,9 @@
   --green: #2d704d;
   --paper: #f8f9f2;
   --rule: #dce3d4;
-  --display: ForestJua, 'Apple SD Gothic Neo', sans-serif;
+  --display: ForestSnowflake, ForestJua, 'Apple SD Gothic Neo', sans-serif;
+  /* 제목·버튼(숙명눈꽃체)의 굵기: Bold */
+  --display-weight: 700;
 }
 * {
   box-sizing: border-box;
@@ -78,8 +98,6 @@ svg {
   --scene-edge: clamp(16px, 3.5vw, 58px);
   position: relative;
   isolation: isolate;
-  /* The zoomed tale picture (--tale-zoom) must not make the page scroll; clip does not add a scroll box. */
-  overflow: clip;
   display: grid;
   grid-template-rows: auto 1fr;
   gap: clamp(14px, 2.4vh, 30px);
@@ -120,10 +138,7 @@ svg {
 }
 /* Landscape: zoom from the bottom-right corner, picture at its left edge. */
 .tale-landscape[data-tale='joy'] {
-  object-position: 0% center;
-  --tale-zoom: 1.2;
-  --tale-shift-x: -10%;
-  --tale-shift-y: -10%;
+  object-position: 50% 100%;
 }
 .tale-landscape[data-tale='anger'] {
   object-position: 0% center;
@@ -137,10 +152,7 @@ svg {
   }
   /* Portrait: zoom from the top-right corner. */
   .tale-landscape[data-tale='joy'] {
-    object-position: 5% center;
-    --tale-zoom: 1.2;
-    --tale-shift-x: -10%;
-    --tale-shift-y: 10%;
+    object-position: 50% 100%;
   }
   .tale-landscape[data-tale='anger'] {
     object-position: 10% center;
@@ -155,26 +167,6 @@ svg {
   display: grid;
   align-items: center;
   justify-items: center;
-}
-.scene-resume {
-  position: fixed;
-  z-index: 3;
-  inset-inline: 12px;
-  bottom: max(22px, env(safe-area-inset-bottom));
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.scene-resume > span {
-  padding: 10px 22px;
-  border: 1px solid var(--forest-card-edge);
-  border-radius: var(--forest-pill-radius);
-  background: var(--forest-card);
-  color: var(--forest-ink);
-  box-shadow: 0 3px 12px #28452b33;
-  font-size: var(--forest-body-size);
-  font-weight: 700;
-  text-align: center;
 }
 .scene-footer {
   grid-area: 1 / 1;
@@ -192,19 +184,24 @@ svg {
   align-items: center;
   gap: 8px;
 }
+/* 위쪽 버튼(뒤로, 쉬어 가기, 보호자): 진행판 상자와 같은 색·테두리·그림자 (journey.css, design-tokens.css),
+   세 버튼 모두 같은 높이(--scene-tool-size). */
 .scene-tool {
-  min-height: var(--forest-touch);
+  --scene-tool-size: 48px;
+  box-sizing: border-box;
+  height: var(--scene-tool-size);
+  min-height: var(--scene-tool-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  padding: 8px 15px;
-  background: var(--forest-toolbar);
+  padding: 8px 18px;
+  background: #fff8e6e6;
   color: #304f3e;
-  border: 1px solid #9c9274;
-  border-radius: 24px;
-  box-shadow: 0 2px 0 #645b3f50;
-  font-size: 16px;
+  border: 1px solid var(--forest-card-edge);
+  border-radius: var(--forest-pill-radius);
+  box-shadow: var(--forest-progress-shadow);
+  font-size: var(--forest-text-small);
   font-weight: 650;
 }
 .scene-tool svg {
@@ -213,12 +210,12 @@ svg {
   stroke-width: 1.9;
 }
 .scene-tool.guardian-button {
-  width: 48px;
+  width: var(--scene-tool-size);
   padding: 0;
 }
 @media (hover: hover) {
   .scene-tool:hover {
-    background: #f7ebcf;
+    background: var(--forest-card-highlight);
   }
 }
 .scene-tool:focus-visible,
@@ -232,20 +229,42 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  min-height: 56px;
-  padding: 12px 24px;
-  border-radius: 100px;
-  border: 1.5px solid #225e3b;
+  /* 주요 버튼 공통 값 (design-tokens.css --forest-primary-*) */
+  gap: var(--forest-primary-gap);
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  border: 1px solid #225e3b;
   background: #286a46;
   color: #fffdf2;
-  font: 400 clamp(23px, 2.25vw, 30px)/1.25 var(--display);
-  box-shadow:
-    inset 0 2px 0 #75a679,
-    0 3px 0 #205b38;
+  font-family: inherit;
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+  line-height: 1.25;
+  box-shadow: var(--forest-primary-shadow);
+}
+.primary svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  stroke-width: var(--forest-primary-icon-stroke);
 }
 .primary:hover {
   background: #205c3d;
+}
+/* 보조 버튼 (도장판 '산책 마치기'): 초록 버튼과 같은 모양·크기에, 자가진단·친구 고르기 '이전'과 같은 공통 보조
+   (크림 바탕, 초록 글자, 얇은 테두리, 그림자 없음, 올리면 연두) */
+.primary.is-light {
+  border: 1.5px solid var(--forest-line);
+  background: var(--forest-card-highlight);
+  color: var(--forest-action);
+  box-shadow: none;
+}
+.primary.is-light:hover {
+  background: #e8f0d9;
+}
+.primary.is-light:active {
+  transform: none;
 }
 .primary:active {
   box-shadow: none;
@@ -266,6 +285,9 @@ svg {
 .praise-clearing {
   gap: clamp(16px, 2.3vh, 30px);
 }
+.lesson-ready-note > :is(h1, p) {
+  transform: translateY(4px);
+}
 .praise-note,
 .sticker-book {
   border: 1px solid #c2a776;
@@ -280,14 +302,14 @@ svg {
 }
 .praise-clearing h1,
 .sticker-book h1 {
-  font: 400 clamp(32px, 4.4vw, 62px)/1.18 var(--display);
+  font: var(--display-weight) var(--forest-text-display)/1.18 var(--display);
   letter-spacing: -0.045em;
 }
 .praise-note p,
 .sticker-book p {
   margin-top: 8px;
   max-width: 36em;
-  font-size: clamp(16px, 1.7vw, 21px);
+  font-size: var(--forest-text-small);
 }
 .reward-friend {
   width: min(70vw, 490px);
@@ -321,18 +343,69 @@ svg {
   align-items: center;
   justify-content: center;
   color: #8da082;
-  font-size: 16px;
+  /* 도장 안 글자: 작은 글씨보다 한 단계 작게 (도장 지름에 여유 있게) */
+  font-size: calc(var(--forest-text-small) * 0.72);
+  line-height: 1.15;
+  text-align: center;
 }
 .stamp.filled {
   background: #f3dd91;
   border: 4px double #9a6e31;
   color: #67491c;
   font-family: var(--display);
+  font-weight: var(--display-weight);
   transform: rotate(-6deg);
 }
 .stamp.filled svg {
   width: 28px;
   height: 28px;
+}
+/* 오늘 찍은 새 도장: 칸은 빈칸(점선)으로 시작하고, 판이 열리면 도장이 위에서 천천히 내려와 부드럽게 찍힌다 (한 번).
+   다음 산책 칸은 그동안 빈칸으로 두었다가, 도장이 찍힌 뒤 스르르 나타난다.
+   움직임 줄이기면 애니메이션 없이 바로 찍힌 모습. */
+.stamp.stamp-landing {
+  position: relative;
+}
+.stamp-landing > .stamp.filled {
+  position: absolute;
+  inset: -2px;
+  width: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-landing > .stamp.filled {
+    animation: stamp-drop 1300ms 400ms cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  .stamp-board:has(.stamp-landing) .stamp.stamp-next {
+    position: relative;
+    animation: stamp-next-in 700ms 1700ms ease-out both;
+  }
+  .stamp-board:has(.stamp-landing) .stamp-next-paw {
+    display: block;
+    animation: stamp-paw-out 700ms 1700ms ease-out both;
+  }
+}
+@keyframes stamp-drop {
+  0% { opacity: 0; transform: translateY(-90%) rotate(-6deg) scale(1.2); }
+  35% { opacity: 1; }
+  68% { transform: translateY(0) rotate(-6deg) scale(1.03); animation-timing-function: ease-out; }
+  84% { transform: rotate(-6deg) scale(0.97); animation-timing-function: ease-in-out; }
+  100% { opacity: 1; transform: rotate(-6deg) scale(1); }
+}
+/* 다음 산책 칸: 빈칸(점선, 발자국)에서 초록 칸으로. 발자국은 빈칸과 같은 색·크기로 가운데에 겹쳐 두었다가 사라진다. */
+.stamp-next-paw {
+  display: none;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: #8da082;
+}
+@keyframes stamp-paw-out {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes stamp-next-in {
+  0% { color: transparent; border-color: #96aa8b; background: transparent; pointer-events: none; }
+  100% { pointer-events: auto; }
 }
 .stamp-pages {
   display: flex;
@@ -373,7 +446,6 @@ svg {
   .scene-tool {
     gap: 4px;
     padding-inline: 10px;
-    font-size: 14px;
   }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -387,7 +459,7 @@ svg {
     gap: 12px 20px;
   }
   .reward-friend {
-    grid-area: 1 / 1 / 3 / 2;
+    grid-area: 1 / 1 / 4 / 2;
     width: min(28vw, 220px);
     height: min(52vh, 235px);
   }
@@ -422,8 +494,19 @@ svg {
 }
 
 .scene-back .scene-tool {
-  width: 48px;
+  width: var(--scene-tool-size);
   padding-inline: 0;
+}
+/* 학습 화면: 왼쪽 뒤로 버튼과 오른쪽 쉬어 가기·보호자 버튼을 진행판 상자(위 0.35rem 아래)의 세로 가운데에. */
+@media (min-width: 741px) {
+  .has-route > :is(.scene-back, .scene-footer) {
+    align-self: center;
+    margin-top: 0.35rem;
+  }
+}
+.scene-back .scene-tool.scene-back-label {
+  width: auto;
+  padding-inline: 14px 18px;
 }
 
 .stamp.stamp-next {
@@ -434,5 +517,28 @@ svg {
 }
 
 .stamp-next-label {
-  font-size: 0.77rem;
+  font-size: inherit;
+  word-break: keep-all;
+}
+
+/* learning-feedback: '그러면 이제 다시 이어가 볼까요?' after a rest, at the bottom of the screen. */
+.scene-resume {
+  position: fixed;
+  z-index: 3;
+  inset-inline: 12px;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.scene-resume > span {
+  padding: 10px 22px;
+  border: 1px solid var(--forest-card-edge);
+  border-radius: var(--forest-pill-radius);
+  background: var(--forest-card);
+  color: var(--forest-ink);
+  box-shadow: 0 3px 12px #28452b33;
+  font-size: var(--forest-body-size);
+  font-weight: 700;
+  text-align: center;
 }

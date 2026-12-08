@@ -72,7 +72,8 @@ def test_with_drafts_all_seven_flow_through_topics_lessons_story_and_talk(drafts
 @pytest.mark.parametrize("topic", ["fear", "disgust", "neutral"])
 def test_draft_entries_have_the_same_shape_as_the_reviewed_ones(drafts_on, topic):
     e, t = emotions(), tales()
-    assert set(e[topic]) == set(e["joy"]) and set(e[topic]["practice"]) == set(e["joy"]["practice"])
+    # 기쁨에만 있는 소개 칸(intro, cake_demo)이 있어 감정 칸의 기준은 슬픔
+    assert set(e[topic]) == set(e["sad"]) and set(e[topic]["practice"]) == set(e["sad"]["practice"])
     assert len(e[topic]["practice"]["expression"]) == 2 and len(e[topic]["practice"]["cues"]) == 2
     assert e[topic]["practice"]["target"] in e[topic]["practice"]["cues"]
     assert set(t[topic]) == set(t["joy"]) and set(t[topic]["talk"]) == set(t["joy"]["talk"])

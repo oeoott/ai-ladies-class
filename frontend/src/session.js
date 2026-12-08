@@ -27,19 +27,30 @@ export function emptySession(day = localDay()) {
     friendCharm: null,
     friendHeadwear: null,
     friendNickname: '',
+    // 아이 이름 (첫 방문 회원가입 2단계): 라온이가 부르는 이름(childNameForms)과 도장판 제목('…의 도장판')
+    childName: '',
     onboarded: false,
     level: 'basic',
+    precheckResult: null,
     step: 0,
     placement: null,
     activity: null,
     retestReturn: null,
     walkId: null,
+    // 놀이 골라서 다시 하기: { step, back } while one chosen play runs again (back: where it returns to).
+    replay: null,
     records: [],
   }
 }
 
 function dayValue(day) {
   return /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day + 'T00:00:00Z') : NaN
+}
+
+function readPrecheckResult(result) {
+  if (!Number.isFinite(dayValue(result?.date)) || !Array.isArray(result.levels)
+    || result.levels.length !== 3 || !result.levels.every((level) => [1, 2, 3, null].includes(level))) return null
+  return { date: result.date, levels: result.levels }
 }
 
 // A walk that is already open keeps its date and topic until it finishes.
@@ -82,8 +93,10 @@ export function readSession(raw, today = localDay()) {
         : null,
       friendNickname:
         typeof saved.friendNickname === 'string' ? saved.friendNickname.trim().slice(0, 12) : '',
+      childName: typeof saved.childName === 'string' ? saved.childName.trim().slice(0, 12) : '',
       onboarded: saved.onboarded === true,
       level: saved.level === 'expand' ? 'expand' : 'basic',
+      precheckResult: readPrecheckResult(saved.precheckResult),
       step: [0, 1, 2].includes(saved.step) ? saved.step : 0,
       placement: saved.placement && typeof saved.placement === 'object' ? saved.placement : null,
       activity: saved.activity && typeof saved.activity === 'object' ? saved.activity : null,
@@ -95,6 +108,23 @@ export function readSession(raw, today = localDay()) {
               r && Number.isFinite(dayValue(r.date)) && topics.some((t) => t.label === r.topic),
           )
         : [],
+    }
+    const replay = saved.replay
+    if (state.page === 'lesson' && replay && [0, 1, 2].includes(replay.step) && replay.back && pages.includes(replay.back.page)) {
+      const b = replay.back
+      state.step = replay.step
+      state.replay = {
+        step: replay.step,
+        topicId: topics.some((t) => t.id === replay.topicId) ? replay.topicId : null,
+        back: {
+          page: b.page,
+          step: [0, 1, 2].includes(b.step) ? b.step : 0,
+          activity: b.activity && typeof b.activity === 'object' ? b.activity : null,
+          placement: b.placement && typeof b.placement === 'object' ? b.placement : null,
+          retestReturn: pages.includes(b.retestReturn) ? b.retestReturn : null,
+          walkId: typeof b.walkId === 'string' && b.walkId ? b.walkId : null,
+        },
+      }
     }
     const back = saved.reviewReturn
     if (state.reviewTopicId && back && pages.includes(back.page)) {
@@ -163,6 +193,28 @@ export function startNextStickerLesson(session, today = localDay()) {
   }
   const current = forToday({ ...session, page: 'welcome', reviewTopicId: null, reviewReturn: null }, today)
   return beginWalk({ ...current, topicId: topic.id }, today)
+}
+
+// 놀이 골라서 다시 하기: one play (0 감정 탐색, 1 표정 거울, 2 동화 놀이) with a chosen feeling (topicId; today's
+// when not given), from the end screen or the entrance. No sticker; when it ends the screen goes back to where it
+// was chosen (finishReplay).
+export function startReplay(session, step, topicId = null) {
+  if (!session.onboarded || ![0, 1, 2].includes(step)) return session
+  const { page, step: was, activity, placement, retestReturn, walkId } = session
+  const back = session.replay?.back || { page, step: was, activity, placement, retestReturn, walkId }
+  const chosen = topics.some((t) => t.id === topicId) ? topicId : null
+  return { ...session, page: 'lesson', step, activity: null, placement: null, retestReturn: null, walkId: null,
+    replay: { step, topicId: chosen, back } }
+}
+
+// The feeling the lesson shows: a replay's chosen one, else a review's, else today's.
+export function lessonTopicId(session) {
+  return session.replay?.topicId || session.reviewTopicId || session.topicId
+}
+
+export function finishReplay(session) {
+  if (!session.replay) return session
+  return { ...session, ...session.replay.back, replay: null }
 }
 
 export function finishWalk(session) {

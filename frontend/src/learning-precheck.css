@@ -1,0 +1,899 @@
+:is(.learning-precheck .precheck-form, .precheck-form.is-friends) {
+  /* 학습 화면 색 (design-tokens.css). 선택된 칸은 친구 꾸미기 선택 칸과 같은 연두. */
+  --precheck-primary: var(--forest-action);
+  --precheck-hover: #194d39;
+  --precheck-card: var(--forest-card);
+  --precheck-selected: #e8f0d9;
+  --precheck-border: var(--forest-line);
+  --precheck-heading: var(--forest-ink);
+  --precheck-body: var(--forest-muted);
+  /* 보호자 자가 진단: 학습 카드와 같은 크림 카드(테두리·모서리·그림자), 본문 한 단계 작게, 여백 조금 좁게
+     (--guardian-*). 캐릭터 고르기·꾸미기는 아래에서 학습 화면 값 그대로. */
+  width: min(var(--forest-lesson-card-width), calc(100% - 32px));
+  max-height: 90dvh;
+  padding: var(--guardian-card-padding);
+  border: 2px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--precheck-card);
+  color: var(--precheck-heading);
+  box-shadow: var(--forest-card-shadow);
+  font-size: var(--guardian-text-body);
+  line-height: var(--forest-lesson-leading);
+}
+
+.learning-precheck .precheck-form::backdrop {
+  background: rgb(23 45 34 / 42%);
+}
+
+/* 질문 창: 너비 880px, 높이는 내용만큼(최대: 화면 높이 - 위아래 48px씩), 화면 정중앙(모달 기본), 뒤는 살짝 어둡게.
+   안쪽 여백 48px. 세 칸: 위(진행 막대와 '1 / 16') / 가운데(질문+답) / 아래(버튼).
+   선택지 5개까지는 스크롤 없이 들어가고, 넘칠 때만 답 칸 안에서 스크롤(필요 없으면 스크롤 막대 없음)하며 아래쪽이 살짝 흐려진다. */
+.learning-precheck .precheck-form:has(> .precheck-question) {
+  width: min(880px, calc(100% - 32px));
+  height: auto;
+  max-height: calc(100dvh - 96px);
+  padding: 48px;
+  overflow: hidden;
+}
+.learning-precheck .precheck-form[open]:has(> .precheck-question) {
+  display: flex;
+  flex-direction: column;
+}
+.learning-precheck .precheck-form:has(> .precheck-question)::backdrop {
+  background: rgb(20 47 40 / 22%);
+}
+
+.precheck-question {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.precheck-question .precheck-progress {
+  margin: 0;
+  font-size: var(--forest-text-small);
+}
+.precheck-question .precheck-progress > div:first-child {
+  justify-content: flex-end;
+}
+.precheck-question .precheck-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 40px;
+  min-height: 0;
+  padding-block: var(--forest-space-4);
+}
+/* 제목 + (척도 문항만) 제목 아래 12px '점수 기준 보기' */
+.precheck-question .precheck-title {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  flex: none;
+}
+.precheck-question .precheck-title > h1 {
+  font-size: var(--forest-lesson-title-size);
+  word-break: keep-all;
+}
+/* 넘칠 때만: 아래쪽이 살짝 흐려져 더 있다는 표시 */
+.precheck-question .precheck-answer.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
+
+.precheck-question .precheck-answer {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  gap: 0;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  align-content: start;
+}
+
+/* '잘 모르겠어요'로 흐려진 답(척도 숫자 줄, 입력칸): 누르면 다시 고를 수 있다 */
+.precheck-question .is-muted {
+  opacity: 0.45;
+}
+
+.precheck-question .precheck-footer {
+  margin-top: 0;
+}
+/* '잘 모르겠어요'가 있는 문항: 이전 | 잘 모르겠어요(한가운데) | 다음 질문 */
+.precheck-question .precheck-footer:has(> .precheck-toggle) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.precheck-question .precheck-footer > .precheck-toggle {
+  margin-top: 0;
+}
+.precheck-question .precheck-footer:has(> .precheck-toggle) > .forest-panel-secondary {
+  justify-self: start;
+}
+.precheck-question .precheck-footer:has(> .precheck-toggle) > .forest-panel-primary {
+  justify-self: end;
+}
+
+.precheck-form.precheck-intro .precheck-description {
+  margin-top: var(--guardian-gap);
+  font-size: var(--guardian-text-body);
+  font-weight: 700;
+}
+
+.precheck-form.precheck-intro .precheck-meta {
+  font-size: var(--guardian-text-note);
+}
+
+.precheck-intro .precheck-footer-single {
+  justify-content: center;
+}
+
+/* 시작 안내 창: 로그인·회원가입 창과 같은 보호자 창 틀(.is-start 값, design-tokens.css --guardian-login-*).
+   너비·안쪽 여백·얇은 테두리와 그림자, 화면 정중앙(모달 기본), 뒤는 살짝 어둡게. 위에서부터
+   숲 친구 세 마리(높이 96px) 16px 제목 12px 설명 24px 정보 칩 32px '질문 시작하기'(창 전체 너비, 화살표 없음).
+   글자는 로그인 창보다 아주 조금 크게(--precheck-intro-font 배율). */
+.learning-precheck .precheck-form.precheck-intro.precheck-intro {
+  --precheck-intro-font: 1.08;
+  --guardian-text-body: calc(var(--forest-text-small) * var(--guardian-login-scale));
+  --guardian-text-note: calc(var(--forest-text-small) * 0.8 * var(--guardian-login-scale));
+  width: min(var(--guardian-login-width), calc(100vw - 36px));
+  padding: var(--guardian-login-padding-y) var(--guardian-login-padding);
+  border-width: 1px;
+  box-shadow: var(--forest-card-shadow-thin);
+  text-align: center;
+}
+.learning-precheck .precheck-form.precheck-intro::backdrop {
+  background: rgb(20 47 40 / 22%);
+}
+.precheck-intro .precheck-intro-friends {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 4px;
+  height: 96px;
+  margin: 0 0 16px;
+}
+.precheck-intro .precheck-intro-friends img {
+  width: auto;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.precheck-form.precheck-intro h1 {
+  font-size: calc(var(--guardian-login-title) * var(--precheck-intro-font));
+}
+.precheck-form.precheck-intro .precheck-description.precheck-description {
+  margin: 12px 0 0;
+  color: var(--forest-muted);
+  font-size: calc(var(--guardian-text-note) * var(--precheck-intro-font));
+  font-weight: 400;
+}
+.precheck-intro .precheck-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.precheck-intro .precheck-chips li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--precheck-selected);
+  color: var(--forest-ink);
+  font-size: calc(var(--guardian-login-links) * var(--precheck-intro-font));
+  font-weight: 600;
+}
+.learning-precheck .precheck-form.precheck-intro .precheck-footer {
+  margin-top: 32px;
+}
+.learning-precheck .precheck-form.precheck-intro .precheck-footer > .forest-panel-primary.forest-panel-primary {
+  width: 100%;
+  min-height: var(--guardian-login-control-height);
+  font-size: calc(var(--guardian-login-button) * var(--precheck-intro-font));
+}
+
+@media (min-width: 700px) {
+  .learning-precheck .precheck-form.precheck-intro {
+    width: min(760px, calc(100% - 32px));
+    padding: var(--forest-space-4);
+  }
+  .precheck-form.precheck-intro .precheck-friends {
+    width: min(100%, 432px);
+    height: clamp(104px, 24dvh, 184px);
+  }
+  /* 본문이 22px로 커져 한 줄에 다 들어가지 않으므로 줄바꿈을 허용하고, 줄 길이를 고르게 */
+  .precheck-form.precheck-intro .precheck-description {
+    text-wrap: balance;
+  }
+}
+
+.precheck-form h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: var(--guardian-text-title);
+  font-weight: var(--display-weight);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.precheck-form h1:focus {
+  outline: none;
+}
+.precheck-form .precheck-retest-close {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  z-index: 1;
+}
+
+.precheck-description,
+.precheck-meta {
+  margin: var(--forest-space-1) 0 0;
+  color: var(--precheck-body);
+  font-size: var(--guardian-text-body);
+}
+
+.precheck-progress {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--forest-space-3);
+  color: var(--precheck-body);
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
+}
+
+.precheck-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.precheck-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--forest-pill-radius);
+  background: var(--precheck-border);
+}
+
+.precheck-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--precheck-primary);
+  transition: width 220ms ease;
+}
+
+.precheck-summary {
+  text-align: center;
+}
+
+.precheck-meta {
+  margin-top: var(--forest-space-3);
+  font-size: var(--guardian-text-note);
+}
+
+.precheck-friends {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  width: min(100%, 360px);
+  height: clamp(104px, 20dvh, 152px);
+  margin: 0 auto 20px;
+}
+
+.precheck-friends img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.precheck-choice-icon {
+  display: grid;
+  place-items: center;
+  background: var(--precheck-selected);
+  color: var(--precheck-primary);
+}
+
+.precheck-answer {
+  display: grid;
+  gap: var(--guardian-gap);
+  margin-top: var(--forest-space-3);
+}
+
+.precheck-options {
+  display: grid;
+  gap: var(--guardian-gap);
+}
+
+.precheck-options {
+  gap: 10px;
+}
+/* 선택지: 학습 화면 기본 선택 버튼(.edu-choice, 학습 화면 값)과 같은 높이·글자·모서리·색. 왼쪽 아이콘 없음,
+   오른쪽 동그라미 선택 표시. 고른 칸은 .edu-choice.is-selected 모양. */
+.precheck-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  /* 한 줄 60px, 글자는 선택 버튼 글자(작은 글씨)보다 조금 크게. 선택지 5개까지 스크롤 없이 들어간다 */
+  min-height: 60px;
+  padding: 10px var(--forest-space-3);
+  border: 1.5px solid var(--precheck-border);
+  border-radius: var(--forest-lesson-action-radius);
+  background: #fffef9;
+  color: #2c4a3e;
+  font-size: calc(var(--forest-lesson-action-size) * 1.12);
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.precheck-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.precheck-choice:has(input:checked) {
+  border-color: var(--precheck-primary);
+  background: #edf5ec;
+  box-shadow: 0 0 0 1px var(--precheck-primary) inset;
+}
+
+.precheck-choice:has(input:focus-visible) {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 2px;
+}
+
+.precheck-choice-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.precheck-choice-state {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #91aa99;
+  border-radius: 50%;
+  color: transparent;
+  background: #fff;
+}
+
+.precheck-choice:has(input:checked) .precheck-choice-state {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.precheck-time {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.precheck-time-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-weight: 650;
+}
+
+/* 숫자·글 입력칸: 흰 바탕, 테두리는 선택 표시 동그라미 색(한 단계 진하게), 누르면 초록 테두리 */
+.precheck-time-value input,
+.precheck-answer textarea {
+  padding: 12px 16px;
+  border: 1.5px solid #91aa99;
+  border-radius: var(--forest-button-radius);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.precheck-time-value {
+  font-size: var(--forest-lesson-action-size);
+}
+/* 집중 시간 입력칸: 크게, '분'과 가운데 한 줄 */
+.precheck-time-value input {
+  width: 9rem;
+  min-height: 72px;
+  text-align: center;
+  font-size: var(--forest-lesson-title-size);
+  font-weight: 700;
+}
+
+/* 집중 시간 문항: 제목·입력칸·칩·'잘 모르겠어요' 모두 가운데. 입력칸과 '분', 칩, '잘 모르겠어요'는 한 단계 크게
+   (칩·'잘 모르겠어요' 높이 56px, 글자는 선택지와 같은 크기). */
+.precheck-question:has(.precheck-time) .precheck-title {
+  justify-items: center;
+  text-align: center;
+}
+.precheck-question .precheck-time-value {
+  font-size: var(--forest-text-body);
+  font-weight: 700;
+}
+.precheck-question .precheck-time-value input {
+  width: 10rem;
+  min-height: 80px;
+}
+.precheck-question .precheck-time .precheck-chips {
+  gap: 12px;
+}
+.precheck-question .precheck-time .precheck-chips button {
+  min-width: 96px;
+  min-height: var(--forest-lesson-action-height);
+  padding: 0 var(--forest-space-3);
+  font-size: var(--forest-lesson-action-size);
+}
+/* '잘 모르겠어요'·'특별히 없어요' 모두 같은 크기: 높이 56px, 선택지 글자 크기 */
+.precheck-question .precheck-toggle {
+  min-height: var(--forest-lesson-action-height);
+  padding: 8px 18px 8px 28px;
+  font-size: var(--forest-lesson-action-size);
+}
+
+.precheck-chips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.precheck-chips button {
+  min-width: 60px;
+  min-height: var(--forest-touch);
+  padding: 4px 12px;
+  border: 1.5px solid var(--precheck-border);
+  border-radius: var(--forest-pill-radius);
+  color: inherit;
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
+}
+
+.precheck-chips button[aria-pressed='true'] {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.precheck-check {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--forest-touch);
+  padding: 8px 12px;
+  font-size: var(--guardian-text-note);
+  cursor: pointer;
+}
+
+.precheck-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--precheck-primary);
+}
+
+.precheck-answer textarea {
+  width: 100%;
+  height: 128px;
+  padding: 16px;
+  resize: vertical;
+  font-size: var(--guardian-text-body);
+}
+
+.precheck-answer textarea:focus,
+.precheck-time-value input:focus {
+  border-color: var(--precheck-primary);
+  box-shadow: 0 0 0 1px var(--precheck-primary);
+  outline: none;
+}
+
+/* '잘 모르겠어요'·'특별히 없어요' (척도·숫자 입력·글 입력 문항): 선택 버튼(.edu-choice)의 작은 알약 모양,
+   오른쪽에 선택지와 같은 동그라미. 답 영역 바로 아래 가운데, 간격 24px. 고르면 .is-selected 모양. */
+.precheck-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 12px;
+  min-height: var(--forest-touch);
+  margin-top: 24px;
+  padding: 6px 14px 6px 20px;
+  border: 1.5px solid var(--precheck-border);
+  border-radius: var(--forest-pill-radius);
+  background: #fffef9;
+  color: #2c4a3e;
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.precheck-toggle input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.precheck-toggle:has(input:checked) {
+  border-color: var(--precheck-primary);
+  background: #edf5ec;
+  box-shadow: 0 0 0 1px var(--precheck-primary) inset;
+}
+.precheck-toggle:has(input:checked) .precheck-choice-state {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+  color: #fff;
+}
+.precheck-toggle:has(input:focus-visible) {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .precheck-toggle:hover {
+    background: var(--precheck-selected);
+  }
+}
+
+.precheck-form :is(button, input, textarea):disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.precheck-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--guardian-gap);
+  margin-top: var(--forest-space-3);
+}
+
+.precheck-footer-single {
+  justify-content: flex-end;
+}
+
+/* '이전'(보조)과 다음(주요): 학습 화면 주요 버튼과 같은 높이·모양 (--forest-primary-*) */
+.precheck-form .precheck-footer button {
+  width: fit-content;
+  min-width: min(100px, 34%);
+  max-width: 100%;
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+}
+
+.precheck-form .precheck-footer .forest-panel-primary {
+  border-color: var(--precheck-primary);
+  background: var(--precheck-primary);
+}
+.precheck-form .precheck-footer .forest-panel-secondary {
+  border: 1.5px solid var(--precheck-border);
+  background: var(--forest-card-highlight);
+  color: var(--precheck-primary);
+}
+/* 질문 화면 '이전'(공통 보조: 크림 바탕, 초록 글자, 얇은 테두리, 그림자 없음)과 '다음 질문'(공통 주요)은 같은
+   높이·모서리·글자. 답을 고르기 전 '다음 질문'은 공통 꺼짐 모양(.edu-primary:disabled: 흐린 초록, 그림자 없음). */
+.learning-precheck .precheck-question .precheck-footer > .forest-panel-secondary.forest-panel-secondary {
+  border: 1.5px solid var(--forest-line);
+  box-shadow: none;
+}
+.learning-precheck .precheck-question .precheck-footer > .forest-panel-primary:disabled {
+  border-color: #d8dfd8;
+  background: #e2e8e1;
+  color: #57665d;
+  box-shadow: none;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .precheck-choice:hover,
+  .precheck-form .precheck-footer .forest-panel-secondary:hover,
+  .precheck-chips button:not(:disabled):not([aria-pressed='true']):hover {
+    background: var(--precheck-selected);
+  }
+  .precheck-form .precheck-footer .forest-panel-primary:not(:disabled):hover {
+    background: var(--precheck-hover);
+  }
+}
+
+@media (max-width: 420px) {
+  .precheck-choice {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .precheck-track > span {
+    transition: none;
+  }
+}
+
+.precheck-scale {
+  display: grid;
+  width: min(100%, 600px);
+  margin-inline: auto;
+}
+
+/* 1~5 동그라미 56px, 답 영역 너비(600px)에 고르게(양 끝 동그라미가 줄 양 끝) */
+.precheck-scale-points {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.precheck-scale-points label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.precheck-scale-points input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.precheck-scale-point > span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  aspect-ratio: 1;
+  border: 2px solid var(--precheck-primary);
+  border-radius: 50%;
+  background: var(--forest-card-highlight);
+  font-size: var(--forest-lesson-action-size);
+  font-weight: 750;
+  pointer-events: none;
+}
+
+.precheck-scale-points input:checked + span {
+  background: var(--precheck-primary);
+  color: #fff;
+}
+
+.precheck-scale-points input:focus-visible + span {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: 3px;
+}
+
+/* '도움이 필요해요'는 1번 왼쪽 끝에 맞춰 왼쪽 정렬, '스스로 할 수 있어요'는 5번 오른쪽 끝에 맞춰 오른쪽 정렬 */
+.precheck-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--precheck-body);
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
+}
+.precheck-scale-labels > :last-child {
+  text-align: right;
+}
+
+/* 척도 문항 크게('점수 기준 보기' 버튼은 그대로): 동그라미 56 → 64px, 숫자는 본문 크기, 양 끝 설명(숫자 줄 위)·
+   점수 설명은 작은 글씨. 점수 설명과 '잘 모르겠어요'는 숫자 줄 쪽으로 붙인다. 제목 묶음 ↔ 척도는 24px. */
+.precheck-question .precheck-body:has(.precheck-scale-guide-trigger) {
+  gap: 24px;
+}
+.precheck-scale .precheck-scale-point > span {
+  width: 64px;
+  font-size: var(--forest-text-body);
+}
+.precheck-scale .precheck-scale-labels {
+  margin: 0 0 10px;
+  font-size: var(--forest-text-small);
+}
+.precheck-scale .precheck-scale-feedback {
+  margin-top: 16px;
+  font-size: calc(var(--forest-text-small) * 0.92);
+}
+
+
+/* 고른 점수 설명: 한 줄 고정 칸. 안 골랐을 때도 자리는 그대로 */
+.precheck-scale-feedback {
+  height: 1.5em;
+  margin: var(--forest-space-3) 0 0;
+  overflow: hidden;
+  color: var(--forest-ink);
+  font-size: var(--guardian-text-note);
+  line-height: 1.5;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 'ⓘ 점수 기준 보기': 제목 바로 아래 왼쪽, 작은 보조 텍스트 버튼(밑줄 없음, 차분한 초록), 누르는 자리 44px 이상 */
+.precheck-scale-guide-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--forest-touch);
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--forest-button-radius);
+  background: transparent;
+  color: #355f4b;
+  font-size: var(--forest-text-small);
+  font-weight: 700;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .precheck-scale-guide-trigger:hover {
+    background: var(--precheck-selected);
+  }
+}
+
+/* 점수 기준 팝업: 다른 보호자 창과 같은 크림색 틀, 너비 약 640px(설명이 한 줄에 들어가게 660px), 안쪽 여백 40px.
+   줄마다 척도와 같은 초록 테두리 동그라미 숫자(40px) + 설명(본문 크기, 진한 글씨), 줄 사이 아주 연한 구분선.
+   '잘 모르겠어요'는 같은 높이의 알약 배지. '닫기'는 공통 보조 버튼, 전체 너비. */
+.learning-precheck .precheck-scale-guide {
+  width: min(660px, calc(100vw - 36px));
+  padding: 40px;
+  border: 1px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  color: var(--forest-ink);
+  box-shadow: var(--forest-card-shadow-thin);
+}
+.learning-precheck .precheck-scale-guide::backdrop {
+  background: rgb(20 47 40 / 22%);
+}
+
+.precheck-scale-guide h2 {
+  margin: 0 0 16px;
+  font-family: var(--display);
+  font-size: var(--forest-text-body);
+  font-weight: var(--display-weight);
+  color: var(--forest-ink);
+  text-align: center;
+}
+
+.precheck-scale-guide dl {
+  margin: 0 0 28px;
+}
+
+.precheck-scale-guide dl > div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid #93ac9759;
+}
+.precheck-scale-guide dl > div:last-child {
+  border-bottom: 0;
+}
+.precheck-scale-guide dl > div.is-unknown {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.precheck-scale-guide dt > span {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  border: 2px solid var(--precheck-primary);
+  border-radius: var(--forest-pill-radius);
+  background: var(--forest-card-highlight);
+  color: var(--precheck-primary);
+  font-size: var(--guardian-text-note);
+  font-weight: 750;
+}
+.precheck-scale-guide .is-unknown dt > span {
+  padding: 0 14px;
+}
+
+.precheck-scale-guide dd {
+  margin: 0;
+  color: var(--forest-ink);
+  font-size: var(--guardian-text-body);
+  line-height: 1.45;
+}
+@media (min-width: 700px) {
+  .precheck-scale-guide dd {
+    white-space: nowrap;
+  }
+}
+
+.learning-precheck .precheck-scale-guide .forest-panel-secondary {
+  width: 100%;
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-primary-radius);
+  background: var(--forest-card-highlight);
+  color: var(--forest-action);
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+}
+
+.adventure-inventory .studio-choice[aria-pressed='true'] {
+  background: var(--forest-card-highlight);
+}
+
+.adventure-results {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: clamp(20px, 3vw, 28px) 0 0;
+}
+
+.adventure-result-cell {
+  min-width: 0;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.adventure-result-cell dt {
+  font-weight: 750;
+}
+
+.adventure-results dd {
+  margin: 0;
+  font-size: var(--guardian-text-note);
+  font-weight: 700;
+}
+
+.adventure-result-badge {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(72px, 20vw, 120px);
+}
+
+.adventure-result-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.adventure-result-badge:not([data-level='2'])::before {
+  content: attr(data-level);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 1;
+  border: 2px solid #c3a46a;
+  border-radius: 50%;
+  background: var(--precheck-selected);
+  color: var(--precheck-primary);
+  font-size: 1.5rem;
+}
+
+.adventure-result-badge[data-level='–']::before {
+  border-style: dashed;
+  border-color: var(--precheck-border);
+}
+
+/* 결과 배지: 이동 없이 0.15초 간격으로 0.4초 동안 서서히 나타난다. 움직임 줄이기면 바로 보인다. */
+@media (prefers-reduced-motion: no-preference) {
+  .adventure-result-badge {
+    animation: adventure-badge-fade 400ms var(--badge-delay) ease-out both;
+  }
+}
+@keyframes adventure-badge-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

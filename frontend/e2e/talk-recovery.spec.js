@@ -2,7 +2,7 @@
 // The real backend manages the new walk/talk; only the generated turn response is faked.
 import { expect, test } from '@playwright/test'
 import { ONLINE } from './ports.js'
-import { STORAGE_KEY, friendLine, storyLine, newDeviceId, planVoice, prepare, readStored, seedSession, talkTitle, topicIds } from './helpers.js'
+import { STORAGE_KEY, friendLine, newDeviceId, planVoice, prepare, readStored, seedSession, talkTitle, topicIds } from './helpers.js'
 
 test('서버에서 사라진 산책의 두 번째 질문을 이어가면 진행을 보존하며 새 대화로 복구한다', async ({ page }) => {
   const missingWalk = 'missing-' + crypto.randomUUID()
@@ -51,7 +51,8 @@ test('첫 답은 로컬 대본이어도 두 번째 질문의 별을 그리자는
   await page.getByRole('button', { name: '산책 이어가기' }).click()
   await planVoice(page, { transcript: '별을 그리자.' })
   await page.getByRole('button', { name: '말로 답하기' }).click()
-  await expect(storyLine(page)).toHaveText('초대장에 별을 그렸어요.')
+  // A spoken last answer ends with the friend's own words (the server's reply) in its bubble.
+  await expect(friendLine(page)).toHaveText('초대장에 별을 그렸어요.')
   expect(turns).toEqual([
     { choice_index: 0, text: null, input_mode: 'picture' },
     { choice_index: null, text: '별을 그리자.', input_mode: 'voice' },

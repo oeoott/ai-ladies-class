@@ -6,7 +6,6 @@ replace_item(etag 조건), delete_item, read_item, query_items. 저장할 때마
 import copy
 import re
 import threading
-
 from azure.core import MatchConditions
 from azure.cosmos.exceptions import (CosmosAccessConditionFailedError, CosmosResourceExistsError,
                                      CosmosResourceNotFoundError)
@@ -32,14 +31,16 @@ class FakeContainer:
         self._version += 1
         return {**copy.deepcopy(doc), "_rid": "r", "_etag": f"e{self._version}", "_ts": 1}
 
-    def replace_item(self, item, body, etag=None, match_condition=None):
+    def replace_item(self, item, body, *, etag=None, match_condition=None):
+        """Cosmos DB의 조건부 문서 업데이트를 재현한다: etag를 주면(또는 IfNotModified면) 다를 때 412."""
         with self._lock:
             key = self._key(body)
-            assert key[1] == item
             current = self.items.get(key)
-            if current is None:
+            if current is None or current["id"] != item:
                 raise CosmosResourceNotFoundError(status_code=404, message="Not found")
-            if match_condition == MatchConditions.IfNotModified and current["_etag"] != etag:
+            conditional = etag is not None or match_condition == MatchConditions.IfNotModified
+            if conditional and current["_etag"] != etag:
+                # CosmosHttpResponseError의 하위 예외라 둘 중 어느 쪽으로 잡아도 된다
                 raise CosmosAccessConditionFailedError(status_code=412, message="Precondition failed")
             self.items[key] = self._stored(body)
             return copy.deepcopy(self.items[key])

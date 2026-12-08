@@ -79,6 +79,11 @@
   border-radius: 6px;
   background: transparent;
 }
+/* ← on guardian sub-screens: the same icon button as close, its arrow lined up with the content edge. */
+.forest-panel .forest-panel-back {
+  margin-inline-start: -12px;
+  margin-inline-end: -6px;
+}
 .forest-panel .forest-panel-note {
   color: var(--panel-muted);
   margin: 0 0 24px;
@@ -161,23 +166,28 @@
   font-size: 14px;
   color: var(--panel-muted);
 }
-/* Guardian settings: a heading per group and a two-column grid of tiles (icon, name, small detail).
-   Same colours and border as the menu rows; every tile is the same height. */
+@media (min-width: 700px) {
+  .forest-panel.is-guardian .guardian-main-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Guardian tiles use the same colours and border as the menu rows. */
 .forest-panel .forest-panel-groups {
   display: grid;
   gap: 18px;
 }
 .forest-panel .forest-panel-group h3 {
   margin: 0 0 8px;
-  color: var(--panel-muted);
-  font-size: 14px;
+  color: var(--forest-ink);
+  font-size: var(--guardian-login-links);
   font-weight: 720;
 }
 .forest-panel .forest-panel-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 10px;
+  gap: var(--forest-action-gap);
 }
 .forest-panel .forest-panel-tile {
   appearance: none;
@@ -186,21 +196,19 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 112px; /* one height for every tile, with or without a detail line */
+  min-height: 112px;
   padding: 12px 10px;
-  border: 1px solid var(--panel-border);
-  border-radius: 15px;
-  background: #fff;
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
   color: var(--panel-ink);
   text-align: center;
 }
-/* An odd last tile (e.g. without a server address) takes the whole row, so no cell is left empty. */
-.forest-panel .forest-panel-tile:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
-}
+/* Every tile keeps one cell of the grid (also a group's odd last tile, like 보호자 계정), so all tiles have the
+   same size and shape. */
 .forest-panel .forest-panel-tile-title {
-  font-size: 16px;
-  font-weight: 670;
+  font-size: var(--guardian-login-links);
+  font-weight: var(--forest-primary-weight);
   line-height: 1.35;
 }
 .forest-panel .forest-panel-tile .forest-panel-row-detail {
@@ -208,16 +216,44 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: max(0.875rem, calc(var(--guardian-login-links) * 0.85));
+}
+/* A group of one tile (보호자 계정 alone): one low row across the panel, icon left, name over detail right. */
+.forest-panel .forest-panel-tile.is-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 16px;
+  text-align: left;
+}
+.forest-panel .forest-panel-tile-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 @media (hover: hover) {
   .forest-panel .forest-panel-tile:hover {
+    border-color: #779a81;
     background: #edf5e9;
   }
 }
 .forest-panel .forest-account-form {
   display: grid;
   gap: 9px;
+}
+.forest-panel .forest-account-form .forest-auto-login {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: var(--forest-touch);
+}
+.forest-panel .forest-account-form .forest-auto-login input {
+  width: 1.2rem;
+  height: 1.2rem;
+  min-height: 0;
+  accent-color: var(--panel-green);
 }
 .forest-panel .forest-account-form label {
   font-size: 15px;
@@ -245,12 +281,46 @@
   font-size: 15px;
   line-height: 1.65;
 }
+/* 학습 리포트: rows like the dashboard's feeling rows: date and the feeling as a chip. No bullets.
+   Chip colours are colours the app already uses (sticker gold, forest sky, leaf green, sand). */
 .report-walks {
+  display: grid;
+  gap: 8px;
   margin: 0 0 18px;
-  padding-left: 1.25em;
+  padding: 0;
+  list-style: none;
 }
-.report-walks li + li {
-  margin-top: 6px;
+.report-walks li {
+  display: grid;
+  grid-template-columns: 6.5em auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  color: var(--forest-ink);
+  font-size: 15px;
+}
+.report-walks .report-chip {
+  padding: 2px 12px;
+  border-radius: var(--forest-pill-radius);
+  background: #edf4e8;
+  font-size: 14px;
+  font-weight: 700;
+}
+.report-walks .report-chip[data-topic='joy'] {
+  background: #f3dd91;
+}
+.report-walks .report-chip[data-topic='sad'] {
+  background: #c3e4e2;
+}
+.report-walks .report-chip[data-topic='surprise'] {
+  background: #e8f0d9;
+}
+.report-walks .report-chip[data-topic='anger'] {
+  background: #e6c991;
+}
+.report-walks .report-done {
+  color: var(--forest-muted);
+  font-size: 14px;
+  text-align: right;
 }
 .report-recipient {
   margin-bottom: 16px;
@@ -262,6 +332,10 @@
 }
 .report-mail {
   margin-bottom: 10px;
+  text-decoration: none;
+}
+.forest-panel .report-weekly {
+  margin-top: var(--forest-action-gap);
   text-decoration: none;
 }
 .forest-panel .forest-field-error {
@@ -277,7 +351,7 @@
   margin: 0 0 12px;
 }
 .forest-panel .forest-sticker-board {
-  margin: 0 0 20px;
+  margin: 0; /* the last thing in the panel */
   padding: 18px 10px 16px;
   border: 1px solid #c2a776;
   border-radius: 22px 26px 23px 21px;
@@ -326,28 +400,21 @@
 }
 .forest-panel.is-rest {
   text-align: center;
-  max-width: 470px;
+  max-width: 380px;
 }
 .forest-panel.is-rest .forest-panel-head {
   justify-content: center;
-  margin: 0 0 24px;
+  margin: 0 0 20px;
 }
-.forest-panel.is-rest h2 {
-  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
-}
-.forest-panel.is-rest .forest-panel-primary {
-  min-height: var(--forest-action-height);
-  font-size: var(--forest-body-size);
-}
-.forest-panel .forest-rest-symbol {
-  display: grid;
-  place-items: center;
-  width: 82px;
-  height: 82px;
+.forest-rest-lion {
+  display: block;
+  width: min(100%, 200px, 42dvh);
   margin: 0 auto 16px;
-  border-radius: 50%;
-  color: #39775b;
-  background: #e4f0e2;
+}
+.forest-rest-lion img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 @media (hover: hover) {
   .forest-panel .forest-panel-primary:hover {
@@ -389,9 +456,42 @@
   height: clamp(65px, 16vh, 130px);
 }
 
+.forest-panel.is-chooseFriend .forest-friend-choices .friend-look {
+  height: clamp(65px, 18vh, 148px);
+}
+
 .forest-panel .forest-greeting-friend {
   height: clamp(130px, 32vh, 290px);
   margin-bottom: 12px;
+}
+
+.forest-panel.is-together .forest-panel-head {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  gap: 4px;
+}
+.forest-panel.is-together .forest-panel-head h2 {
+  grid-column: 2;
+  text-align: center;
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: clamp(1.3rem, 4.4vw, 2rem);
+}
+.forest-panel.is-together .forest-panel-head .forest-panel-iconbtn {
+  justify-self: end;
+}
+.forest-portrait-choices.parent-choices img {
+  object-fit: contain;
+}
+.forest-panel .parent-choices .forest-panel-secondary {
+  padding: clamp(8px, 2vw, 14px);
+  gap: 8px;
+  font-size: clamp(0.96rem, 2.5vw, 1.2rem);
+}
+.forest-panel.is-together,
+.forest-panel.is-portrait,
+.forest-panel.is-chooseFriend {
+  width: min(536px, calc(100vw - 36px));
 }
 
 .forest-portrait-choices {
@@ -401,8 +501,15 @@
 }
 
 .forest-portrait-choices .forest-panel-secondary {
+  position: relative;
   flex-direction: column;
   padding: 8px;
+}
+/* The face in use: the same check and border as the forest friend choices (.studio-choice). */
+.forest-portrait-choices .forest-panel-secondary[aria-pressed='true'] {
+  border-color: var(--forest-action);
+  box-shadow: inset 0 0 0 1px var(--forest-action);
+  background: #e8f0d9;
 }
 
 .forest-portrait-choices img {
@@ -434,6 +541,182 @@
   margin: 4px 0 0;
 }
 /* 보호자 계정: '계정과 기록 삭제'는 로그아웃 아래 얇은 선 너머에 작은 글자 링크로 둔다 (터치 48px 이상). */
+/* Settings, top: a device the server keeps no records from until a guardian signs in. */
+/* One line: the note on the left, a small 로그인 button on the right. */
+.forest-panel .forest-login-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #f0f6eb;
+}
+.forest-panel .forest-login-note p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 670;
+}
+.forest-panel .forest-login-note .forest-panel-primary {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+/* 개인정보·권한: one row per permission (name, one line about it, a switch), like the settings tiles. */
+.forest-panel .forest-permissions {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .forest-permissions li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #fff;
+}
+.forest-panel .forest-permissions label {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.forest-panel .forest-permissions strong {
+  font-size: 16px;
+}
+.forest-panel .forest-permissions label span {
+  color: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* On/off switch: 52x30 track inside a 48px tall touch area; green when on. */
+.forest-panel .forest-switch {
+  appearance: none;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.forest-panel .forest-switch > span {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--forest-pill-radius);
+  background: var(--panel-border);
+  transition: background 0.15s;
+}
+.forest-panel .forest-switch > span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px #173e3a38;
+  transition: transform 0.15s;
+}
+.forest-panel .forest-switch[aria-checked='true'] > span {
+  background: var(--panel-green);
+}
+.forest-panel .forest-switch[aria-checked='true'] > span::after {
+  transform: translateX(22px);
+}
+.forest-panel .forest-switch:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forest-panel .forest-switch > span,
+  .forest-panel .forest-switch > span::after {
+    transition: none;
+  }
+}
+.forest-panel .forest-withdraw-list {
+  margin: 0 0 20px;
+  padding-left: 1.2em;
+  color: var(--forest-ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.forest-panel .forest-withdraw-list li + li {
+  margin-top: 6px;
+}
+.report-walks.is-history li {
+  grid-template-columns: 9.5em auto minmax(0, 1fr);
+}
+.forest-panel .dashboard-media {
+  margin-top: 14px;
+}
+/* 보호자 개인정보 동의: one item card (checkbox, 자세히 보기), then 동의하고 시작. */
+.forest-panel .forest-consent-item {
+  margin: 0 0 16px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 15px;
+  background: #fff;
+}
+.forest-panel .forest-consent-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.forest-panel .forest-consent-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--panel-green);
+}
+.forest-panel .forest-consent-more {
+  width: auto;
+  min-height: 44px;
+  justify-content: flex-start;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.forest-panel .forest-consent-detail {
+  margin: 0 8px 8px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f0f6eb;
+  color: var(--panel-muted);
+  font-size: 14px;
+}
+.forest-panel .forest-consent-detail p {
+  margin: 0;
+}
+.forest-panel .forest-consent-start:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.forest-panel .forest-code-note {
+  margin: 0;
+}
+/* 메일 다시 받기 while it waits 60 seconds */
+.forest-panel .forest-resend:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.forest-panel .forest-code-again {
+  margin-top: 10px;
+}
 .forest-panel .forest-account-delete {
   margin-top: 24px;
   padding-top: 8px;
@@ -446,11 +729,10 @@
 /* Learning dashboard (GuardianAccount.jsx). One column in both orientations, three parts split by a thin line.
    Only sizes already used in this file: activity title 16px bold (.forest-panel-row-title), item 15px
    (.forest-sticker-name), big number 17px bold (input text), notes 13-14px muted (.forest-panel-row-detail). */
-.forest-panel.is-dashboard {
-  width: min(600px, calc(100vw - 36px));
-}
-.forest-panel.is-dashboard .forest-panel-head {
-  margin-bottom: 4px;
+.forest-panel .dashboard-controls {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--forest-space-3);
 }
 .forest-panel .dashboard-toggle {
   display: inline-flex;
@@ -479,11 +761,6 @@
   background: #f0f6eb;
   color: var(--forest-ink);
   font-weight: 720;
-}
-/* A long title ("…의 학습 대시보드") wraps onto a second line beside the toggle instead of squeezing it. */
-.forest-panel.is-dashboard .forest-panel-head h2 {
-  min-width: 0;
-  word-break: keep-all;
 }
 .forest-panel .dashboard-nav {
   display: flex;
@@ -738,7 +1015,7 @@
   visibility: hidden;
 }
 
-/* 음성 기능: 동의 체크 (터치 영역 48px 이상, 체크 표시로 선택을 알림) */
+/* learning-feedback: 음성 기능 consent check (48px touch area) and the chosen level in 학습 진단. */
 .forest-panel-check {
   display: flex;
   align-items: center;
@@ -752,4 +1029,702 @@
   height: 24px;
   flex: none;
   accent-color: var(--forest-action);
+}
+.forest-practice-level button[aria-pressed="true"] {
+  background: #e1eddf;
+  border-color: #355f4b;
+}
+
+/* 온보딩 주요 버튼 (학습 진단·모험 시작, 친구 인사 '함께 시작하기', 친구 꾸미기 완료): 완료 화면 '다음으로'와 같은
+   공통 값 (design-tokens.css --forest-primary-*). 색은 화면마다 그대로. */
+.precheck-footer > .forest-panel-primary.forest-panel-primary,
+.precheck-footer > .forest-panel-secondary.precheck-back,
+.forest-panel.is-friendHello .forest-panel-primary {
+  gap: var(--forest-primary-gap);
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  box-shadow: var(--forest-primary-shadow);
+  font-family: inherit;
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+  line-height: 1.25;
+}
+
+:is(.precheck-footer > .forest-panel-primary, .forest-panel.is-friendHello .forest-panel-primary,
+  .precheck-footer > .precheck-back) svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  stroke-width: var(--forest-primary-icon-stroke);
+}
+
+/* 인트로 보호자 화면 (시작 팝업, 회원가입·로그인·이메일 인증·동의, 부모님 이메일): 학습 화면과 같은 크림 카드
+   (테두리·모서리·그림자), 색, 제목 글꼴, 버튼 모양. 본문은 한 단계 작게, 여백은 조금 좁게 (--guardian-*). */
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) {
+  --panel-ink: var(--forest-ink);
+  --panel-muted: var(--forest-muted);
+  --panel-green: var(--forest-action);
+  --panel-border: var(--forest-line);
+  width: min(var(--guardian-card-width), calc(100vw - 36px));
+  padding: var(--guardian-card-padding);
+  border: 2px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  box-shadow: var(--forest-card-shadow);
+  font-size: var(--guardian-text-body);
+  line-height: var(--forest-lesson-leading);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head {
+  margin-bottom: var(--forest-space-3);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head h2 {
+  font-family: var(--display);
+  font-size: var(--guardian-text-title);
+  font-weight: var(--display-weight);
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-note,
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-consent-check {
+  font-size: var(--guardian-text-body);
+  line-height: var(--forest-lesson-leading);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-note {
+  margin-bottom: var(--forest-space-3);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) :is(.forest-field-error, .forest-consent-more, .forest-consent-detail, .forest-account-form .forest-auto-login) {
+  font-size: var(--guardian-text-note);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-account-form {
+  gap: var(--guardian-gap);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-account-form label {
+  font-size: var(--guardian-text-body);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-account-form input:not([type='checkbox']) {
+  min-height: var(--forest-lesson-action-height);
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-text-body);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-consent-item {
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-consent-detail {
+  background: #e8f0d9;
+}
+/* 주요(진한 초록)와 보조(크림 바탕·초록 글자): 같은 높이·알약 모양 (--forest-primary-*) */
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) :is(.forest-panel-primary, .forest-panel-secondary) {
+  gap: var(--forest-primary-gap);
+  min-height: var(--forest-primary-height);
+  padding: var(--forest-primary-padding);
+  border-radius: var(--forest-primary-radius);
+  font-size: var(--forest-primary-size);
+  font-weight: var(--forest-primary-weight);
+  line-height: 1.25;
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-primary {
+  border: 1px solid var(--forest-action);
+  background: var(--forest-action);
+  color: var(--forest-action-ink);
+  box-shadow: var(--forest-primary-shadow);
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-primary:disabled {
+  box-shadow: none;
+}
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-secondary {
+  border: 1.5px solid var(--forest-line);
+  background: var(--forest-card-highlight);
+  color: var(--forest-action);
+}
+/* 작은 글자 링크: 학습 화면 .edu-link처럼 밑줄 */
+.forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-link {
+  min-height: var(--forest-touch);
+  color: var(--forest-muted);
+  font-size: var(--guardian-text-note);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-primary:not(:disabled):hover {
+    background: #194d39;
+  }
+  .forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-secondary:hover {
+    border-color: #779a81;
+    background: var(--forest-card-highlight);
+  }
+  .forest-panel:is(.is-signupAccount, .is-login, .is-forgotPassword, .is-verifyEmail, .is-consent, .is-signup, .is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-link:hover {
+    background: none;
+    color: var(--forest-ink);
+  }
+}
+
+/* 첫 방문 보호자 창 공통 틀 .is-start (Panels.jsx): 보호자 로그인, 회원가입, 계정 없이 시작하기 이메일 입력.
+   세 창이 같은 값을 쓴다. 가운데 정렬로 통일.
+   자리: 화면 정중앙(가로·세로 가운데). 뒤는 아주 살짝 어두운 반투명 막.
+   카드: 학습 카드보다 한 단계 가볍게 (테두리 1px, 얇은 그림자 --forest-card-shadow-thin).
+   여백: 위아래 64px, 좌우 48px. 크기·간격은 design-tokens.css --guardian-login-*. */
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) {
+  width: min(var(--guardian-login-width), calc(100vw - 36px));
+  padding: var(--guardian-login-padding-y) clamp(20px, 6vw, var(--guardian-login-padding));
+  border-width: 1px;
+  box-shadow: var(--forest-card-shadow-thin);
+  text-align: center;
+}
+.forest-panel.is-guardian {
+  width: min(760px, calc(100vw - 36px));
+  padding-block: clamp(44px, 6vh, var(--guardian-login-padding-y));
+}
+.forest-panel.is-guardian .forest-panel-groups {
+  text-align: left;
+}
+.forest-panel.is-guardian-detail {
+  text-align: left;
+}
+.forest-panel.is-dashboard {
+  width: min(680px, calc(100vw - 36px));
+}
+.forest-panel.is-speech {
+  width: min(960px, calc(100vw - 36px));
+  padding: 32px clamp(16px, 4vw, 32px) 24px;
+  overflow: hidden;
+}
+.forest-panel.is-speech[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.forest-panel.is-speech[open] > .forest-panel-head {
+  margin-bottom: 8px;
+}
+.forest-panel.is-speech[open] > .forest-panel-head h2 {
+  max-width: calc(100% - 72px);
+  font-size: clamp(1.75rem, 3vw, 2rem);
+}
+.guardian-media-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  color: var(--forest-ink);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.guardian-media-content:focus-visible {
+  outline: 2px solid var(--forest-focus);
+  outline-offset: -2px;
+}
+.guardian-media-content :is(p, h3, h4) {
+  margin: 0;
+}
+.guardian-media-intro {
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: clamp(1rem, 1.6vw, 1.125rem);
+}
+.guardian-media-intro .guardian-media-preview {
+  margin-top: 4px;
+  font-size: .875rem;
+  color: var(--forest-muted);
+}
+.guardian-media-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.guardian-media-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  gap: 8px;
+  padding: clamp(16px, 2vw, 20px);
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-card-radius);
+  background: var(--forest-card-highlight);
+}
+.guardian-media-card header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+}
+.guardian-media-card header .forest-panel-row-icon {
+  width: var(--forest-touch);
+  height: var(--forest-touch);
+}
+.guardian-media-card h3 {
+  font-size: clamp(1.25rem, 1.8vw, 1.375rem);
+  line-height: 1.3;
+}
+.guardian-media-card header p,
+.guardian-media-switch,
+.guardian-media-state {
+  color: var(--forest-muted);
+}
+.guardian-media-card header p,
+.guardian-media-switch {
+  font-size: .875rem;
+}
+.guardian-media-switch {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+}
+.forest-panel .guardian-media-switch .forest-switch > span {
+  width: 58px;
+  height: 32px;
+}
+.forest-panel .guardian-media-switch .forest-switch > span::after {
+  top: 4px;
+  left: 4px;
+}
+.forest-panel .guardian-media-switch .forest-switch[aria-checked='true'] > span::after {
+  transform: translateX(26px);
+}
+.guardian-media-privacy {
+  padding: 12px 14px;
+  border-radius: var(--forest-button-radius);
+  background: #edf4e8;
+}
+.guardian-media-privacy ul {
+  margin: 4px 0 0;
+  padding-inline-start: 1.25em;
+  font-size: .9375rem;
+}
+.guardian-media-note {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 0;
+  color: var(--forest-muted);
+  font-size: .9375rem;
+}
+.guardian-media-note svg {
+  flex: none;
+  color: var(--forest-action);
+}
+.guardian-media-footer {
+  padding-top: 8px;
+}
+.forest-panel.is-speech .guardian-media-save {
+  width: min(320px, 100%);
+  min-height: 60px;
+  margin-inline: auto;
+  font-size: 1.25rem;
+}
+.forest-panel .guardian-media-confirm {
+  text-align: center;
+}
+.guardian-media-confirm .forest-panel-actions {
+  gap: var(--forest-action-gap);
+}
+.forest-panel .guardian-media-saved {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .guardian-media-cards {
+    grid-template-columns: 1fr;
+    row-gap: 12px;
+  }
+}
+.forest-panel.is-guardian-detail .forest-practice-level .forest-panel-secondary[aria-pressed='true'] {
+  background: #e1eddf;
+  border-color: var(--forest-action);
+}
+.forest-panel.is-retest {
+  width: min(calc(var(--guardian-login-width) + 80px), calc(100vw - 36px));
+  padding-inline: clamp(18px, 5.5vw, 44px);
+  padding-block-end: calc(var(--guardian-login-padding-y) / 2);
+}
+.forest-panel.is-retest .forest-panel-note {
+  font-size: calc(var(--guardian-text-body) - 4px);
+}
+.forest-precheck-summary {
+  margin-bottom: var(--forest-space-3);
+  padding: var(--forest-space-2);
+  border: 1px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  font-size: var(--guardian-login-links);
+}
+.forest-precheck-summary :is(h3, p, dd) {
+  margin: 0;
+}
+.forest-precheck-summary dl {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.forest-precheck-summary dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.forest-precheck-summary p {
+  color: var(--forest-muted);
+}
+.forest-panel.is-guardian-detail .forest-panel-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.forest-panel.is-friends :is(.forest-friend-close, .forest-friend-back) {
+  position: absolute;
+  inset-block-start: 4px;
+  width: 56px;
+  min-height: 56px;
+  z-index: 1;
+}
+.forest-panel.is-friends .forest-friend-close {
+  inset-inline-end: 4px;
+}
+.forest-panel.is-friends .forest-friend-back {
+  inset-inline-start: 4px;
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) {
+  /* 세 창 안의 설명·오류·동의 글자도 같은 배율로 */
+  --guardian-text-body: calc(var(--forest-text-small) * var(--guardian-login-scale));
+  --guardian-text-note: calc(var(--forest-text-small) * 0.8 * var(--guardian-login-scale));
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail)::backdrop {
+  background: rgb(20 47 40 / 22%);
+}
+/* 제목 가운데. 뒤로가기(←)는 왼쪽 위, 닫기(X)는 오른쪽 위 모서리: 세 창 같은 크기·자리.
+   누르는 자리 56px, 아이콘 24px, 아이콘이 모서리에서 20px 안쪽이라 버튼은 20 - (56 - 24) / 2 = 4px 안쪽. */
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head {
+  justify-content: center;
+  margin: 0 0 var(--guardian-login-group-gap);
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: var(--guardian-login-title);
+  line-height: 1.3;
+  text-align: center;
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head .forest-panel-iconbtn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 56px;
+  min-height: 56px;
+  margin: 0;
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head .forest-panel-back {
+  right: auto;
+  left: 4px;
+}
+.forest-panel:is(.is-start, .is-gate, .is-guardian, .is-guardian-detail) .forest-panel-head .forest-panel-iconbtn svg {
+  width: calc(24px * var(--guardian-login-scale));
+  height: calc(24px * var(--guardian-login-scale));
+}
+/* 제목 아래 설명: 작은 글자, 제목과 8px, 첫 입력칸과는 제목↔입력칸 간격 그대로 */
+.forest-panel:is(.is-start, .is-gate) .forest-start-note {
+  margin: calc(8px - var(--guardian-login-group-gap)) 0 var(--guardian-login-group-gap);
+  color: var(--forest-muted);
+  font-size: var(--guardian-text-note);
+  text-align: center;
+}
+/* 입력칸 사이 24px(라벨이 위로 올라가도 위 칸과 붙어 보이지 않게, 세 창 같게), 비밀번호↔로그인 32px (24 + 버튼 위 8). 입력칸·버튼 높이 64px, 글자 한 단계 크게 */
+.forest-panel:is(.is-start, .is-gate) .forest-account-form {
+  gap: var(--guardian-login-field-gap);
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form .forest-panel-primary {
+  min-height: var(--guardian-login-control-height);
+  margin-top: calc(var(--guardian-login-group-gap) - var(--guardian-login-field-gap));
+  font-size: var(--guardian-login-button);
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form .forest-float-field input {
+  height: var(--guardian-login-control-height);
+  font-size: var(--guardian-login-text);
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form .forest-float-field label {
+  font-size: var(--guardian-login-hint);
+}
+.forest-panel:is(.is-start, .is-gate) .forest-field-error {
+  text-align: center;
+}
+/* 보호자 비밀번호(숫자 4자리) 칸: 로그인 창 입력칸과 같은 크기·테두리·글자. 안내('숫자 4자리', '한 번 더 입력')는
+   칸 위에 따로, 왼쪽 정렬 작은 회녹색 글씨. 칸 안은 비워 둔다. */
+.forest-panel:is(.is-start, .is-gate) .forest-account-form .forest-pin-field {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form .forest-pin-field label {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--forest-muted);
+  font-size: var(--guardian-login-links);
+  font-weight: 600;
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form input.forest-pin-input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: var(--guardian-login-control-height);
+  padding: 0 16px;
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  color: var(--forest-ink);
+  font-size: var(--guardian-login-text);
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.2s ease;
+}
+.forest-panel:is(.is-start, .is-gate) .forest-account-form input.forest-pin-input:is(:focus, :focus-visible) {
+  border-color: var(--forest-action);
+  box-shadow: 0 0 0 1px var(--forest-action);
+  outline: none;
+}
+/* 아래 링크 줄: 로그인 버튼보다 눈에 덜 띄게 살짝 작고 연하게. 링크는 누르는 자리 48px(위아래 12px씩 글자 밖)이라
+   그만큼 위 여백에서 빼고 아래는 음수 여백으로 상쇄한다 — 남던 맨 아래 빈 공간의 원인. */
+.forest-panel .forest-start-links {
+  --link-line: 24px;
+  --link-pad: calc((var(--forest-touch) - var(--link-line)) / 2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--forest-space-1);
+  margin: calc(var(--guardian-login-links-gap) - var(--link-pad)) 0 calc(-1 * var(--link-pad));
+  color: var(--forest-muted);
+  font-size: var(--guardian-login-links);
+  line-height: var(--link-line);
+  opacity: 0.85;
+}
+.forest-panel.is-start .forest-start-links .forest-panel-link {
+  width: auto;
+  min-height: var(--forest-touch);
+  padding: 0 var(--forest-space-1);
+  font-size: inherit;
+  line-height: var(--link-line);
+}
+
+/* 플로팅 라벨 입력칸: 높이 56px, 좌우 여백 16px, 본문 크기. 처음엔 칸 안의 흐린 글자, 누르거나 내용이 있으면
+   작아지며 위 테두리 위로 올라간다(글자 뒤 배경으로 선이 끊긴다, 0.2초). 누르면 테두리·라벨이 초록. */
+.forest-panel .forest-float-field {
+  position: relative;
+}
+.forest-panel .forest-account-form .forest-float-field input {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: var(--forest-lesson-action-height);
+  padding: 0 16px;
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  /* 입력한 글자: 본문 크기, 500, 진한 초록 */
+  color: var(--forest-ink);
+  font-size: var(--guardian-text-body);
+  font-weight: 500;
+  transition: border-color 0.2s ease;
+}
+/* 누르면 초록 테두리(1px 그림자로 조금 굵게)가 포커스 표시를 대신한다 */
+.forest-panel .forest-account-form .forest-float-field input:is(:focus, :focus-visible) {
+  border-color: var(--forest-action);
+  box-shadow: 0 0 0 1px var(--forest-action);
+  outline: none;
+}
+.forest-panel .forest-account-form .forest-float-field label {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  padding: 0 4px;
+  overflow: hidden;
+  /* 선 위에서는 위 절반은 카드 색, 아래 절반은 칸 색이라 글자 뒤에서 선만 끊겨 보인다 */
+  background: linear-gradient(var(--forest-card) 50%, var(--forest-card-highlight) 50%);
+  /* 칸 안 흐린 글자: 본문보다 한 단계 작게, 400, 차분한 회녹색 */
+  color: var(--forest-muted);
+  font-size: var(--guardian-text-note);
+  font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0.8;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  transition: top 0.2s ease, transform 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+}
+.forest-panel .forest-account-form .forest-float-field input:is(:focus, :not(:placeholder-shown)) + label {
+  top: 0;
+  opacity: 1;
+  transform: translateY(-50%) scale(0.75);
+}
+.forest-panel .forest-account-form .forest-float-field input:focus + label {
+  color: var(--forest-action);
+}
+/* 비밀번호 칸: 오른쪽 끝 눈 버튼(누르는 자리 44px)으로 보이기·숨기기. 입력 글자가 아이콘 밑으로 들어가지 않게
+   오른쪽 안쪽 여백을 버튼 폭만큼 늘린다. */
+.forest-panel .forest-account-form .forest-float-field.has-reveal input {
+  padding-right: 56px;
+}
+.forest-panel .forest-float-field .forest-reveal {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--forest-button-radius);
+  background: none;
+  color: var(--forest-muted);
+  transform: translateY(-50%);
+}
+.forest-panel .forest-float-field .forest-reveal svg {
+  width: calc(22px * var(--guardian-login-scale));
+  height: calc(22px * var(--guardian-login-scale));
+}
+.forest-panel .forest-float-field .forest-reveal[aria-pressed='true'] {
+  color: var(--forest-action);
+}
+.forest-panel .forest-account-form .forest-float-field input[aria-invalid='true'] {
+  border-color: #945635;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forest-panel .forest-account-form .forest-float-field :is(input, label) {
+    transition: none;
+  }
+}
+
+/* 시작 보호자 로그인이 떠 있는 동안 뒤의 '시작하기' 버튼은 숨긴다 */
+#root:has(dialog.forest-panel.is-start[open]) .entrance-actions {
+  visibility: hidden;
+}
+
+/* 가입 동의 (회원가입 3단계, GuardianAccount.jsx SignupConsent): 맨 위 전체 동의, 얇은 선 아래 항목별 체크.
+   항목 줄은 왼쪽 정렬(체크와 글자), '보기'는 오른쪽 작은 밑줄 링크. 펼친 내용은 연두 바탕 작은 글자. */
+.forest-panel.is-start .forest-signup-consent {
+  display: grid;
+  gap: var(--forest-space-2);
+  text-align: left;
+}
+.forest-panel.is-start .forest-signup-consent input[type='checkbox'] {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--forest-action);
+}
+.forest-panel.is-start .forest-consent-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--forest-touch);
+  padding: 0 var(--forest-space-2);
+  border: 1.5px solid var(--forest-line);
+  border-radius: var(--forest-button-radius);
+  background: var(--forest-card-highlight);
+  color: var(--forest-ink);
+  font-size: var(--guardian-text-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+.forest-panel.is-start .forest-consent-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--forest-space-2);
+  list-style: none;
+}
+.forest-panel.is-start .forest-consent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--forest-space-1);
+}
+.forest-panel.is-start .forest-consent-row label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--forest-touch);
+  color: var(--forest-ink);
+  font-size: var(--guardian-text-note);
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.forest-panel.is-start .forest-consent-row strong {
+  color: var(--forest-action);
+  font-weight: 700;
+}
+.forest-panel.is-start .forest-consent-row .forest-consent-more {
+  flex: none;
+  width: auto;
+  min-height: var(--forest-touch);
+  padding: 0 var(--forest-space-1);
+  font-size: var(--guardian-text-note);
+}
+.forest-panel.is-start .forest-consent-detail {
+  margin: 0 0 var(--forest-space-1);
+  padding: var(--forest-space-2) var(--forest-space-3);
+  border-radius: var(--forest-button-radius);
+  background: #e8f0d9;
+  color: var(--forest-ink);
+  font-size: calc(var(--guardian-text-note) * 0.9);
+  line-height: 1.55;
+}
+.forest-panel.is-start .forest-consent-detail p + p {
+  margin-top: 6px;
+}
+/* 문의처: 가입하기 버튼 아래 가운데, 두 줄(보호책임자 / 문의처), 링크 글씨보다 한 단계 작게 */
+.forest-panel.is-start .forest-consent-contact {
+  display: grid;
+  gap: 2px;
+  margin: var(--forest-space-2) 0 0;
+  color: var(--forest-muted);
+  text-align: center;
+  line-height: 1.45;
+}
+/* 동의 단계: 가입하기 버튼을 동의 목록 쪽으로 조금 붙인다 */
+.forest-panel.is-start .forest-account-form:has(.forest-signup-consent) .forest-panel-primary {
+  margin-top: var(--forest-space-2);
+}
+
+/* 회원가입 단계 창 (계정 만들기 → 아이 이름 → 동의 → 보호자 비밀번호): 로그인 창과 같은 자리(정중앙)·너비. 높이는 고정하지 않고
+   내용만큼이라, 세 단계 모두 위(창 위 끝 ↔ 단계 점)와 아래(마지막 요소 ↔ 창 아래 끝) 여백이 같다.
+   제목은 로그인 창 제목과 같은 크기, 길면 두 줄을 고르게. */
+.forest-panel.is-start:has(> .forest-signup-top) {
+  /* 단계 점이 위에 더 있으니 위아래 여백은 로그인 창보다 조금 좁게 */
+  padding-block: calc(52px * var(--guardian-login-scale));
+}
+.forest-panel.is-start .forest-panel-head h2 {
+  text-wrap: balance;
+}
+.forest-panel .forest-signup-top {
+  display: grid;
+  justify-items: center;
+  gap: var(--forest-space-2);
+  margin: 0 0 var(--forest-space-2);
+}
+.forest-panel .forest-step-dots {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.forest-panel .forest-step-dots li {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--forest-line);
+}
+.forest-panel .forest-step-dots li[aria-current='step'] {
+  background: var(--forest-action);
+}
+/* 동의 단계의 회색 글씨: 보기는 로그인 창 아래 링크와 같은 크기, 문의처는 그보다 작게 */
+.forest-panel.is-start .forest-consent-row .forest-consent-more {
+  font-size: var(--guardian-login-links);
+}
+.forest-panel.is-start .forest-consent-contact {
+  font-size: calc(var(--guardian-login-links) * 0.85);
 }

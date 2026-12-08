@@ -1,6 +1,45 @@
 import assert from 'node:assert/strict'
+import { statSync } from 'node:fs'
 import test from 'node:test'
-import { narrate, stopNarration } from '../src/narration.js'
+import { narrate, stopNarration, voiceFor } from '../src/narration.js'
+import raonAudio from '../src/raon-audio.js'
+import storyNarratorAudio from '../src/story-narrator-audio.js'
+import { tales } from '../src/content.js'
+
+test('the updated Raon prompts resolve to bundled recordings', () => {
+  for (const line of [
+    '안녕! 나는 라온이야. 나랑 같이 놀자!',
+    '표정을 살펴보고 마음을 설명하는 말을 찾았어요!',
+    '편한 방법으로 표정을 연습하고 마음을 전했어요!',
+    '친구의 반응을 살펴보고 이야기를 나눴어요!',
+  ]) assert.ok(raonAudio[line], line)
+
+  for (const file of new Set(Object.values(raonAudio))) {
+    assert.match(file, /^[\w-]+\.mp3$/)
+    const asset = new URL('../public/audio/raon/' + file, import.meta.url)
+    assert.ok(statSync(asset).size > 0, file)
+  }
+})
+
+// todo: the tales keep dev/backend's sentences; the narrator recordings were made from learning-feedback's, so
+// the lines that differ have no recording yet (listed in the merge's voice diagnosis). Still run and reported.
+test('story pages, action outcomes and endings have bundled narration', { todo: '녹음 문장과 동화 문장이 다른 줄이 있음' }, () => {
+  for (const tale of Object.values(tales)) {
+    const narration = [
+      ...tale.pages,
+      ...(tale.finalPageReaction ? [tale.finalPageReaction] : []),
+      ...tale.actions.map((action) => action.event),
+      ...tale.talk.ends,
+    ]
+    for (const line of narration) {
+      const text = line.replaceAll('{친구}', '숲 친구')
+      const file = storyNarratorAudio[text]
+      assert.ok(file, text)
+      assert.ok(statSync(new URL('../public/audio/narrator/' + file, import.meta.url)).size > 0, file)
+    }
+    for (const line of tale.talk.replies) assert.equal(storyNarratorAudio['“' + line + '”'], undefined)
+  }
+})
 
 test('only the current audible line moves the guide’s mouth', (t) => {
   const lines = []
@@ -62,7 +101,7 @@ test('a recorded line animates the guide and falls back if playback is blocked',
     },
     SpeechSynthesisUtterance: class { constructor(text) { this.text = text } },
     speechSynthesis: {
-      getVoices: () => [],
+      getVoices: () => [{ lang: 'ko-KR', name: 'fake', localService: true }], // the voice list is loaded
       speak: (line) => spoken.push(line),
       cancel() {},
     },
@@ -87,4 +126,23 @@ test('a recorded line animates the guide and falls back if playback is blocked',
   narrate('안녕!', { recording: clip.url })
   await Promise.resolve()
   assert.equal(spoken[0].text, '안녕!')
+})
+
+test('a tale page without a recording is read with the friend name the screen shows', () => {
+  const page = '{친구}가 미끄럼틀 앞에 섰어요.'
+  const key = page.replaceAll('{친구}', '숲 친구')
+  for (const name of ['라온이', '보리', '별이']) {
+    const { recording, speak } = voiceFor(key, { narrator: true, voice: 'lion', spoken: page.replaceAll('{친구}', name) })
+    assert.equal(recording, undefined)
+    assert.equal(speak, name + '가 미끄럼틀 앞에 섰어요.')
+    assert.doesNotMatch(speak, /숲 ?친구/)
+  }
+})
+
+test('a recorded tale page still plays its clip, and a failed clip falls back to the named line', () => {
+  const [key] = Object.entries(storyNarratorAudio).find(([line]) => line.includes('숲 친구'))
+  const spoken = key.replaceAll('숲 친구', '라온이')
+  const { recording, speak } = voiceFor(key, { narrator: true, spoken })
+  assert.match(recording, /audio\/narrator\/[\w-]+\.mp3$/)
+  assert.equal(speak, spoken)
 })

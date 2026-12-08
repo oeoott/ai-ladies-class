@@ -1,37 +1,53 @@
-/* The picture-book objects share the clearing with the selected companion. */
+/* Lesson 3 scene. The tale picture fills the whole scene (App.jsx .tale-landscape), so the friend, the props and
+   the friend's speech bubble are placed on the scene itself (.immersive-scene, the picture's box), not inside the
+   diorama: the diorama only keeps their room in the layout. The card can grow or move without lifting the
+   friend off the ground or moving a prop off its place in the picture.
+   Positions and sizes are given in the tale picture's own pixels (below) and turned into screen pixels with the
+   picture's scale and offset on this screen (--pic-k, --pic-x, --pic-y, set by TaleScene from the picture's
+   object-fit: cover, object-position and its mirror/zoom, again on every resize or turn), so on every screen they
+   stay on the same part of the picture (a phone held sideways draws them smaller, --pic-ks). TaleScene also moves
+   the picture (object-position) just enough to keep each tale's ground and places on the screen, puts anything
+   that would be off the screen or off the ground on the nearest ground (--shift-x/y), and moves a prop the card
+   would cover sideways on the same ground line (taleLayout.js). The friend stands with its paws on the
+   sand or earth (never on the water or the stepping stones), on the open ground left of the card (landscape) or
+   below it (portrait), and the props stand one or two steps from it, so they read as one group. Every prop the
+   story is about is at least as big as the friend's head, except three: the letter flown far off to the hills
+   (small: far away), the acorn lamp (a little narrower than the top block, on the tower or fallen) and the
+   butterfly (small and light).
+   Nothing overlaps:
+   friend, props, speech bubble and card (e2e tale-look measures the visible part of each picture). Only these
+   overlaps are part of a scene: the bubble's tail at the friend, the butterfly hiding under the leaf (2장) and
+   sitting on the flower (꽃을 내밀어요). */
+/* The zoomed, shifted tale picture reaches past the scene's edges: clip it there, so it does not make the page
+   scroll (the card still can, when it is taller than the screen). */
+.immersive-scene:has(> .tale-landscape) {
+  overflow: clip;
+}
 .tale-figure {
   width: 100%;
-  /* Long speech must wrap inside the illustration column, not widen its implicit grid track. */
-  min-width: 0;
-  grid-template-columns: minmax(0, 1fr);
 }
+/* Screen place of a picture point: --pic-x/y plus the point times --pic-k. Sizes use --pic-ks, the same as --pic-k
+   unless the friend would be too big for the screen (TaleScene); then everything is drawn smaller around the
+   friend's feet (--au: the middle of the friend, --cast-v: its feet), so the props keep their places to it. */
 .tale-diorama {
-  position: relative;
+  --au: calc(var(--cast-u, 270) + var(--cast-h, 423) * 0.3975);
+  --av: var(--cast-v, 1000);
   width: min(100%, 620px);
   height: clamp(260px, 50vh, 540px);
-  container-type: inline-size;
   isolation: isolate;
 }
+/* The friend: 80% of its first size (--cast-h), its paws where --cast-u and --cast-v put them for each tale and
+   orientation (picture pixels; a new emotion without its own layout stands bottom left). */
 .tale-cast {
   position: absolute;
   z-index: 1;
-  left: 0;
-  bottom: 2%;
-  width: 62%;
-  height: 90%;
+  left: calc(var(--pic-x, 0px) + (var(--au) * var(--pic-k, 0.77) + (var(--cast-u, 270) - var(--au)) * var(--pic-ks, 0.77)) * 1px
+    + var(--shift-x, 0px));
+  bottom: calc(100% - var(--pic-y, 0px) - var(--av) * var(--pic-k, 0.77) * 1px - var(--shift-y, 0px));
+  height: calc(var(--cast-h, 423) * var(--pic-ks, 0.77) * 1px);
+  aspect-ratio: 252 / 317; /* the friend picture's view box, so the picture fills the box */
   display: grid;
   align-items: end;
-}
-/* The friend and the props 15% larger than the diorama box (the friend ends up about 71% × 103%, the size the
-   front-end layout also aims for with a 70% × 100% box): the most that still keeps clear of the card in landscape
-   and portrait (e2e tale-look checks overlap 0). `scale` leaves each prop's own transform alone. */
-.tale-cast {
-  scale: 1.15;
-  transform-origin: left bottom;
-}
-.tale-props {
-  scale: 1.15;
-  transform-origin: center bottom;
 }
 .tale-cast > .edu-portrait {
   height: 100%;
@@ -39,141 +55,94 @@
 }
 .tale-props {
   position: absolute;
-  inset: 3% 0 5% 44%;
+  inset: 0;
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #563d323b);
 }
+/* Every prop box has its picture's shape (aspect-ratio), so the picture fills it; its place and height come
+   from the layout below, in picture pixels. */
 .tale-props > span {
   position: absolute;
+  left: calc(var(--pic-x, 0px) + (var(--au) * var(--pic-k, 0.77) + (var(--u, 0) - var(--au)) * var(--pic-ks, 0.77)) * 1px
+    + var(--shift-x, 0px));
+  bottom: calc(100% - var(--pic-y, 0px) - (var(--av) * var(--pic-k, 0.77) + (var(--v, 0) - var(--av)) * var(--pic-ks, 0.77)) * 1px
+    - var(--shift-y, 0px));
+  height: calc(var(--h, 0) * var(--pic-ks, 0.77) * 1px);
   display: block;
-}
-.tale-props > span,
-.tale-pinwheel {
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
 }
+
+/* 기쁨: the postbox beside the friend. The letter flies by the friend (1-3장), then far off toward the hills
+   (언덕으로 날려요, small: far away) or lies in front of the postbox (우체통에 넣어요). */
 .tale-plane {
   z-index: 2;
-  width: 33%;
-  aspect-ratio: 1.5;
+  aspect-ratio: 1.48;
   background-image: url('./assets/tale-objects/plane.webp');
 }
 [data-page='1'] .tale-plane {
-  left: 12%;
-  bottom: 27%;
-  width: 29%;
+  aspect-ratio: 1.39;
   background-image: url('./assets/tale-objects/letter.webp');
 }
 [data-page='2'] .tale-plane {
-  bottom: 43%;
-  left: 15%;
+  transform: rotate(-6deg);
 }
 [data-page='3'] .tale-plane {
-  bottom: 50%;
-  left: 20%;
-  transform: rotate(-10deg);
+  transform: rotate(-12deg);
 }
-
+[data-world='joy'][data-outcome='0'] .tale-plane {
+  transform: rotate(-22deg);
+}
+[data-world='joy'][data-outcome='1'] .tale-plane {
+  transform: none;
+}
 .tale-postbox {
-  width: 39%;
-  height: 38%;
-  left: 60%;
-  bottom: 1%;
+  aspect-ratio: 0.9;
   background-image: url('./assets/tale-objects/postbox.webp');
   background-position: bottom;
 }
-.tale-windmill {
-  left: 27%;
-  bottom: 7%;
-  width: 2.3%;
-  height: 25%;
-  background-color: #987348;
-  border-radius: 4px;
-}
-.tale-pinwheel {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 16cqi;
-  height: 16cqi;
-  background-image: url('./assets/tale-objects/pinwheel.webp');
-  transform: translate(-50%, -50%) rotate(16deg);
-}
-[data-world='joy'][data-outcome='0'] .tale-plane {
-  left: 30%;
-  bottom: 36%;
-  transform: rotate(-27deg);
-}
-[data-world='joy'][data-outcome='1'] .tale-plane {
-  left: 67%;
-  bottom: 18%;
-  transform: rotate(58deg) scale(0.7);
-}
 
+/* 슬픔: the blocks and the acorn lamp in one place on the creek's sand bank: a tower (1-2장, 다시 쌓기),
+   or the same blocks fallen in a heap there (3장 to 쉬기). The mat lies beside the friend (곁에서 쉬기). */
 .tale-props > .tale-block {
-  height: 12%;
   background-size: 100% 100%;
 }
 .block-base {
-  width: 50%;
-  left: 25%;
-  bottom: 5%;
+  aspect-ratio: 2.26;
   background-image: url('./assets/tale-objects/oak-block.webp');
 }
 .block-middle {
-  width: 40%;
-  left: 30%;
-  bottom: 15.5%;
+  aspect-ratio: 1.68;
   background-image: url('./assets/tale-objects/sage-block.webp');
 }
 .block-cap {
-  width: 33%;
-  left: 33.5%;
-  bottom: 26%;
+  aspect-ratio: 1.61;
   background-image: url('./assets/tale-objects/coral-block.webp');
 }
 .tale-beacon {
-  width: 22%;
-  height: 15%;
-  bottom: 36.5%;
-  left: 39%;
+  aspect-ratio: 0.82;
   background-image: url('./assets/tale-objects/acorn-light.webp');
   background-position: bottom;
-  transform-origin: bottom center;
   filter: saturate(0.55) brightness(0.7);
 }
 [data-page='2'] .tale-beacon,
 [data-world='sad'][data-outcome='1'] .tale-beacon {
   filter: drop-shadow(0 0 7px #ffdc75);
 }
-[data-page='1'] .tale-beacon {
-  left: 12%;
-  bottom: 2%;
-  transform: rotate(-9deg);
-}
 [data-page='3']:not([data-outcome='1']) .block-middle {
-  left: 62%;
-  bottom: 2%;
-  transform: rotate(12deg);
+  transform: rotate(-2deg);
 }
 [data-page='3']:not([data-outcome='1']) .block-cap {
-  left: 9%;
-  bottom: 1%;
-  transform: rotate(-15deg);
+  transform: rotate(-6deg);
 }
 [data-page='3']:not([data-outcome='1']) .tale-beacon {
-  bottom: 3%;
-  left: 49%;
   transform: rotate(-70deg);
 }
 .tale-mat {
-  bottom: 0;
-  left: -19%;
-  width: 83%;
-  height: 20%;
+  aspect-ratio: 1.59;
   background-image: url('./assets/tale-objects/mat.webp');
-  background-size: 100% 100%;
+  background-size: 100% 100% !important;
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -181,174 +150,146 @@
   transform: scaleX(1);
 }
 
+/* 놀람: the flower and the stones on one side of the friend, the big leaf on the other, by the stone wall.
+   The butterfly hides under the leaf (2장), flutters up (3장), rests on the wall (돌담에서 바라봐요) or on the
+   flower (꽃을 내밀어요). */
 .tale-leaf {
   z-index: 1;
-  left: 55%;
-  bottom: 25%;
-  width: 43%;
-  height: 29%;
+  aspect-ratio: 1.05;
   background-image: url('./assets/tale-objects/leaf.webp');
-  transform: rotate(-15deg);
+  transform: rotate(-6deg);
 }
 .tale-butterfly {
   z-index: 2;
-  width: 32%;
-  height: 18%;
-  bottom: 31%;
-  left: 61%;
+  aspect-ratio: 1.28;
   background-image: url('./assets/tale-objects/butterfly.webp');
-  transform: rotate(-13deg) scale(0.14);
+  transform: rotate(-6deg);
 }
 [data-page='1'] .tale-butterfly {
   opacity: 0;
 }
 [data-page='2'] .tale-butterfly {
-  bottom: 39%;
-  left: 61%;
-  transform: rotate(-13deg) scale(0.55);
   z-index: 0;
 }
-[data-page='3'] .tale-butterfly {
-  bottom: 59%;
-  left: 47%;
-  transform: rotate(-13deg);
+[data-world='surprise'][data-outcome='0'] .tale-butterfly {
+  transform: rotate(6deg);
 }
 .tale-flower {
-  left: 10%;
-  bottom: 0;
-  height: 29%;
-  width: 35%;
+  aspect-ratio: 0.71;
   background-image: url('./assets/tale-objects/cosmos.webp');
   background-position: bottom;
 }
 .tale-rocks {
-  width: 37%;
-  height: 16%;
-  left: 54%;
-  bottom: 0;
+  aspect-ratio: 1.48;
   background-image: url('./assets/tale-objects/rocks.webp');
   background-position: bottom;
 }
-[data-world='surprise'][data-outcome='0'] .tale-butterfly {
-  bottom: 47%;
-  left: 66%;
-  transform: rotate(12deg) scale(0.84);
-}
-[data-world='surprise'][data-outcome='1'] .tale-butterfly {
-  bottom: 27%;
-  left: 12%;
-  transform: rotate(-21deg) scale(0.86);
-}
-[data-world='surprise'][data-outcome='1'] .tale-flower {
-  height: 34%;
-}
 
-.tale-cloud-stairs {
-  bottom: 7%;
-  left: 24%;
-  width: 66%;
-  height: 33%;
-  background-image: url('./assets/tale-objects/stairs.webp');
-  background-position: bottom;
-}
+/* 화남: 구름이 stands in front of the slide (it flies in on 2장) and steps
+   aside when the friend says it is their turn. 나뭇잎 차례표: both ginkgo leaves, 1 and 2, on the ground.
+   The ending puts it where its sentence says, whichever action came before (data-ending, the '조금 더' choice):
+   ① '미끄럼틀 쪽으로 걸어갔어요' in front of the slide, ② '미끄럼틀로 갔어요' toward the steps (portrait: on them;
+   landscape: up the slide, the steps being behind the card). */
 .tale-cloud-friend {
-  width: 29%;
-  height: 18%;
-  left: 73%;
-  bottom: 42%;
+  aspect-ratio: 1.37;
   background-image: url('./assets/tale-objects/cloud.webp');
 }
 [data-page='1'] .tale-cloud-friend {
   opacity: 0;
-  transform: translate(12%, -19%);
-}
-[data-page='2'] .tale-cloud-friend {
-  left: 53%;
-}
-[data-page='3'] .tale-cloud-friend {
-  left: 30%;
-  bottom: 18%;
-}
-[data-world='anger'][data-outcome] .tale-cloud-friend {
-  left: 67%;
-  bottom: 31%;
+  transform: translate(40%, -40%);
 }
 .tale-turn {
   display: grid !important;
   place-content: center;
-  width: 25%;
+  box-sizing: border-box;
   aspect-ratio: 1;
-  bottom: 1%;
-  left: 3%;
-  padding-bottom: 10%;
-  color: #49381f;
+  padding-bottom: 0.9em;
+  color: var(--forest-ink);
   background-image: url('./assets/tale-objects/ginkgo.webp');
-  font: 400 clamp(16px, 4cqi, 30px)/1 var(--display);
+  font: var(--display-weight) var(--forest-text-title) / 1 var(--display);
   transform: rotate(-8deg);
   opacity: 0;
 }
 .tale-turn.next-leaf {
-  left: 31%;
-  bottom: -3%;
   transform: rotate(7deg);
 }
-[data-world='anger'][data-outcome] .first-leaf,
-[data-world='anger'][data-outcome='1'] .next-leaf {
+[data-world='anger'][data-outcome='1'] .tale-turn {
   opacity: 1;
 }
-[data-world='anger'][data-outcome='0'] .tale-cast {
-  transform: translateX(11%);
-}
 
-/* ---- Layout with the 15% larger friend and props ----
-   The friend now reaches about 66% of the diorama's width, so every prop sits to its right (67-105%),
-   stacked up and down where they would touch, and nothing overlaps: friend, props and card
-   (e2e tale-look measures the visible part of each picture). Only these overlaps are part of a scene:
-   the pinwheel on its pole, the letter going into the postbox, the butterfly hiding under the leaf (2장)
-   and sitting on the flower, the friend sitting on the mat. Where moving was not enough, that scene's
-   props are smaller (`scale`): the pinwheel, the fallen lighthouse blocks, the turn leaves. */
-.tale-diorama[data-world] .tale-cast {
-  transform: none; /* 화남 결과 1: the friend no longer steps right, it would cover the slide steps */
+/* ---- Where everything stands, per tale, in the tale picture's own pixels (1536x1024, mirrored as shown) ----
+   --u: left edge, --v: bottom (feet) from the picture's top, --h: height; the friend --cast-u/v/h. Generated from
+   the iPad layout (landscape 1180x820, portrait 820x1180), so the iPad looks as before. 슬픔: the friend's feet (the
+   anchor) in the middle of the sand, halfway between the waterline and the bottom (not at its bottom edge), every
+   prop moved up with it; feet stay at least 8% of the screen above its bottom (taleLayout.FOOT_ROOM). */
+.tale-diorama[data-world='joy'] { --cast-h: 352.8; --cast-u: 568.2; --cast-v: 906.3; }
+.tale-diorama[data-world='joy'] .tale-postbox { --u: 396.4; --v: 888.7; --h: 166.5; }
+.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { --u: 365.3; --v: 691; --h: 116.6; }
+.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 375.7; --v: 659.8; --h: 108.2; }
+.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 380.9; --v: 628.6; --h: 108.2; }
+.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 370.4; --v: 472.5; --h: 31.2; }
+.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 391.3; --v: 950; --h: 108.2; }
+.tale-diorama[data-world='sad'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 927.7; }
+.tale-diorama[data-world='sad'] .tale-mat { --u: 76.2; --v: 921.5; --h: 119.9; }
+.tale-diorama[data-world='sad'] .block-base { --u: 618.1; --v: 934.0; --h: 72.4; }
+.tale-diorama[data-world='sad'] .block-middle { --u: 633.2; --v: 866.6; --h: 77.4; }
+.tale-diorama[data-world='sad'] .block-cap { --u: 643.2; --v: 794.2; --h: 69.9; }
+.tale-diorama[data-world='sad'] .tale-beacon { --u: 649.4; --v: 729.2; --h: 122.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 752; --v: 934.0; --h: 72.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 924; --v: 934.0; --h: 69.9; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1045; --v: 934.0; --h: 77.4; }
+.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 625; --v: 932; --h: 122.4; }
+.tale-diorama[data-world='surprise'] { --cast-h: 423.3; --cast-u: 268.5; --cast-v: 920.3; }
+.tale-diorama[data-world='surprise'] .tale-flower { --u: 106.1; --v: 749.3; --h: 199.8; }
+.tale-diorama[data-world='surprise'] .tale-rocks { --u: 112.4; --v: 861.7; --h: 87.4; }
+.tale-diorama[data-world='surprise'] .tale-leaf { --u: 615.6; --v: 874.2; --h: 172.3; }
+.tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { --u: 686.8; --v: 811.7; --h: 22.5; }
+.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { --u: 686.8; --v: 811.7; --h: 22.5; }
+.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 633.2; --v: 606.9; --h: 109.9; }
+.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 633.2; --v: 660.6; --h: 109.9; }
+.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 87.4; --v: 675.6; --h: 112.4; }
+.tale-diorama[data-world='anger'] { --cast-h: 325.6; --cast-u: 594.6; --cast-v: 812; }
+.tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
+.tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 440.9; --v: 812.7; --h: 107.6; }
+.tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 855.9; --v: 735.8; --h: 101.8; }
+.tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 855.9; --v: 630.2; --h: 101.8; }
+.tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 599.4; --v: 955; --h: 139.3; }
+.tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 748.3; --v: 955; --h: 139.3; }
+@media (orientation: portrait) {
+  .tale-diorama[data-world='joy'] { --cast-h: 204.6; --cast-u: 1125.9; --cast-v: 776.8; }
+  .tale-diorama[data-world='joy'] .tale-postbox { --u: 1010.2; --v: 723.2; --h: 97.6; }
+  .tale-diorama[data-world='joy'][data-page='1'] .tale-plane { --u: 995.8; --v: 614.7; --h: 68.7; }
+  .tale-diorama[data-world='joy'][data-page='2'] .tale-plane { --u: 995.8; --v: 600.2; --h: 65.1; }
+  .tale-diorama[data-world='joy'][data-page='3'] .tale-plane { --u: 1003; --v: 578.6; --h: 65.1; }
+  .tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { --u: 919.9; --v: 452; --h: 18.8; }
+  .tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { --u: 1003; --v: 780; --h: 63.7; }
+  .tale-diorama[data-world='sad'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 897.2; }
+  .tale-diorama[data-world='sad'] .tale-mat { --u: 806.2; --v: 893.6; --h: 71.2; }
+  .tale-diorama[data-world='sad'] .block-base { --u: 1240.1; --v: 889.3; --h: 46; }
+  .tale-diorama[data-world='sad'] .block-middle { --u: 1250.5; --v: 846.7; --h: 49.5; }
+  .tale-diorama[data-world='sad'] .block-cap { --u: 1256.6; --v: 800.7; --h: 44.2; }
+  .tale-diorama[data-world='sad'] .tale-beacon { --u: 1260.9; --v: 759.9; --h: 77.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { --u: 1148.9; --v: 902.3; --h: 46; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { --u: 1162; --v: 853.6; --h: 44.2; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { --u: 1266.1; --v: 902.3; --h: 49.5; }
+  .tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { --u: 1276.5; --v: 845.9; --h: 77.2; }
+  .tale-diorama[data-world='surprise'] { --cast-h: 245.6; --cast-u: 945; --cast-v: 940.9; }
+  .tale-diorama[data-world='surprise'] .tale-flower { --u: 780.1; --v: 763.7; --h: 121.4; }
+  .tale-diorama[data-world='surprise'] .tale-rocks { --u: 784.5; --v: 833.1; --h: 52; }
+  .tale-diorama[data-world='surprise'] .tale-leaf { --u: 1196.7; --v: 807; --h: 108.4; }
+  .tale-diorama[data-world='surprise'][data-page='1'] .tale-butterfly { --u: 1244.4; --v: 763.7; --h: 13.9; }
+  .tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { --u: 1244.4; --v: 763.7; --h: 13.9; }
+  .tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { --u: 1208; --v: 669.9; --h: 71.2; }
+  .tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { --u: 1242.7; --v: 669.9; --h: 71.2; }
+  .tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { --u: 769.7; --v: 713.3; --h: 71.2; }
+  .tale-diorama[data-world='anger'] { --cast-h: 204.6; --cast-u: 1084.7; --cast-v: 780; }
+  .tale-diorama[data-world='anger'] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-outcome='0'] .tale-cloud-friend { --u: 1294.5; --v: 737.6; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-ending] .tale-cloud-friend { --u: 911.2; --v: 730.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'][data-ending='1'] .tale-cloud-friend { --u: 1301.7; --v: 636.4; --h: 79.5; }
+  .tale-diorama[data-world='anger'] .tale-turn.first-leaf { --u: 1254.7; --v: 782; --h: 90.4; }
+  .tale-diorama[data-world='anger'] .tale-turn.next-leaf { --u: 1352.3; --v: 782; --h: 90.4; }
 }
-/* 기쁨: pinwheel and postbox on the ground, the letter flies above them. */
-.tale-diorama[data-world='joy'] .tale-postbox { left: 63%; }
-.tale-diorama[data-world='joy'] .tale-windmill { left: 52%; }
-.tale-diorama[data-world='joy'] .tale-pinwheel { width: 10cqi; height: 10cqi; }
-.tale-diorama[data-world='joy'][data-page='1'] .tale-plane { left: 45%; bottom: 54%; }
-.tale-diorama[data-world='joy'][data-page='2'] .tale-plane { left: 46%; bottom: 60%; }
-.tale-diorama[data-world='joy'][data-page='3'] .tale-plane { left: 51%; bottom: 63%; }
-.tale-diorama[data-world='joy'][data-outcome='0'] .tale-plane { left: 61%; bottom: 64%; }
-.tale-diorama[data-world='joy'][data-outcome='1'] .tale-plane { left: 70%; bottom: 18%; } /* into the postbox */
-/* 슬픔: the lighthouse right of the friend. 1장: the lamp is already on top, still unlit (2장 lights it).
-   Fallen (3장, 상황, 행동, 쉬기 결과): the pieces lie in two rows, a little smaller. */
-.tale-diorama[data-world='sad'] .block-base { left: 45%; }
-.tale-diorama[data-world='sad'] .block-middle { left: 50%; }
-.tale-diorama[data-world='sad'] .block-cap { left: 54%; }
-.tale-diorama[data-world='sad'] .tale-beacon { left: 59%; bottom: 36.5%; transform: none; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) :is(.tale-block, .tale-beacon) { scale: 0.75; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-base { left: 36%; bottom: 6.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-middle { left: 38%; bottom: -4.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .block-cap { left: 70%; bottom: -4.5%; }
-.tale-diorama[data-world='sad'][data-page='3']:not([data-outcome='1']) .tale-beacon { left: 88.5%; bottom: 14.5%; transform: rotate(-70deg); }
-/* 놀람: flower and stones on the ground, the leaf above them, the butterfly higher still. */
-.tale-diorama[data-world='surprise'] .tale-flower { left: 40%; }
-.tale-diorama[data-world='surprise'] .tale-rocks { left: 70%; }
-.tale-diorama[data-world='surprise'] .tale-leaf { left: 60%; bottom: 34%; }
-.tale-diorama[data-world='surprise'][data-page='2'] .tale-butterfly { left: 66%; bottom: 48%; }
-.tale-diorama[data-world='surprise'][data-page='3'] .tale-butterfly { bottom: 69%; }
-.tale-diorama[data-world='surprise'][data-outcome='0'] .tale-butterfly { left: 66%; bottom: 68%; }
-/* The flower the friend holds out sits 3% further right so it clears the friend in the equal-column layout. */
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-flower { left: 43%; }
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-butterfly { left: 45%; bottom: 27%; } /* on the flower */
-.tale-diorama[data-world='surprise'][data-outcome='1'] .tale-leaf { left: 63%; bottom: 51%; }
-/* 화남: the cloud steps a little higher on the right, 구름이 above them, the turn leaves smaller below. */
-.tale-diorama[data-world='anger'] .tale-cloud-stairs { left: 41%; bottom: 15%; }
-.tale-diorama[data-world='anger'][data-page='2'] .tale-cloud-friend { left: 56%; bottom: 54%; }
-.tale-diorama[data-world='anger'][data-page='3'] .tale-cloud-friend { left: 60%; bottom: 47%; }
-.tale-diorama[data-world='anger'][data-outcome] .tale-cloud-friend { left: 72%; bottom: 53%; }
-.tale-diorama[data-world='anger'] .tale-turn { scale: 0.64; }
-.tale-diorama[data-world='anger'] .tale-turn.first-leaf { left: 40%; bottom: -6%; }
-.tale-diorama[data-world='anger'] .tale-turn.next-leaf { left: 60%; bottom: -7%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .tale-plane,
@@ -358,25 +299,13 @@
   .tale-beacon,
   .tale-mat,
   .tale-flower,
-  .tale-cloud-friend,
-  .tale-cast {
+  .tale-cloud-friend {
     transition:
       left 0.72s ease-in-out,
       bottom 0.72s ease-in-out,
+      height 0.65s,
       transform 0.72s ease-in-out,
-      opacity 0.45s,
-      height 0.65s;
-  }
-  [data-world='joy'][data-outcome='0'] .tale-pinwheel {
-    animation: tale-breeze 1.2s ease-out both;
-  }
-  [data-paused='true'] * {
-    animation-play-state: paused !important;
-  }
-  @keyframes tale-breeze {
-    to {
-      transform: translate(-50%, -50%) rotate(156deg);
-    }
+      opacity 0.45s;
   }
 }
 @media (max-aspect-ratio: 1/1), (max-width: 650px) {
@@ -409,6 +338,12 @@
   background: radial-gradient(closest-side, color-mix(in srgb, var(--forest-ink) 24%, transparent), transparent);
 }
 
+/* The card is drawn above the friend and the props: where a prop has nowhere else to go (a phone held sideways), the
+   card covers it, never the other way round. */
+.edu-board:has(.tale-figure) .edu-paper {
+  position: relative;
+  z-index: 2;
+}
 /* The tale card: opaque card colour, ink text, body size with roomy lines (contrast 10:1, e2e tale-look).
    It holds the title, the question, '내가 한 말', the choices and the guidance; the friend's words are in
    the speech bubble below. */
@@ -445,12 +380,64 @@
 .edu-board:has(.tale-figure) .edu-paper .edu-note {
   max-width: 34em;
   color: var(--forest-muted);
-  font-size: 0.95rem;
+  font-size: var(--forest-text-small);
   font-weight: 600;
   line-height: 1.6;
 }
 .edu-board:has(.tale-figure) .edu-choices {
   gap: 12px;
+}
+/* For the child's hands and eyes: choices in 18px letters, every choice and button at least 56px tall.
+   '다른 방법 해 보기' and '조금 더 이야기하기' are secondary buttons (the existing outline style). */
+.edu-board:has(.tale-figure) :is(.edu-reply, .edu-primary, .edu-secondary) {
+  min-height: 56px;
+}
+.edu-board:has(.tale-figure) .edu-reply {
+  padding: 12px 18px;
+  font-size: var(--forest-text-small);
+}
+/* '내가 한 말': the child's own words as a quote card right under the story, on the left and as wide as its words,
+   in the colours of a chosen answer (.edu-choice.is-selected), body size, with a small tail at its lower left
+   corner (from the child). */
+.edu-board:has(.tale-figure) .edu-paper .edu-said {
+  position: relative;
+  align-self: flex-start;
+  display: grid;
+  gap: 2px;
+  max-width: min(34em, 88%);
+  padding: 10px 20px 12px;
+  border: 1.5px solid var(--edu-green);
+  border-radius: var(--forest-card-radius);
+  border-bottom-left-radius: 6px;
+  background: #edf5ec;
+  color: var(--forest-ink);
+  font-size: var(--forest-body-size);
+  font-weight: 700;
+  line-height: 1.6;
+}
+/* Two buttons at the bottom of the card ('동화 놀이 마치기' or '친구와 대화하기', then the secondary one): one row,
+   the same height. Where the card is too narrow for both, each takes the full width, one above the other. A
+   single button stays on the left as before. */
+.edu-board:has(.tale-figure) .edu-task {
+  container-type: inline-size;
+}
+.edu-board:has(.tale-figure) .edu-button-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+.edu-board:has(.tale-figure) .edu-button-row > button {
+  align-self: stretch;
+}
+@container (max-width: 420px) {
+  .edu-board:has(.tale-figure) .edu-button-row {
+    flex-direction: column;
+  }
+}
+.edu-board:has(.tale-figure) .edu-said-label {
+  color: var(--forest-muted);
+  font-size: var(--forest-text-small);
+  font-weight: 600;
 }
 .edu-board:has(.tale-figure) .edu-story-voice {
   display: flex;
@@ -459,26 +446,194 @@
   gap: 20px;
 }
 
-/* What the friend says: a speech bubble right above the friend's head. Its centre lines up with the centre of
-   the friend's head (35.6% of the diorama width for every friend, both orientations), and its tail points
-   straight down from the middle of its lower edge. Prompt size, roomy padding; at most 71% of the row wide so
-   it stays inside the column and a tale line fits in two lines. It is in normal flow above the diorama, so it
-   never covers the card or the props (e2e tale-look measures it). */
-.tale-speech-row {
-  width: min(100%, 620px);
-  display: block;
+
+/* Lesson 3 talk on one screen (StoryTalk): one turn at a time. Dots for how many talks there are and which one
+   this is, with whose turn it is ('내 차례' / '라온 차례'); my words in the big bubble at the bottom of the card
+   (a child's face on its left, dashed and empty until I answer), the choices right above it, then
+   '말로 답하기' and '그만할래요' in the same place every turn. Whose turn: a stronger edge on that bubble and the
+   other one a little paler. No blinking, no movement; a short fade only when motion is welcome. */
+.edu-board:has(.tale-figure) .edu-talk {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
+.edu-board:has(.tale-figure) .edu-talk-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.edu-board:has(.tale-figure) .edu-talk-dots {
+  display: flex;
+  gap: 8px;
+}
+.edu-board:has(.tale-figure) .edu-talk-dots > span {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid var(--edu-green);
+  border-radius: var(--forest-pill-radius);
+}
+.edu-board:has(.tale-figure) .edu-talk-dots > span.is-done {
+  background: var(--edu-green);
+}
+.edu-board:has(.tale-figure) .edu-talk-turn {
+  padding: 4px 16px;
+  border: 2px solid var(--edu-green);
+  border-radius: var(--forest-pill-radius);
+  background: #edf5ec;
+  color: var(--edu-green);
+  font-size: var(--forest-text-small);
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* 18px or more for everything the child reads or taps in the talk. */
+.edu-board:has(.tale-figure) .edu-talk .edu-prompt {
+  margin: 0;
+  font-size: var(--forest-text-body);
+}
+.edu-board:has(.tale-figure) .edu-talk button {
+  font-size: var(--forest-text-small);
+}
+.edu-board:has(.tale-figure) .edu-talk-help {
+  align-self: flex-start;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  min-height: 72px;
+  margin: 0;
+  padding: 12px 22px 12px 16px;
+  border: 2px solid var(--edu-line);
+  border-radius: var(--forest-card-radius);
+  border-bottom-left-radius: 6px;
+  background: #edf5ec;
+  color: var(--forest-ink);
+  font-size: var(--forest-prompt-size);
+  font-weight: 700;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-empty {
+  border-style: dashed;
+  background: transparent;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-turn {
+  border: 3px solid var(--edu-green);
+  opacity: 1;
+}
+.edu-board:has(.tale-figure) .edu-talk-mine.is-turn.is-empty {
+  border-style: dashed;
+}
+.edu-board:has(.tale-figure) .edu-talk[data-turn='end'] .edu-talk-mine {
+  opacity: 1;
+}
+.edu-board:has(.tale-figure) .edu-talk-words {
+  display: grid;
+  gap: 2px;
+}
+.edu-board:has(.tale-figure) .edu-talk-listening {
+  color: var(--edu-green);
+  font-size: var(--forest-text-small);
+}
+.edu-board:has(.tale-figure) .edu-talk-face {
+  display: grid;
+  flex: none;
+  color: var(--edu-green);
+}
+.edu-board:has(.tale-figure) .edu-talk-note {
+  margin: 0;
+  font-size: var(--forest-text-small);
+}
+.tale-speech.is-rest {
+  opacity: 0.72;
+}
+/* A phone held sideways: the talk keeps its bottom buttons on the screen (tighter gaps, a lower bubble, the two
+   choices side by side). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-board:has(.tale-figure) .edu-talk {
+    gap: 6px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-mine {
+    min-height: 48px;
+    padding-block: 6px;
+    font-size: var(--forest-text-body);
+  }
+  .edu-board:has(.tale-figure) .edu-talk-choices {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-choices > button {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding-inline: 12px;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-actions {
+    flex-direction: row;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-actions > button {
+    flex: 1 1 auto;
+  }
+  .edu-board:has(.tale-figure) .edu-talk-turn {
+    padding-block: 0;
+  }
+  .edu-board:has(.tale-figure) .edu-talk .edu-prompt {
+    font-size: var(--forest-text-body);
+    line-height: 1.4;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .edu-board:has(.tale-figure) .edu-talk-mine,
+  .tale-speech {
+    transition: opacity 200ms ease, border-color 200ms ease;
+  }
+}
+
+/* A phone held sideways (a low landscape screen): the card keeps every button in view. Smaller padding, title and
+   gaps (the choices and buttons keep their 56px for small hands); when it is still too tall, the card scrolls
+   inside itself instead of running off the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .edu-board:has(.tale-figure) .edu-paper {
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding: 14px 20px;
+  }
+  .edu-board:has(.tale-figure) .edu-header h1 {
+    font-size: var(--forest-text-title);
+  }
+  .edu-board:has(.tale-figure) .edu-paper .edu-header:not(:last-child) {
+    margin-bottom: 10px;
+  }
+  .edu-board:has(.tale-figure) .edu-task {
+    gap: 10px;
+  }
+}
+
+/* What the friend says: a speech bubble right above the friend's head, inside the friend's box, so it goes
+   where the friend goes. Its centre is the centre of the head (the middle of the friend picture), its tail
+   points straight down from the middle of its lower edge to the top of the head (6.6% below the box's top).
+   Prompt size, roomy padding, at most 380px wide so a tale line fits in two lines. Each tale's layout keeps it
+   clear of the card and the props (e2e tale-look measures it). */
 .tale-speech {
-  position: relative;
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: calc(93.4% + 22px);
+  translate: -50% 0;
   box-sizing: border-box;
   width: max-content;
-  max-width: 71%;
-  margin: 0 0 20px 35.6%;
-  translate: -50% 0;
+  /* 본문 크기(약 28px)에서 의미 단위 한 줄(약 14자)이 들어가는 너비 */
+  max-width: min(460px, 92vw);
+  margin: 0;
   padding: 16px 24px;
+  /* 감정 탐색 라온이 말풍선(.edu-joy-intro .edu-intro-card)과 같은 카드 색·테두리·그림자, 같은 꼬리, 같은 페이드 */
   border: 2px solid var(--forest-card-edge);
   border-radius: var(--forest-card-radius);
-  background: var(--forest-card);
+  background: radial-gradient(ellipse at 0% 0%, var(--forest-card-highlight), transparent 65%), var(--forest-card);
+  box-shadow: var(--forest-card-shadow);
   color: var(--forest-ink);
   font-size: var(--forest-prompt-size);
   font-weight: 650;
@@ -488,6 +643,12 @@
   overflow-wrap: anywhere;
 }
 /* Tail: the edge colour, then the card colour 2px inside it, from the bottom middle down to the head. */
+/* 꼬리 없는 말풍선 ('라온이가 생각 중이에요'): 친구가 하는 말이 아니라서 */
+.tale-speech.is-no-tail::before,
+.tale-speech.is-no-tail::after {
+  content: none;
+}
+
 .tale-speech::before,
 .tale-speech::after {
   content: '';
@@ -507,11 +668,37 @@
   border-width: 15px 11px 0;
   border-top-color: var(--forest-card);
 }
-@media (max-aspect-ratio: 1/1), (max-width: 650px) {
-  .tale-speech-row {
-    width: min(100%, 480px);
-  }
+.tale-speech-text {
+  display: block;
+}
+/* 의미 단위 한 줄씩. 넘치면 두 줄 길이를 고르게(한 글자만 넘어가지 않게), 단어 중간에서는 끊지 않는다. */
+.tale-speech-line {
+  display: block;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+@media (prefers-reduced-motion: no-preference) {
   .tale-speech {
-    margin-bottom: 18px;
+    animation: edu-text-in 400ms ease-out both;
   }
+  .tale-speech-text {
+    animation: edu-text-in 350ms ease-out both;
+  }
+  .tale-speech.is-leaving .tale-speech-text {
+    animation: edu-text-out 250ms ease-out both;
+  }
+}
+
+/* 기쁨 동화 블록 성 쌓기 (room picture 870x341, drawn 2.4x on the iPad landscape, 3.46x portrait): the friend the
+   same size as in 슬픔·놀람 (41% / 24% of the screen height); the friend and the castle together in the middle of
+   the screen, feet at about 73% of the height, above the buttons at the bottom. */
+.tale-diorama[data-world='joy-block'] { --cast-h: 141; --cast-u: 338.8; --cast-v: 250; }
+@media (orientation: portrait) {
+  .tale-diorama[data-world='joy-block'] { --cast-h: 81.8; --cast-u: 379.5; --cast-v: 250; }
+}
+
+/* 동화 놀이 글자: 말풍선과 대답 버튼(보기, 그림 카드 글) 모두 본문 크기 (design-tokens.css --forest-text-body). */
+.has-route .edu-board:has(.tale-figure) :is(.edu-reply, .edu-choice, .edu-primary, .edu-secondary, .joy-card-words),
+.has-route .tale-speech {
+  font-size: var(--forest-text-body);
 }

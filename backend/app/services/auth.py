@@ -52,18 +52,65 @@ def enabled() -> bool:
     return config.settings.auth_enabled
 
 
-def make_token(guardian_id: str) -> str:
+
+def make_token(
+    guardian_id: str,
+    auth_version: int = 0,
+) -> str:
+    """보호자 인증 버전을 포함한 JWT 발급."""
+
     now = datetime.now(timezone.utc)
-    claims = {"sub": guardian_id, "iat": now, "exp": now + timedelta(days=TOKEN_DAYS)}
-    return jwt.encode(claims, config.settings.jwt_secret, algorithm=_ALGORITHM)
+
+    claims = {
+        "sub": guardian_id,
+        "iat": now,
+        "exp": now + timedelta(days=TOKEN_DAYS),
+        "ver": auth_version,
+    }
+
+    return jwt.encode(
+        claims,
+        config.settings.jwt_secret,
+        algorithm=_ALGORITHM,
+    )
+
+
+def read_token_claims(token: str) -> dict | None:
+    """JWT 서명, 유효기간 및 인증 버전을 검증한다."""
+
+    if not enabled():
+        return None
+
+    try:
+        claims = jwt.decode(
+            token,
+            config.settings.jwt_secret,
+            algorithms=[_ALGORITHM],
+            options={
+                "require": ["sub", "exp"],
+            },
+        )
+
+    except jwt.PyJWTError:
+        return None
+
+    if not isinstance(claims.get("sub"), str):
+        return None
+
+    # 기존에 발급된 JWT는 버전 0으로 처리
+    version = claims.get("ver", 0)
+
+    if type(version) is not int or version < 0:
+        return None
+
+    claims["ver"] = version
+
+    return claims
 
 
 def read_token(token: str) -> str | None:
-    """올바르고 만료되지 않은 토큰이면 보호자 id, 아니면 None."""
-    if not enabled():
-        return None
-    try:
-        claims = jwt.decode(token, config.settings.jwt_secret, algorithms=[_ALGORITHM], options={"require": ["sub", "exp"]})
-    except jwt.PyJWTError:
-        return None
-    return claims["sub"] if isinstance(claims.get("sub"), str) else None
+    """기존 코드와 호환되는 보호자 ID 조회 함수."""
+
+    claims = read_token_claims(token)
+
+    return claims["sub"] if claims else None

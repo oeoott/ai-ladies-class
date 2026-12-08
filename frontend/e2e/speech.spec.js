@@ -1,9 +1,8 @@
-// 음성 기능 (Azure Speech). The real Azure is never called: every microsoft.com request and WebSocket is
-// blocked here. What is checked: the guardian's choice and consent, no 'in use' without a configured server,
-// and that a failed Azure recognition goes back to tapping a choice.
+// The consent preview never changes the saved speech setting. The speech checks block actual Azure traffic.
 import { expect, test } from '@playwright/test'
 import { BACKEND, ONLINE } from './ports.js'
 import { PIN, newDeviceId, prepare, seedSession, startWalk, tales, talkTitle, topicIds, voiceNote } from './helpers.js'
+import { SPEECH_KEY } from '../src/speechSettings.js'
 
 const topicId = topicIds[0]
 const tale = tales[topicId]
@@ -38,22 +37,34 @@ async function guardianSpeech(page) {
   await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
   await gate.getByRole('button', { name: '비밀번호 저장' }).click()
   await expect(page.getByRole('dialog', { name: '보호자 설정' })).toBeVisible()
-  return page.getByRole('button', { name: /음성 기능/ })
+  return page.getByRole('button', { name: /카메라 및 음성/ })
 }
 
-test('서버에 Azure 음성 설정이 없으면 이 기기 음성으로 두고, 사용 중이라고 표시하지 않는다', async ({ page, request }) => {
+const azureSetting = { provider: 'azure', consentAt: '2026-11-28T00:00:00Z' }
+const seedAzure = (page) => page.addInitScript(({ key, value }) =>
+  localStorage.setItem(key, JSON.stringify(value)), { key: SPEECH_KEY, value: azureSetting })
+
+test('카메라와 음성 동의 시연은 기존 설정을 변경하지 않고, Azure 서버 설정이 없으면 기기에서 인식한다', async ({ page, request }) => {
   const outside = await blockMicrosoft(page)
-  await page.addInitScript(() => localStorage.setItem('maeum-forest.speech.v1',
-    JSON.stringify({ provider: 'azure', consentAt: '2026-11-28T00:00:00Z' }))) // chosen earlier
+  await seedAzure(page)
   await openAt(page, request)
   const tile = await guardianSpeech(page)
   await tile.click()
-  const panel = page.getByRole('dialog', { name: '음성 기능' })
-  await expect(panel.getByText('서버에 Azure 음성 기능이 설정되어 있지 않아요')).toBeVisible()
-  await expect(panel.getByText('(서버 연결 안 됨)')).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Azure 음성 사용하기' })).toHaveCount(0)
+  const panel = page.getByRole('dialog', { name: '카메라 및 음성 설정' })
+  const camera = panel.getByRole('switch', { name: '카메라 사용 동의' })
+  const azure = panel.getByRole('switch', { name: '음성 인식 Azure 전송 동의' })
+  await expect(camera).not.toBeChecked()
+  await expect(azure).toBeChecked()
+  await camera.click()
+  await expect(azure).toBeChecked()
+  await azure.click()
+  await expect(camera).toBeChecked()
+  await panel.getByRole('button', { name: '뒤로 가기' }).click()
+  const confirm = page.getByRole('dialog', { name: '변경한 설정을 저장할까요?' })
+  await confirm.getByRole('button', { name: '설정 저장' }).click()
+  await expect(page.getByRole('status').filter({ hasText: '시연 설정이 저장되었어요.' })).toBeVisible()
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), SPEECH_KEY)).toEqual(azureSetting)
   await closeDialogs(page)
-  await page.getByRole('button', { name: '친구의 말 듣기' }).click()
   await page.getByRole('button', { name: '친구와 대화하기' }).click()
   await expect(page.getByRole('heading', { name: talkTitle() })).toBeVisible()
   // the on-device path as before (prepare() gives this browser the tests' fake on-device recognizer):
@@ -66,8 +77,9 @@ test('서버에 Azure 음성 설정이 없으면 이 기기 음성으로 두고,
   expect(outside).toEqual([])
 })
 
-test('보호자가 동의하고 Azure를 고르면 말로 답하기를 쓰고, Azure 연결이 실패하면 문구 선택으로 이어 간다', async ({ page, request }) => {
+test('기존 동의로 Azure를 쓰다가 연결이 실패하면 문구 선택으로 이어 간다', async ({ page, request }) => {
   const outside = await blockMicrosoft(page)
+  await seedAzure(page)
   const tokenBodies = []
   await page.route(BACKEND + '/speech/status', (route) => route.fulfill({ json: { available: true, language: 'ko-KR' } }))
   await page.route(BACKEND + '/speech/token', (route) => {
@@ -77,20 +89,6 @@ test('보호자가 동의하고 Azure를 고르면 말로 답하기를 쓰고, A
   const turns = []
   page.on('request', (r) => { if (/\/conversations\/[^/]+\/turn$/.test(r.url())) turns.push(r.postDataJSON()) })
   const deviceId = await openAt(page, request)
-  const tile = await guardianSpeech(page)
-  await expect(tile).toContainText('이 기기 음성')
-  await tile.click()
-  const panel = page.getByRole('dialog', { name: '음성 기능' })
-  const use = panel.getByRole('button', { name: 'Azure 음성 사용하기' })
-  await expect(use).toBeDisabled() // consent first
-  await panel.getByLabel('아이 목소리가 Microsoft Azure로 전송되는 것을 이해하고 동의해요.').check()
-  await use.click()
-  await expect(panel.getByText('Azure 음성 인식과 읽어 주기 (사용 중)')).toBeVisible()
-  await panel.getByRole('button', { name: '설정으로 돌아가기' }).click()
-  await expect(page.getByRole('button', { name: /음성 기능/ })).toContainText('Azure 음성')
-  await closeDialogs(page)
-
-  await page.getByRole('button', { name: '친구의 말 듣기' }).click()
 
   await page.getByRole('button', { name: '친구와 대화하기' }).click()
   await expect(page.getByRole('heading', { name: talkTitle() })).toBeVisible()

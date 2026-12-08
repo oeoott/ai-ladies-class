@@ -35,6 +35,11 @@ def emotions() -> dict:
     return _load("emotions.json", _drafts_on())
 
 
+def joy_intro() -> dict:
+    joy = json.loads((_DIR / "emotions.json").read_text(encoding="utf-8"))["joy"]
+    return {"lines": joy["intro"], "cake_demo": joy["cake_demo"]}
+
+
 def tales() -> dict:
     return _load("tales.json", _drafts_on())
 

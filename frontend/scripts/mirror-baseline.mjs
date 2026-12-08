@@ -7,7 +7,7 @@
 //     --target-persons p01,p02,p03,p04,p05 --star-persons p06,p07,p08,team1 --eval-persons p09,team2 \
 //     [--emotions joy,anger,neutral] [--method err] [--version err-v1] [--out src/mirrorBaseline.json] [--report ../docs/ai/mirror/report.json]
 //   역할마다 다른 사람이어야 하고, 기준 5명·별 기준 3명 이상, 사람마다 rest + 잴 감정(--emotions, 기본 7감정) 사진이 있어야 한다.
-//   --emotions로 일부만 재면 나머지 감정은 임시 값으로 남고, 승인해도 아이 화면에서는 잰 감정만 채점한다.
+//   --emotions로 일부만 재면 나머지 감정은 임시 값으로 남는다. 승인하면 아이 화면은 임시 값 감정도 채점한다.
 //
 // 2) 검토 후 사용 승인: status가 measured(문제 없음)이고 eval 평가가 있을 때만. 그 버전에만 적용된다.
 //   node scripts/mirror-baseline.mjs approve --file src/mirrorBaseline.json --by 이름 [--note 메모]

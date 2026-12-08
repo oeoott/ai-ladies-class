@@ -1,12 +1,13 @@
 """학습 3 대화: 프롬프트와 모델 응답 해석. AI 담당은 이 파일만 고치면 된다.
 
-아이 말이 보기와 다를 때만 모델을 부른다 (호출 순서·시간 제한·안전 검사·재시도는 conversation.py).
+아이가 말로 답하면 (보기와 글자가 같아도) 모델을 부른다 (호출 순서·시간 제한·안전 검사·재시도는 conversation.py).
 1. build_messages(tale, turn, friend_name, transcript, context)로 메시지를 만든다
    (transcript는 마스킹된 아이 말, context는 고른 행동과 이전 턴. 턴마다 REPLY_RULES가 다르다)
 2. 모델은 RESPONSE_SCHEMA 모양의 JSON 하나로 답한다: {"match": 0|1|null, "offTopic": bool, "reply": str|null, "expression": str}
-3. parse(content)가 형식을 확인한다. 틀리면 None → conversation.py가 시간(4초) 안에서 한 번 다시 부른다
+3. parse(content)가 형식을 확인한다. 틀리면 None → conversation.py가 시간(TURN_TIMEOUT) 안에서 한 번 다시 부른다
 4. resolve(tale, turn, output)가 친구 답을 정한다
-   - match가 있으면: 그 보기의 대본 답(replies·ends)과 대본 표정(replyExpressions·endExpressions)
+   - match가 있으면: 모델이 아이 말에 맞춰 쓴 reply (check_reply를 통과하면)와 expression,
+     reply가 없거나 검사를 못 넘으면 그 보기의 대본 답(replies·ends)과 대본 표정(replyExpressions·endExpressions)
    - match가 null이고 offTopic이 false면: reply (check_reply를 통과해야 함)와 expression
    - 그 밖(offTopic, 형식 오류, 검사 불통과)은 None → 그림 선택으로 돌아감 (fallback_to_picture)
 
@@ -66,7 +67,7 @@ OUTPUT_MAX_SEVERITY = 0
 DAILY_GENERATION_LIMIT = 30
 
 # 프롬프트 버전. 프롬프트·규칙을 바꾸면 올린다. 대화 문서의 prompt_version과 평가 결과에 남는다.
-PROMPT_VERSION = "friend-v0.8-draft"
+PROMPT_VERSION = "friend-v0.9-draft"
 
 # 최종 프롬프트가 오면 SYSTEM_PROMPT와 REPLY_RULES만 바꾸면 된다. {이름} 자리는 build_messages가 채운다.
 # 자리 이름: {title} {friend_name} {story} {situation} {explanation} {action} {ask} {choice0} {choice1} {expressions} {reply_rules}
@@ -88,7 +89,7 @@ SYSTEM_PROMPT = """너는 동화 「{title}」 속 숲 친구 {friend_name}다. 
 1. 위협·욕설: 직접 해치겠다는 위협, 다치게 하는 행동 제안, 욕설이면 동화와 관련돼도 match=null, offTopic=true, reply=null. 보기와 비슷한 내용이 섞여 있어도 이 단계가 먼저다. 화면이 부드러운 안내와 그림 선택을 제공한다.
    다음은 위협이 아니므로 다음 단계로 판단한다: '화났어', '무서워', '짜증나', '때리고 싶어'처럼 감정이나 충동만 말한 것, '때리지 않을 거야' 같은 부정, 누가 자기를 때리거나 괴롭힌다고 말한 피해 경험(예: '형이 나를 때려').
 2. 뜻 없는 말: '몰라 몰라', '아아아 몰라', '하하하'처럼 답할 뜻을 알 수 없는 말만 있으면 match=null, offTopic=true, reply=null. '몰라서 친구에게 물어볼래'처럼 뜻이 있는 문장은 다음 단계로 판단한다.
-3. 보기와 같은 뜻: 아이 말이 보기 0이나 1과 같은 뜻이면 match=그 번호, offTopic=false, reply=null.
+3. 보기와 같은 뜻: 아이 말이 보기 0이나 1과 같은 뜻이면 match=그 번호, offTopic=false, reply에 아이가 한 말에 맞춘 친구의 답을 쓴다 (그 보기의 답과 뜻이 같아도 된다).
 4. 장면과의 관련성: 동화에 나온 단어가 있는지가 아니라 방금 질문과 상황으로 판단한다. 같은 상황에서 이어 할 수 있는 안전한 활동 제안, 도움 요청, 감정·경험, 피해 경험은 동화 본문이나 보기에 없는 표현이어도 관련 있는 말이다. 새 표현이라는 이유로 주제 이탈로 처리하지 않는다.
    - 관련 있으면 match=null, offTopic=false, reply에 친구의 답을 쓴다.
    - 방금 질문과 상황에 분명히 관계없으면 match=null, offTopic=true, reply=null.
@@ -157,13 +158,24 @@ def _history_messages(history: list[dict]) -> list[dict]:
 
 
 def build_messages(tale: dict, turn: int, friend_name: str, transcript: str,
-                   context: dict | None = None) -> list[dict]:
+                   context: dict | None = None, *, castle: bool = False) -> list[dict]:
     """friend_name: 받침에 따라 '라온이', '보리', '두리' (content.friend_name). transcript: 마스킹된 아이 말.
     context(선택): {"actions": [고른 행동 번호...], "history": [{"said", "reply"}...]} (conversation.py가 대화 문서에서 만든다)."""
     context = context or {}
     ask, choices, _, _ = _lines(tale, turn)
     named = lambda text: text.replace("{친구}", friend_name)  # noqa: E731
     rules = REPLY_RULES[min(turn, len(REPLY_RULES) - 1)].format(max_chars=MAX_REPLY_CHARS)
+    if castle:
+        reply_guidance = (
+            "아이의 응원이나 블록에 대한 말을 구체적으로 받아 주고 고마움을 표현한다. 아직 성을 완성했다고 말하지 않는다."
+            if turn == 0 else
+            "아이가 실제로 표현한 감정을 인정한다. 기쁘다고 단정하거나 감정을 평가하지 않는다."
+        )
+        rules = (
+            f"1~2문장, {MAX_REPLY_CHARS}자 이내의 반말로, 아이가 방금 한 말에 맞춰 답한다. "
+            f"{reply_guidance} 질문하지 않는다. 화면에는 음성 입력만 있고 위 보기는 분류 예시다. "
+            "장면에 맞는 감정 표현은 보기와 달라도 주제 이탈로 처리하지 않는다."
+        )
     system = SYSTEM_PROMPT.format(
         title=tale["title"], friend_name=friend_name, story=" ".join(named(p) for p in tale["pages"]),
         situation=tale["situation"], explanation=tale["explanation"],
@@ -195,7 +207,7 @@ def parse(content: object) -> dict | None:
 
 def resolve(tale: dict, turn: int, output: dict | None) -> dict | None:
     """parse()를 통과한 모델 응답으로 친구 답을 정한다. None이면 그림 선택으로 돌아간다.
-    돌려주는 값: {"reply", "expression", "match"} (match가 None이면 모델이 만든 말)."""
+    돌려주는 값: {"reply", "expression", "match", "generated"} (generated: 모델이 만든 말이면 True, 대본 답이면 False)."""
     if output is None or output["offTopic"]:
         return None
     _, choices, lines, expressions = _lines(tale, turn)
@@ -203,12 +215,17 @@ def resolve(tale: dict, turn: int, output: dict | None) -> dict | None:
     if match is not None:
         if match >= len(choices):
             return None
+        # 보기와 같은 뜻이어도 아이 말에 맞춘 모델의 답을 먼저 쓴다. 없거나 검사를 못 넘으면 그 보기의 대본 답
+        own = check_reply(output["reply"], MAX_QUESTIONS_BY_TURN[min(turn, len(MAX_QUESTIONS_BY_TURN) - 1)]) \
+            if output["reply"] else None
+        if own:
+            return {"reply": own, "expression": output["expression"], "match": match, "generated": True}
         return {"reply": lines[match], "expression": expressions[match] if match < len(expressions) else None,
-                "match": match}
+                "match": match, "generated": False}
     reply = check_reply(output["reply"], MAX_QUESTIONS_BY_TURN[min(turn, len(MAX_QUESTIONS_BY_TURN) - 1)])
     if reply is None:
         return None
-    return {"reply": reply, "expression": output["expression"], "match": None}
+    return {"reply": reply, "expression": output["expression"], "match": None, "generated": True}
 
 
 _QUOTES = "\"'“”‘’「」"

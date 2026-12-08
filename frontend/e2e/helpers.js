@@ -1,6 +1,5 @@
 // Shared steps for the browser tests.
-// Every line the child sees in a lesson comes from backend/app/content (emotions.json, tales.json):
-// the tests read the same files instead of copying sentences, so editing the script does not break them.
+// Read the shared emotions and tales so edits to their script do not break these helpers.
 import { readFileSync } from 'node:fs'
 import { expect } from '@playwright/test'
 import { BACKEND } from './ports.js'
@@ -89,12 +88,12 @@ export async function planVoice(page, ...plans) {
 
 // --- Seeded state: start a test at a later scene without walking there again ---
 // Written only when nothing is stored, so a reload keeps what the app saved.
-export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic' }) {
+export async function seedSession(page, { topicId, activity, walkId = null, deviceId = null, level = 'basic', step = 2, review = false }) {
   const session = {
-    version: 1, day: today(), topicId, reviewTopicId: null, reviewReturn: null, page: 'lesson',
+    version: 1, day: today(), topicId, reviewTopicId: review ? topicId : null, reviewReturn: null, page: 'lesson',
     friendId: 'lion', cardPortrait: 'boy', friendCharm: null, friendHeadwear: null, friendNickname: '',
-    onboarded: true, level, step: 2, placement: null, activity: { step: 2, topic: topicId, ...activity },
-    retestReturn: null, walkId, records: [],
+    onboarded: true, level, step, placement: null, activity: { step, topic: topicId, ...activity },
+    retestReturn: null, walkId, records: review ? [{ date: today(), topic: emotions[topicId].label }] : [],
   }
   await page.addInitScript(({ key, value, deviceKey, device }) => {
     if (localStorage.getItem(key)) return
@@ -123,58 +122,102 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const dialog = (page, name) => page.getByRole('dialog', { name })
 
-// First visit: start → with a parent → parent email → guardian PIN → face cards → friend → hello.
+// First visit: parent email, guardian PIN, then precheck.
 export async function onboard(page, { email = 'parent@example.com' } = {}) {
   await button(page, '시작하기').click()
-  await dialog(page, '부모님과 함께 있나요?').getByRole('button', { name: '함께 있어요' }).click()
-  const signup = dialog(page, '부모님 이메일')
-  await signup.getByRole('textbox', { name: '보호자 이메일' }).fill(email)
+  await button(dialog(page, '보호자 로그인'), '계정 없이 시작하기').click()
+  const signup = dialog(page, '이메일 입력')
+  await signup.getByRole('textbox', { name: '이메일', exact: true }).fill(email)
   await signup.getByRole('button', { name: '다음' }).click()
-  const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
-  await gate.getByRole('button', { name: '비밀번호 저장' }).click()
-  await dialog(page, '어떤 얼굴로 연습할까요?').getByRole('button', { name: '남자아이' }).click()
-  // The friend studio: the lion is selected first; keep it and confirm.
-  const friends = dialog(page, '어떤 친구와 함께할까요?')
-  await friends.getByRole('button', { name: '사자', exact: true }).click()
-  await friends.getByRole('button', { name: '이 친구와 함께하기' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: '함께 시작하기' }).click()
+  await submitGuardianPin(page)
+  await completePrecheck(page)
 }
 
-// Level test: the two introductions move on by themselves. hint: tap a wrong face first (basic level).
-// Introduction screens (meaning, then example) each wait for '다음'.
-async function introduce(page, label) {
-  await expect(heading(page, label)).toBeVisible({ timeout: 20_000 })
-  await button(page, '다음').click()
-  await button(page, '다음').click()
-}
-export async function placement(page, { hint = false } = {}) {
-  await introduce(page, emotions.joy.label)
-  await expect(heading(page, '기쁜 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
-  if (hint) {
-    await button(page, emotions.sad.clue).click()
-    await expect(heading(page, '아까워요! 다시 생각해 볼까요?')).toBeVisible()
-    await expect(page.getByText('입꼬리', { exact: false }).first()).toBeVisible()
-    await button(page, '다시 골라 보기').click()
+export async function completePrecheck(page) {
+  const precheck = page.locator('dialog.precheck-form')
+  const next = button(precheck, '다음 질문')
+  await expect(precheck).toBeVisible()
+  await expect(precheck.getByText('16문항', { exact: true })).toBeVisible()
+  await button(precheck, '질문 시작하기').click()
+  await expect(next).toBeDisabled()
+  await precheck.getByText('간단한 단어를 읽을 수 있어요.', { exact: true }).click()
+  await next.click()
+  await expect(next).toBeDisabled()
+  const minutes = precheck.getByRole('spinbutton')
+  await minutes.fill('0')
+  await expect(next).toBeDisabled()
+  await button(precheck, '10분').click()
+  await expect(minutes).toHaveValue('10')
+  await expect(button(precheck, '10분')).toHaveAttribute('aria-pressed', 'true')
+  const unknown = precheck.getByRole('checkbox', { name: '잘 모르겠어요', exact: true })
+  await unknown.check()
+  await expect(button(precheck, '10분')).toHaveAttribute('aria-pressed', 'false')
+  await button(precheck, '10분').click()
+  await expect(unknown).not.toBeChecked()
+  await expect(minutes).toHaveValue('10')
+  await next.click()
+  await expect(next).toBeDisabled()
+  await precheck.getByText('간단한 문장으로 표현할 수 있어요.', { exact: true }).click()
+  await next.click()
+  await expect(next).toBeDisabled()
+  const discomfort = precheck.getByRole('textbox')
+  await discomfort.fill('큰 소리')
+  await button(precheck, '이전').click()
+  await expect(precheck.getByRole('radio', { name: '간단한 문장으로 표현할 수 있어요.' })).toBeChecked()
+  await next.click()
+  await expect(discomfort).toHaveValue('큰 소리')
+  await precheck.getByRole('checkbox', { name: '특별히 없어요', exact: true }).check()
+  await expect(discomfort).toHaveValue('')
+  await next.click()
+  for (const [index, score] of ['5점', '5점', '5점', '5점', '1점', '1점', '1점', '1점',
+    '잘 모르겠어요', '3점', '3점', '3점'].entries()) {
+    const action = index === 11 ? button(precheck, '결과보기') : next
+    await expect(action).toBeDisabled()
+    await precheck.getByRole(score === '잘 모르겠어요' ? 'checkbox' : 'radio', { name: score, exact: true }).check()
+    await action.click()
   }
-  await button(page, emotions.joy.clue).click()
-  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
-  await button(page, '다음 얼굴 보기').click()
-  await introduce(page, emotions.surprise.label)
-  await expect(heading(page, '놀란 얼굴을 눌러 보아요.')).toBeVisible({ timeout: 20_000 })
-  await button(page, emotions.surprise.clue).click()
-  await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
-  await button(page, '진단 마치기').click()
-  await expect(heading(page, '학습 진단을 마쳤어요')).toBeVisible()
-  await button(page, '학습 시작하기').click()
+  await expect(heading(precheck, '아이에게 맞는 학습을 준비하고 있어요')).toBeVisible()
+  await expect(heading(precheck, '진단 결과')).toBeVisible()
+  await expect(precheck.getByRole('img', { name: '레벨 3' })).toBeVisible()
+  await expect(precheck.getByRole('img', { name: '레벨 1' })).toBeVisible()
+  await expect(precheck.locator('.adventure-results dd').nth(2)).toHaveText('미확인')
+  await expect(precheck.getByText('예시 학습 레벨')).toHaveCount(0)
+  await button(precheck, '함께할 캐릭터 선택하기').click()
+  await expect(button(precheck, '이 친구로 할래요')).toBeDisabled()
+  await precheck.locator('label.adventure-friend').filter({ has: page.getByRole('radio', { name: '보리', exact: true }) }).click()
+  await button(precheck, '이 친구로 할래요').click()
+  await expect(precheck.locator('.adventure-nametag')).toHaveText('보리')
+  await button(precheck, '이름 바꾸기').click()
+  await precheck.getByRole('textbox', { name: '친구 이름' }).fill('  산들  ')
+  await precheck.getByRole('textbox', { name: '친구 이름' }).press('Enter')
+  await expect(precheck.locator('.adventure-nametag')).toHaveText('산들')
+  const hat = button(precheck.getByRole('group', { name: '머리 장식' }), '하늘색 모자')
+  const charm = button(precheck.getByRole('group', { name: '가방 장식' }), '별')
+  await hat.click()
+  await expect(hat).toHaveAttribute('aria-pressed', 'true')
+  await precheck.getByRole('tab', { name: '가방 장식' }).click()
+  await charm.click()
+  await expect(charm).toHaveAttribute('aria-pressed', 'true')
+  await expect(precheck.locator('.adventure-preview [data-headwear="sky-hat"]')).toBeVisible()
+  await expect(precheck.locator('.adventure-preview [data-charm="star"]')).toBeVisible()
+  await button(precheck, '이전').click()
+  await expect(precheck.getByRole('radio', { name: '보리' })).toBeChecked()
+  await button(precheck, '이 친구로 할래요').click()
+  await precheck.getByRole('tab', { name: '머리 장식' }).click()
+  await expect(hat).toHaveAttribute('aria-pressed', 'true')
+  await precheck.getByRole('tab', { name: '가방 장식' }).click()
+  await expect(charm).toHaveAttribute('aria-pressed', 'true')
+  await button(precheck, '산책 시작하기').click()
+  await expect(precheck).toHaveCount(0)
+  await expect.poll(() => readStored(page, STORAGE_KEY)).toMatchObject({
+    page: 'lesson', friendId: 'rabbit', friendHeadwear: 'sky-hat', friendCharm: 'star', friendNickname: '산들',
+  })
 }
 
 // Lesson 1. basic: one wrong word, then the right one. expand: the word and its similar word.
-export async function emotionLesson(page, topicId, level) {
+export async function emotionLesson(page, topicId, level, { tryWrong = true } = {}) {
   const e = emotions[topicId]
   const p = e.practice
-  await introduce(page, e.label)
   await expect(heading(page, p.beforeTitle)).toBeVisible({ timeout: 20_000 })
   await button(page, p.action).click()
   await expect(heading(page, p.afterTitle)).toBeVisible()
@@ -183,21 +226,32 @@ export async function emotionLesson(page, topicId, level) {
   await button(page, p.target).click()
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
   await button(page, '마음 낱말 고르기').click()
+  if (topicId === 'surprise') {
+    await expect(heading(page, '나비가 갑자기 날아왔어요')).toBeVisible()
+    await button(page, '또 다른 마음 살펴보기').click()
+    await expect(page.getByText(/두려움일 수 있어요/)).toBeVisible()
+    await button(page, '마음 낱말 고르기').click()
+  }
   await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
   if (level === 'expand') {
     await button(page, e.word).click()
     await page.getByRole('button', { name: e.kin }).click()
     await button(page, '선택 확인하기').click()
   } else {
-    await button(page, e.opposite).click()
-    await expect(heading(page, '아까워요! 다시 생각해 볼까요?')).toBeVisible()
-    await button(page, '다시 골라 보기').click()
+    if (tryWrong) {
+      await button(page, e.opposite).click()
+      await expect(heading(page, '어떤 마음일까요?')).toBeVisible()
+      await expect(page.locator('.edu-quiz-hint')).toContainText(p.example)
+      await button(page, '단서 하나 더 보기').click()
+      await expect(page.locator('.edu-quiz-hint')).toContainText(e.clue)
+    }
     await button(page, e.word).click()
   }
   await expect(heading(page, '딩동댕! 맞았어요!')).toBeVisible()
   await button(page, '감정 탐색 마치기').click()
   await expect(heading(page, '감정 탐색을 마쳤어요')).toBeVisible()
-  await button(page, '다음 학습 시작').click()
+  await expect(page.getByText('표정을 살펴보고 마음을 설명하는 말을 찾았어요!')).toBeVisible()
+  await button(page, '다음으로').click()
 }
 
 // Lesson 2. camera: turn the fake camera on before finishing.
@@ -216,7 +270,7 @@ export async function mirrorLesson(page, topicId, { camera = false } = {}) {
   await expect(page.getByText(way.answer)).toBeVisible()
   await button(page, '연습 마치기').click()
   await expect(heading(page, '표정 거울을 마쳤어요')).toBeVisible()
-  await button(page, '다음 학습 시작').click()
+  await button(page, '다음으로').click()
 }
 
 // Lesson 3 up to the talk question: three pages, the scene, one action and its result.
@@ -228,11 +282,13 @@ export async function storyToTalk(page, topicId, branch = 0) {
   if (tale.finalPageReaction) await button(page, '다음 문장').click()
   await button(page, '장면 살펴보기').click()
   await expect(heading(page, tale.situation)).toBeVisible()
+  const bodySignal = button(page, '몸짓')
+  await bodySignal.click()
+  await expect(bodySignal).toHaveAttribute('aria-pressed', 'true')
   await button(page, '내가 해 보기').click()
   await expect(heading(page, '이때 어떻게 할까요?')).toBeVisible()
   await button(page, tale.actions[branch].label).click()
   await expect(heading(page, tale.actions[branch].title)).toBeVisible()
-  await button(page, '친구의 말 듣기').click()
   await button(page, '친구와 대화하기').click()
   await expect(heading(page, talkTitle())).toBeVisible()
 }
@@ -243,31 +299,48 @@ export const replyButton = (page, text) => page.getByRole('group', { name: '친�
 export const friendLine = (page) => page.locator('.tale-speech')
 // Narration in the card (the ending of the talk).
 export const storyLine = (page) => page.locator('.edu-story[role="status"]')
-export const saidNote = (page) => page.locator('p.edu-note', { hasText: '내가 한 말' })
-export const voiceNote = (page) => page.locator('.edu-story-voice .edu-note')
+// My bubble at the bottom of the talk card: the child's words as said (saidText), one turn at a time.
+export const saidNote = (page) => page.locator('.edu-talk-mine:not(.is-empty) .edu-talk-words')
+export const saidText = (words) => words
+// The talk's note under my bubble (생각하고 있어요, what to do after a failed answer).
+export const voiceNote = (page) => page.locator('.edu-talk-note')
 export const friendFace = (page) => page.locator('.tale-cast [data-feeling][data-gesture]')
 
 // After the talk's first reply: one more line, then the ending and the sticker board.
-export async function finishTalk(page, topicId, extraChoice = 0) {
+// atEnding: steps on the ending screen before 동화 놀이 마치기 (e.g. 다른 상황에서도 해 보기).
+export async function finishTalk(page, topicId, extraChoice = 0, atEnding = null) {
   const talk = tales[topicId].talk
-  await button(page, '조금 더 이야기하기').click()
+  // The friend's reply is read, then the next question follows on the same screen.
   await expect(page.locator('.edu-prompt')).toHaveText(named(talk.again))
   await replyButton(page, talk.extra[extraChoice]).click()
   await expect(heading(page, '이야기를 마쳤어요')).toBeVisible()
   await expect(storyLine(page)).toHaveText(talk.ends[extraChoice])
-  await button(page, '산책 마무리하기').click()
+  await atEnding?.()
+  await button(page, '동화 놀이 마치기').click()
   await expect(heading(page, '동화 놀이를 마쳤어요')).toBeVisible()
+  await expect(page.getByText('친구의 반응을 살펴보고 이야기를 나눴어요!')).toBeVisible()
   await button(page, '스티커판 보기').click()
-  await expect(heading(page, '마음숲 스티커판')).toBeVisible()
+  await expect(heading(page, '두들 스티커판')).toBeVisible()
 }
 
 // Guardian menu behind the PIN.
 export async function openGuardian(page) {
   await page.getByRole('button', { name: '보호자', exact: true }).click()
-  const gate = dialog(page, '보호자 비밀번호')
-  await gate.getByLabel('비밀번호 (숫자 4자리)').fill(PIN)
-  await gate.getByRole('button', { name: '열기' }).click()
+  await submitGuardianPin(page)
   await expect(dialog(page, '보호자 설정')).toBeVisible()
+}
+
+export async function submitGuardianPin(page) {
+  const gate = dialog(page, '보호자 비밀번호')
+  await expect(gate).toBeVisible()
+  if (await gate.getByLabel('비밀번호 한 번 더').isVisible()) {
+    await gate.getByLabel('새 비밀번호 (숫자 4자리)').fill(PIN)
+    await gate.getByLabel('비밀번호 한 번 더').fill(PIN)
+    await button(gate, '비밀번호 저장').click()
+  } else {
+    await gate.getByLabel('비밀번호 (숫자 4자리)', { exact: true }).fill(PIN)
+    await button(gate, '열기').click()
+  }
 }
 
 // --- Lesson 3 layout: where the friend, each prop and the card are drawn ---
@@ -329,10 +402,22 @@ export async function taleBoxes(page) {
     const head = document.querySelector('.tale-cast .edu-character-head')
     const friendImage = document.querySelector('.tale-cast image')
     const { box } = await alphaBox(friendImage.href.baseVal)
-    const f = head.getBoundingClientRect()
-    items.push({ name: 'friend', x: f.left + box[0] * f.width, y: f.top + box[1] * f.height,
-      width: (box[2] - box[0]) * f.width, height: (box[3] - box[1]) * f.height })
-    for (const el of document.querySelectorAll('.tale-props > span, .tale-props .tale-pinwheel')) {
+    // The friend's picture as drawn (with the bowed head pressed down): its copies in the friend's own svg, not
+    // the face patches (their own small svgs) or the raised paw (a clipped piece of it). The head group itself
+    // is no measure: it holds those patches, which reach past the picture.
+    const portrait = head.closest('svg')
+    const copies = [...head.querySelectorAll(`use[href="#${friendImage.id}"]`)]
+      .filter((use) => use.parentElement.closest('svg') === portrait && !use.closest('.edu-character-paw'))
+      .map((use) => use.getBoundingClientRect())
+    const f = { left: Math.min(...copies.map((r) => r.left)), top: Math.min(...copies.map((r) => r.top)) }
+    f.width = Math.max(...copies.map((r) => r.right)) - f.left
+    f.height = Math.max(...copies.map((r) => r.bottom)) - f.top
+    // Only what shows: the friend's svg clips its picture to the cast box.
+    const clip = portrait.getBoundingClientRect()
+    const fx0 = Math.max(clip.left, f.left + box[0] * f.width), fx1 = Math.min(clip.right, f.left + box[2] * f.width)
+    const fy0 = Math.max(clip.top, f.top + box[1] * f.height), fy1 = Math.min(clip.bottom, f.top + box[3] * f.height)
+    items.push({ name: 'friend', x: fx0, y: fy0, width: fx1 - fx0, height: fy1 - fy0 })
+    for (const el of document.querySelectorAll('.tale-props > span')) {
       const cs = getComputedStyle(el)
       if (cs.display === 'none' || Number(cs.opacity) === 0 || el.offsetWidth === 0) continue
       items.push({ name: [...el.classList].filter((c) => c !== 'tale-turn').join(' '), ...(await drawn(el)) })
@@ -344,6 +429,59 @@ export async function taleBoxes(page) {
       items.push({ name: 'speech', x: r.left, y: r.top, width: r.width, height: r.height + 18 })
     }
     return { card: rect(document.querySelector('.edu-paper').getBoundingClientRect()), items }
+  })
+}
+
+// Screen point → the tale picture's own pixels (its 1536×1024 file), through object-fit: cover, object-position
+// and the mirror/zoom transform of .tale-landscape. For checking that a prop stays on its place in the picture.
+export async function toPicture(page, points) {
+  return page.evaluate((points) => {
+    const img = document.querySelector('.tale-landscape')
+    const cs = getComputedStyle(img)
+    const W = img.offsetWidth, H = img.offsetHeight, nw = img.naturalWidth, nh = img.naturalHeight
+    const s = Math.max(W / nw, H / nh)
+    const [px, py] = cs.objectPosition.split(' ').map((v) => parseFloat(v) / 100)
+    const ox = (W - nw * s) * px, oy = (H - nh * s) * py
+    const [cx, cy] = cs.transformOrigin.split(' ').map(parseFloat)
+    const m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform)
+    // Element-local point p maps to: offset + origin + m·(p − origin). Invert that.
+    const r = img.offsetParent ? img.offsetParent.getBoundingClientRect() : { left: 0, top: 0 }
+    const inv = m.inverse()
+    return points.map(([x, y]) => {
+      const lx = x - r.left - img.offsetLeft - cx, ly = y - r.top - img.offsetTop - cy
+      const p = inv.transformPoint(new DOMPoint(lx, ly))
+      return [(p.x + cx - ox) / s, (p.y + cy - oy) / s]
+    })
+  }, points)
+}
+
+// The friend and each shown prop as laid out (before tilts): its feet (middle of its bottom edge, screen px), its
+// own place in picture pixels (--u, --v, --h, aspect; the friend's --cast-*), the shift TaleScene gave it
+// (--shift-x/y: off the water or the screen, or away from the card) and the scene's --pic-k / --pic-ks.
+export async function taleAnchors(page) {
+  return page.evaluate(() => {
+    const scene = document.querySelector('.immersive-scene')
+    const sceneCss = getComputedStyle(scene)
+    const num = (css, name) => parseFloat(css.getPropertyValue(name)) || 0
+    const own = getComputedStyle(document.querySelector('.tale-diorama'))
+    const frame = { k: num(sceneCss, '--pic-k'), ks: num(sceneCss, '--pic-ks') }
+    const origin = scene.getBoundingClientRect()
+    const items = []
+    const cast = document.querySelector('.tale-cast')
+    const castCss = getComputedStyle(cast)
+    items.push({ name: 'friend', feet: [origin.left + cast.offsetLeft + cast.offsetWidth / 2, origin.top + cast.offsetTop + cast.offsetHeight],
+      u: num(own, '--cast-u'), v: num(own, '--cast-v'), h: num(own, '--cast-h'), aspect: 252 / 317,
+      shift: [num(castCss, '--shift-x'), num(castCss, '--shift-y')], height: cast.offsetHeight })
+    const props = document.querySelector('.tale-props')
+    for (const el of props.children) {
+      const css = getComputedStyle(el)
+      if (css.display === 'none' || Number(css.opacity) === 0 || el.offsetWidth === 0) continue
+      items.push({ name: [...el.classList].filter((c) => c !== 'tale-turn').join(' '),
+        feet: [origin.left + el.offsetLeft + el.offsetWidth / 2, origin.top + el.offsetTop + el.offsetHeight],
+        u: num(css, '--u'), v: num(css, '--v'), h: num(css, '--h'), aspect: parseFloat(css.aspectRatio) || 1,
+        shift: [num(css, '--shift-x'), num(css, '--shift-y')], height: el.offsetHeight })
+    }
+    return { ...frame, au: num(own, '--cast-u') + num(own, '--cast-h') * 252 / 317 / 2, av: num(own, '--cast-v'), items }
   })
 }
 

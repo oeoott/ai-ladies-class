@@ -25,7 +25,6 @@ for (const topicId of topicIds) {
     }
     await page.getByRole('group', { name: '이야기 속에서 할 행동' }).getByRole('button').nth(1).click()
     await expect(landscape).toHaveAttribute('src', src)
-    await page.getByRole('button', { name: '친구의 말 듣기' }).click()
     await page.getByRole('button', { name: '친구와 대화하기' }).click()
     await expect(landscape).toHaveAttribute('src', src)
   })

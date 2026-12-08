@@ -1,0 +1,2350 @@
+[
+ {
+  "text": "하고 싶은 일이 자꾸 안 되면 화가 날 수 있어요. 내 차례인데 다른 친구가 먼저 갔어요.",
+  "screens": [
+   "화남 1 감정 탐색 · 소개",
+   "화남 1 감정 탐색 · 예시"
+  ],
+  "named": false,
+  "off": false,
+  "file": "anger-intro.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "빨간 수레를 눌러 앞으로 밀어 봐요.",
+  "screens": [
+   "화남 1 감정 탐색 · 소개",
+   "화남 1 감정 탐색 · 예시",
+   "화남 1 감정 탐색 · 실험"
+  ],
+  "named": false,
+  "off": false,
+  "file": "anger-activity.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“또 멈췄어. 가고 싶은데 못 가서 화가 나.”",
+  "screens": [
+   "화남 1 감정 탐색 · 반응"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-05d56c436f9e.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구 얼굴에서 가운데로 모인 곳을 찾아요.",
+  "screens": [
+   "화남 1 감정 탐색 · 단서 질문"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-e5310ffb7867.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "내 차례인데 다른 친구가 먼저 갔어요.",
+  "screens": [
+   "화남 1 감정 탐색 · 단서 오답 힌트1",
+   "화남 1 감정 탐색 · 낱말 오답 힌트1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-de2826131e10.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈 위에 있는 두 눈썹 사이가 좁아졌어요.",
+  "screens": [
+   "화남 1 감정 탐색 · 단서 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-e17e14c7b1b8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈썹 모양을 그림에서 찾아봐요.",
+  "screens": [
+   "화남 1 감정 탐색 · 단서 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-bfa59faab22f.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "딩동댕! 맞았어요! 눈썹이 가운데로 모였어요.",
+  "screens": [
+   "화남 1 감정 탐색 · 단서 정답",
+   "화남 1 감정 탐색 · 낱말 정답"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-20360533e761.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "맞는 말 하나를 골라요.",
+  "screens": [
+   "화남 1 감정 탐색 · 낱말 고르기(기본)",
+   "기쁨 1 감정 탐색 · 낱말 고르기(기본)",
+   "슬픔 1 감정 탐색 · 낱말 고르기(기본)",
+   "놀람 1 감정 탐색 · 낱말 고르기(기본)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-0a9d0ba2d0af.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "맞는 말을 하나나 두 개 골라요.",
+  "screens": [
+   "화남 1 감정 탐색 · 낱말 고르기(확장)",
+   "기쁨 1 감정 탐색 · 낱말 고르기(확장)",
+   "슬픔 1 감정 탐색 · 낱말 고르기(확장)",
+   "놀람 1 감정 탐색 · 낱말 고르기(확장)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-0d372a8db0cf.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈썹이 가운데로 모였어요.",
+  "screens": [
+   "화남 1 감정 탐색 · 낱말 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-7759a66cf3bf.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이 마음은 ‘화남’이에요. 어울리는 말을 골라 봐요.",
+  "screens": [
+   "화남 1 감정 탐색 · 낱말 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5eb8b14fc134.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈썹을 살짝 모아 봐요.",
+  "screens": [
+   "화남 2 표정 거울 · 따라 하기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "anger-mirror.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "말이나 몸짓을 골라요.",
+  "screens": [
+   "화남 2 표정 거울 · 마음 전하기",
+   "기쁨 2 표정 거울 · 마음 전하기",
+   "슬픔 2 표정 거울 · 마음 전하기",
+   "놀람 2 표정 거울 · 마음 전하기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "express.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“수레가 걸렸어. 도와줘.” 하고 친구에게 부탁했어요.",
+  "screens": [
+   "화남 2 표정 거울 · 전한 뒤 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-dc249c83df9f.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“같이 돌을 피해 가자.”",
+  "screens": [
+   "화남 2 표정 거울 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-2d6c9ebd15fc.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "잠깐 멈추고 싶을 때 손바닥을 펴서 앞으로 내밀어요.",
+  "screens": [
+   "화남 2 표정 거울 · 전한 뒤 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-ce3cce7cab8d.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“잠깐 멈추자는 거구나. 여기서 기다릴게.”",
+  "screens": [
+   "화남 2 표정 거울 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-44af74e997bb.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“내 차례인데!” 구름이는 뒤에 친구가 있는 줄 몰랐어요.",
+  "screens": [
+   "화남 3 동화 · 3장"
+  ],
+  "named": false,
+  "off": false,
+  "file": "anger-story-3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "차례를 빼앗겨 화가 났어요. 내가 먼저 왔다고 알려 줘요.",
+  "screens": [
+   "화남 3 동화 · 상황"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "차례를 빼앗겨 화가 났다면 먼저 왔다고 알려 줘요.",
+  "file": "leo-748b41dbfb56.mp3"
+ },
+ {
+  "text": "차례가 바뀌자 친구가 눈썹을 찌푸려요.",
+  "screens": [
+   "화남 3 동화 · 상황 단서 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-88a83703a868.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 걸음을 멈추고 차례를 기다려요.",
+  "screens": [
+   "화남 3 동화 · 상황 단서 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-a57c0c6b9a13.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 단호한 목소리로 먼저 왔다고 알려 줄 수 있어요.",
+  "screens": [
+   "화남 3 동화 · 상황 단서 3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5371978216f0.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이때 어떻게 할까요?",
+  "screens": [
+   "화남 3 동화 · 행동 고르기",
+   "기쁨 3 동화 · 행동 고르기",
+   "슬픔 3 동화 · 행동 고르기",
+   "놀람 3 동화 · 행동 고르기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "story-action.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "내 말을 들어 줬어. 이제 올라갈래.",
+  "screens": [
+   "화남 3 동화 · 결과 1"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "내 말을 들어 줬으니 이제 올라갈래.",
+  "file": "leo-e9babc01a41e.mp3"
+ },
+ {
+  "text": "라온이가 미끄럼틀 앞에 섰어요. 어떤 말을 건넬까요?",
+  "screens": [
+   "화남 3 동화 · 질문 (행동 1)",
+   "화남 3 동화 · 질문 (행동 2)"
+  ],
+  "named": true,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "라온이가 미끄럼틀 위에 섰어요. 어떤 말을 건넬까요?",
+  "file": "leo-76c501948b2f.mp3"
+ },
+ {
+  "text": "내가 첫 번째네. 다음은 네 차례야!",
+  "screens": [
+   "화남 3 동화 · 결과 2"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "내가 첫 번째고 다음은 네 차례야!",
+  "file": "leo-6d9e9e9073eb.mp3"
+ },
+ {
+  "text": "“고마워. 말하고 나니 화가 풀렸어.”",
+  "screens": [
+   "화남 3 동화 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-bcc8aa208793.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“응. 내 차례가 와서 이제 괜찮아.”",
+  "screens": [
+   "화남 3 동화 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-8c07ea116cfc.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "미끄럼틀 앞에서 무엇을 할까요?",
+  "screens": [
+   "화남 3 동화 · 조금 더"
+  ],
+  "named": false,
+  "off": false,
+  "status": "없음",
+  "file": "leo-b2e28fea7d31.mp3"
+ },
+ {
+  "text": "그네 앞에서 친구가 눈썹을 찌푸리고 단호한 목소리로 먼저 왔다고 말해요.",
+  "screens": [
+   "화남 3 동화 · 다른 상황"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-cd21bf578350.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "물어보면 친구의 이야기를 듣고 차례를 확인할 수 있어요.",
+  "screens": [
+   "화남 3 동화 · 다른 상황 피드백 1"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-964c20fc1bd7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "차례를 정하기 어렵다면 어른에게 도움을 청해도 괜찮아요.",
+  "screens": [
+   "화남 3 동화 · 다른 상황 피드백 2"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-3e8c4a734ed2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "화분을 눌러 꽃봉오리에 물을 줘요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 소개",
+   "기쁨 1 감정 탐색 · 예시",
+   "기쁨 1 감정 탐색 · 실험"
+  ],
+  "named": false,
+  "off": false,
+  "file": "joy-activity.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“드디어 꽃이 폈어! 정말 기뻐.”",
+  "screens": [
+   "기쁨 1 감정 탐색 · 반응"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-f9ab915bd4f0.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "활짝 웃을 때 어디가 올라갔나요?",
+  "screens": [
+   "기쁨 1 감정 탐색 · 단서 질문"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-edefa295881d.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 와서 활짝 웃었어요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 단서 오답 힌트1",
+   "기쁨 1 감정 탐색 · 낱말 오답 힌트1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5fb014d01942.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "웃고 있는 입의 양쪽 끝을 살펴봐요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 단서 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-55b405c0c7a1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입꼬리 모양을 그림에서 찾아봐요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 단서 오답 힌트3",
+   "슬픔 1 감정 탐색 · 단서 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-eb0c8e4eb8a3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "딩동댕! 맞았어요! 입꼬리가 위로 올라갔어요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 단서 정답",
+   "기쁨 1 감정 탐색 · 낱말 정답"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-3b6741626009.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입꼬리가 위로 올라갔어요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 낱말 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-61687b5963e5.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이 마음은 ‘기쁨’이에요. 어울리는 말을 골라 봐요.",
+  "screens": [
+   "기쁨 1 감정 탐색 · 낱말 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-2835fa84cf18.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입꼬리를 살짝 올려 봐요.",
+  "screens": [
+   "기쁨 2 표정 거울 · 따라 하기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "joy-mirror.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“나 정말 기뻐!” 하는 마음을 친구에게 전했어요.",
+  "screens": [
+   "기쁨 2 표정 거울 · 전한 뒤 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-e5981e6a1020.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“꽃이 핀 걸 보니 나도 기뻐!”",
+  "screens": [
+   "기쁨 2 표정 거울 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5bc6cfe34539.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "소리를 내지 않아도 되니 손바닥을 살며시 마주쳐 봐요.",
+  "screens": [
+   "기쁨 2 표정 거울 · 전한 뒤 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-371ca19c2af6.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“손뼉을 쳤네! 나도 같이 기뻐.”",
+  "screens": [
+   "기쁨 2 표정 거울 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-b4336fdd038d.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "바람 우체국이에요. 바람이 종이비행기 편지를 배달해요.",
+  "screens": [
+   "기쁨 3 동화 · 1장"
+  ],
+  "named": false,
+  "off": false,
+  "file": "joy-story-1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "숲 친구가 편지를 폈어요. “같이 놀자!”",
+  "screens": [
+   "기쁨 3 동화 · 2장"
+  ],
+  "named": true,
+  "off": false,
+  "file": "joy-story-2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“친구를 만난다!” 숲 친구는 신이 나서 편지를 접었어요.",
+  "screens": [
+   "기쁨 3 동화 · 3장"
+  ],
+  "named": true,
+  "off": false,
+  "file": "joy-story-3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구와 놀고 싶어요. 초대장을 어떻게 보낼까요?",
+  "screens": [
+   "기쁨 3 동화 · 상황"
+  ],
+  "named": false,
+  "off": false,
+  "status": "없음",
+  "file": "leo-36adc282aee1.mp3"
+ },
+ {
+  "text": "친구를 만날 생각에 입꼬리가 올라가요.",
+  "screens": [
+   "기쁨 3 동화 · 상황 단서 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-3417ccba728f.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 두 손으로 종이비행기를 접어요.",
+  "screens": [
+   "기쁨 3 동화 · 상황 단서 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-92370d7f4792.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구를 만나고 싶을 때 “같이 놀자!” 하고 반갑게 말할 수 있어요.",
+  "screens": [
+   "기쁨 3 동화 · 상황 단서 3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-919b6adedcdf.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구들이 곧 초대장을 찾을 거야!",
+  "screens": [
+   "기쁨 3 동화 · 결과 1"
+  ],
+  "named": false,
+  "off": false,
+  "status": "없음",
+  "file": "leo-6f948bc06989.mp3"
+ },
+ {
+  "text": "초대장을 보냈어요. 라온이에게 어떤 말을 건넬까요?",
+  "screens": [
+   "기쁨 3 동화 · 질문 (행동 1)",
+   "기쁨 3 동화 · 질문 (행동 2)"
+  ],
+  "named": true,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "친구들이 초대장을 받았대요. 라온이에게 어떤 말을 건넬까요?",
+  "file": "leo-11f9e636731a.mp3"
+ },
+ {
+  "text": "이제 초대장이 친구에게 갈 거야!",
+  "screens": [
+   "기쁨 3 동화 · 결과 2"
+  ],
+  "named": false,
+  "off": false,
+  "status": "없음",
+  "file": "leo-dfd12804b1f2.mp3"
+ },
+ {
+  "text": "“좋아! 다음 비행기는 우리 함께 접자.”",
+  "screens": [
+   "기쁨 3 동화 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "joy-reply-1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“나도 기뻐. 친구들이 곧 올 거야.”",
+  "screens": [
+   "기쁨 3 동화 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-78557f40bb24.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "다음 초대장에는 무엇을 담을까요?",
+  "screens": [
+   "기쁨 3 동화 · 조금 더"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-a095f3fb1a5b.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "그림을 다 그린 친구가 미소를 지으며 우리 쪽으로 손을 흔들어요.",
+  "screens": [
+   "기쁨 3 동화 · 다른 상황"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-9c4cb7199e10.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "손을 흔들어 반갑다고 전했어요.",
+  "screens": [
+   "기쁨 3 동화 · 다른 상황 피드백 1"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-63b94bd5ff22.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "물어보면 친구가 원하는 놀이를 말할 수 있어요.",
+  "screens": [
+   "기쁨 3 동화 · 다른 상황 피드백 2"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-e2ea93b4beeb.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "보고 싶은 친구가 떠나면 슬플 수 있어요. 친구가 집에 가서 조금 더 놀고 싶었어요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 소개",
+   "슬픔 1 감정 탐색 · 예시"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "보고 싶은 친구가 떠나면 슬플 수 있어요. 친구가 집에 갔어요. 조금 더 놀고 싶어요.",
+  "file": "sad-intro.mp3"
+ },
+ {
+  "text": "접힌 종이를 눌러 친구가 그린 그림을 펴 봐요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 소개",
+   "슬픔 1 감정 탐색 · 예시",
+   "슬픔 1 감정 탐색 · 실험"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-activity.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“열심히 그린 집이 흐려졌어. 슬퍼.”",
+  "screens": [
+   "슬픔 1 감정 탐색 · 반응"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-1e2ea001d7db.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구 얼굴에서 아래로 처진 곳을 찾아요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 단서 질문"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-bc6d627b8fc4.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 집에 가서 조금 더 놀고 싶었어요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 단서 오답 힌트1",
+   "슬픔 1 감정 탐색 · 낱말 오답 힌트1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-8c3134d7b35b.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입의 양쪽 끝이 어느 쪽을 향하는지 살펴봐요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 단서 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-42a71b4f200e.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "딩동댕! 맞았어요! 입꼬리가 아래로 내려갔어요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 단서 정답",
+   "슬픔 1 감정 탐색 · 낱말 정답"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-e812dfa30033.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입꼬리가 아래로 내려갔어요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 낱말 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-ea1667ccc7a8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이 마음은 ‘슬픔’이에요. 어울리는 말을 골라 봐요.",
+  "screens": [
+   "슬픔 1 감정 탐색 · 낱말 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5be04aba56a7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입꼬리를 살짝 내려 봐요.",
+  "screens": [
+   "슬픔 2 표정 거울 · 따라 하기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-mirror.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“나 속상해.” 하고 친구에게 마음을 전했어요.",
+  "screens": [
+   "슬픔 2 표정 거울 · 전한 뒤 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-cb9bbc3dc311.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“알려 줘서 고마워. 옆에 있어 줄게.”",
+  "screens": [
+   "슬픔 2 표정 거울 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-94e0ac7a6f2e.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "곁에 있어 달라는 뜻으로 옆자리를 살짝 두드려 봐요.",
+  "screens": [
+   "슬픔 2 표정 거울 · 전한 뒤 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-2c6023d5c6b7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“여기 앉아 달라는 거구나. 같이 있을게.”",
+  "screens": [
+   "슬픔 2 표정 거울 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-8658bd69e5ad.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "꼭대기에 노란 불이 켜졌어요. 그때 물결이 블록을 톡 쳤어요.",
+  "screens": [
+   "슬픔 3 동화 · 2장"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-story-2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "블록이 와르르! “열심히 만들었는데……”",
+  "screens": [
+   "슬픔 3 동화 · 3장"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-story-3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "등대가 무너져 속상해요. 친구에게 뭘 하고 싶은지 물어봐요.",
+  "screens": [
+   "슬픔 3 동화 · 상황"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "등대가 무너져 속상한 친구에게 뭘 하고 싶은지 물어봐요.",
+  "file": "leo-f3f69dfc6156.mp3"
+ },
+ {
+  "text": "블록이 쓰러지자 친구가 입꼬리를 아래로 내려요.",
+  "screens": [
+   "슬픔 3 동화 · 상황 단서 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-a950ca364cf4.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 두 손을 무릎에 올리고 앉아 있어요.",
+  "screens": [
+   "슬픔 3 동화 · 상황 단서 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-dd0ca2585ec6.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 작은 목소리로 잠깐 쉬고 싶다고 말할 수 있어요.",
+  "screens": [
+   "슬픔 3 동화 · 상황 단서 3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-4e9dd1706a17.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "슬플 때 옆에 있어 줘서 고마워.",
+  "screens": [
+   "슬픔 3 동화 · 결과 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-4b8c8b4d57c1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 “속상했어.” 하고 말해요. 뭐라고 답할까요?",
+  "screens": [
+   "슬픔 3 동화 · 질문 (행동 1)",
+   "슬픔 3 동화 · 질문 (행동 2)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-question.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "같이 쌓으니까 다시 해 볼 힘이 났어.",
+  "screens": [
+   "슬픔 3 동화 · 결과 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-d68a573d92e4.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“응. 그 등대는 내가 처음 만든 거였어.”",
+  "screens": [
+   "슬픔 3 동화 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-reply-1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“옆에 함께 있어 줘서 마음이 편해.”",
+  "screens": [
+   "슬픔 3 동화 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "sad-reply-2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "냇가에서 조금 더 함께할까요?",
+  "screens": [
+   "슬픔 3 동화 · 조금 더"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-1730d05ca222.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "그림이 찢어지자 친구가 고개를 숙이고 작은 목소리로 말해요.",
+  "screens": [
+   "슬픔 3 동화 · 다른 상황"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-65cd57cfb8b2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "기다리면 친구가 마음을 가라앉힐 시간이 생겨요.",
+  "screens": [
+   "슬픔 3 동화 · 다른 상황 피드백 1"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-70f681c4fd99.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "물어보면 친구가 어떤 도움이 필요한지 말할 수 있어요.",
+  "screens": [
+   "슬픔 3 동화 · 다른 상황 피드백 2"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-47f3211ff4b4.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "뜻밖의 일이 생기면 깜짝 놀랄 수 있어요. 빈 줄 알았던 상자에서 선물이 나왔어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 소개",
+   "놀람 1 감정 탐색 · 예시"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-intro.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "초록 상자를 눌러 안에 무엇이 있는지 봐요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 소개",
+   "놀람 1 감정 탐색 · 예시",
+   "놀람 1 감정 탐색 · 실험"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-activity.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“어? 종이학이네! 깜짝 놀랐어.”",
+  "screens": [
+   "놀람 1 감정 탐색 · 반응"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-fff609d95a78.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구 얼굴에서 동그래진 곳을 찾아요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 단서 질문"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-4d192e7a6a5c.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "빈 줄 알았던 상자에서 선물이 나왔어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 단서 오답 힌트1",
+   "놀람 1 감정 탐색 · 낱말 오답 힌트1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-39692f742ee8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "두 눈이 커지고 입이 동그랗게 벌어졌어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 단서 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-f8283efbd224.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈과 입 모양을 그림에서 찾아봐요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 단서 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-288253649719.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "딩동댕! 맞았어요! 눈과 입이 동그래졌어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 단서 정답",
+   "놀람 1 감정 탐색 · 낱말 정답"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-68a729cd874a.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“잎 뒤에 있는 줄 몰랐어!” 하고 깜짝 놀랐어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 놀람 상황"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-18b199362756.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“또 가까이 올까 봐 걱정돼.” 하는 마음은 두려움일 수 있어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 두려움 상황"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-c99943045270.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈과 입이 동그래졌어요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 낱말 오답 힌트2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-52ac918be8cd.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이 마음은 ‘놀람’이에요. 어울리는 말을 골라 봐요.",
+  "screens": [
+   "놀람 1 감정 탐색 · 낱말 오답 힌트3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-198da7dd1949.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "입을 동그랗게 벌려 봐요.",
+  "screens": [
+   "놀람 2 표정 거울 · 따라 하기"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-mirror.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "상자를 열고 깜짝 놀란 마음을 친구에게 전했어요.",
+  "screens": [
+   "놀람 2 표정 거울 · 전한 뒤 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-07ac230576ac.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“나도 깜짝 놀랐어. 같이 살펴보자.”",
+  "screens": [
+   "놀람 2 표정 거울 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-941c8d499a12.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "잠깐 멈추고 손을 가슴에 가만히 얹어 봐요.",
+  "screens": [
+   "놀람 2 표정 거울 · 전한 뒤 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-b3481b334794.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“많이 놀랐구나. 천천히 기다릴게.”",
+  "screens": [
+   "놀람 2 표정 거울 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-96ffe7b828e8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "숲 친구가 꽃에 물을 줬어요. 큰 잎이 살짝 움직였어요.",
+  "screens": [
+   "놀람 3 동화 · 1장"
+  ],
+  "named": true,
+  "off": false,
+  "file": "surprise-story-1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "잎 밑에 노란 점이 보여요. “누가 숨었지?”",
+  "screens": [
+   "놀람 3 동화 · 2장"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-story-2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "나비가 팔랑! “깜짝이야!” 숲 친구가 한 걸음 물러났어요.",
+  "screens": [
+   "놀람 3 동화 · 3장"
+  ],
+  "named": true,
+  "off": false,
+  "file": "surprise-story-3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "깜짝 놀랐어요. 편한 곳에서 나비를 봐요.",
+  "screens": [
+   "놀람 3 동화 · 상황"
+  ],
+  "named": false,
+  "off": false,
+  "status": "불일치",
+  "recorded_text": "깜짝 놀랐다면 편한 곳에서 나비를 봐요.",
+  "file": "leo-a97a82ef3763.mp3"
+ },
+ {
+  "text": "나비가 나오자 친구의 눈과 입이 동그래져요.",
+  "screens": [
+   "놀람 3 동화 · 상황 단서 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-9e8f2a8cd5e9.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구가 한 걸음 물러나요.",
+  "screens": [
+   "놀람 3 동화 · 상황 단서 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-9115c5861421.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "나비가 있는 줄 몰랐는지, 또 가까이 올까 걱정되는지 물어볼 수 있어요.",
+  "screens": [
+   "놀람 3 동화 · 상황 단서 3"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-93746f17c4e7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "이만큼 떨어지니 편하게 볼 수 있어!",
+  "screens": [
+   "놀람 3 동화 · 결과 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-f776d68754d0.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구에게 나비 이야기를 어떻게 건넬까요?",
+  "screens": [
+   "놀람 3 동화 · 질문 (행동 1)",
+   "놀람 3 동화 · 질문 (행동 2)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-question.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "꽃 위에서 천천히 날개를 접네!",
+  "screens": [
+   "놀람 3 동화 · 결과 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-42544a66039b.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“응, 잎 뒤에 나비가 있는 줄 몰랐어.”",
+  "screens": [
+   "놀람 3 동화 · 친구 답 1"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-reply-1.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“응. 이제 어디 있는지 알아서 괜찮아.”",
+  "screens": [
+   "놀람 3 동화 · 친구 답 2"
+  ],
+  "named": false,
+  "off": false,
+  "file": "surprise-reply-2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "나비에게 어떻게 인사할까요?",
+  "screens": [
+   "놀람 3 동화 · 조금 더"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-09c581d68228.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "공이 갑자기 굴러오자 친구가 몸을 뒤로 빼고 작은 목소리로 “괜찮아”라고 말해요.",
+  "screens": [
+   "놀람 3 동화 · 다른 상황"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-da1fbe346fc0.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "거리를 두고 물으면 친구가 자기 마음을 알려 줄 수 있어요.",
+  "screens": [
+   "놀람 3 동화 · 다른 상황 피드백 1"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-5425aa736893.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "기다리면 친구가 준비됐을 때 말할 수 있어요.",
+  "screens": [
+   "놀람 3 동화 · 다른 상황 피드백 2"
+  ],
+  "named": false,
+  "off": true,
+  "file": "leo-1fed16665488.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "안녕! 나는 라온이야. 나랑 같이 놀자!",
+  "screens": [
+   "숲 친구의 인사"
+  ],
+  "named": true,
+  "off": false,
+  "file": "hello.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "반가워요! 지금 부모님과 함께 있나요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "together.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "괜찮아요. 부모님을 부르고, 함께 시작해요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "parent.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "어떤 친구와 함께할까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "choose-friend.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "어떤 얼굴로 연습할까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "choose-card.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "준비가 끝났어요. 이제 첫 번째 놀이를 시작해요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "ready.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "갑자기 무언가 나타나면 깜짝 놀라요. 나비가 갑자기 날아와 눈이 동그래졌어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "test-surprise.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "기쁜 얼굴을 눌러 보아요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "tap-joy.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "놀란 얼굴을 눌러 보아요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "tap-surprise.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "감정 탐색을 마쳤어요",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "complete-search.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정 거울을 마쳤어요",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "complete-mirror.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "동화 놀이를 마쳤어요. 스티커를 보러 갈까요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "complete-story.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“드디어 꽃이 폈어! 정말 기뻐.” 활짝 웃을 때 어디가 올라갔나요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "joy-discovery.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "초대장을 읽은 친구가 왔어요. 어떤 말을 건넬까요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "joy-question.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“나도 초대해 줘서 기뻐.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "joy-reply-2.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“열심히 그린 집이 흐려졌어. 슬퍼.” 친구 얼굴에서 아래로 처진 곳을 찾아요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "sad-discovery.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "숲 친구는 작은 배를 위해 블록으로 등대를 쌓았어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "sad-story-1.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“어? 종이학이네! 깜짝 놀랐어.” 친구 얼굴에서 동그래진 곳을 찾아요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "surprise-discovery.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“또 멈췄어. 가고 싶은데 못 가서 화가 나.” 친구 얼굴에서 가운데로 모인 곳을 찾아요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "anger-discovery.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "숲 친구는 은행잎 두 장을 들고 미끄럼틀 앞에서 기다렸어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "anger-story-1.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "작은 구름이가 둥실 날아와 앞에 섰어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "anger-story-2.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "다음에 올 친구에게 어떤 말을 건넬까요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "anger-question.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“좋아. 차례를 알면 편하게 기다릴 수 있어.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "anger-reply-1.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“알려 줘서 고마워. 여기서 기다릴게.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "anger-reply-2.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "갑자기 무언가 나타나면 깜짝 놀라요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-0dbfbce6ec8f.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "나비가 갑자기 날아와 눈이 동그래졌어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-22f082aeaa89.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "웃으면서 입꼬리가 올라간 얼굴을 찾아봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-9ad0470048c8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "눈과 입이 동그래진 얼굴을 찾아봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-1bf9894dca85.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구와 이야기를 나눴어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-efb405b59810.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정을 살펴보고 마음을 설명하는 말을 찾았어요!",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-7a140500cdde.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "편한 방법으로 표정을 연습하고 마음을 전했어요!",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-845a6597b58a.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "친구의 반응을 살펴보고 이야기를 나눴어요!",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-042a017a0aed.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "다음 학습 칸을 누르면 시작해요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-7e28e0345879.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "지금까지 모은 스티커예요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-4036584310cb.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정을 잘 따라 했어요! 마음을 전해 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-7bb2360d9dc5.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "얼굴이 화면에 보이게 해 봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5e67f1e511dd.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "한 사람만 화면에 보이게 해 봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-118bc94d6e4a.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "잠깐 가만히 있어 봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-d416a4baa3cd.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정을 다시 살펴보고 있어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-5b67ce12ded7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정 분석을 다시 준비하고 있어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-8072f3b4c522.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "얼굴에 힘을 빼고 잠깐 기다려요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-405a1d9e88c5.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "그 표정으로 잠깐 있어 봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-74e5cf14ed23.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "표정을 따라 해 봐요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-ded5284a3a46.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "기쁨은 좋은 일이 생겨서 기분이 좋은 거예요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-81c9e6cacac7.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "바람 우체국에서는 바람이 종이비행기 편지를 배달해요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-3ce03904ae2b.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "숲 친구가 편지를 펴니 “같이 놀자!”라고 쓰여 있었어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "leo-d3ccbab14959.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "친구를 만날 생각에 신이 난 숲 친구는 편지를 접었어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "leo-9917b62f5a82.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "친구와 놀 수 있게 초대장을 보내 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-c2781f4ac733.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "편지가 언덕에 닿자 친구들이 손을 흔들었어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-4adab24472a0.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "우리가 보낸 초대장을 찾았어!",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-8c73ecbba97f.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "우체통에서 편지를 꺼낸 친구가 활짝 웃었어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-af644844b99c.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "초대장을 받았다니 곧 만나겠구나!",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-c547b1f3dbba.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“좋아, 다음 비행기는 우리 함께 접자!”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-4fb9f4c60071.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "초대장 끝에 작은 꽃을 그려 새 편지를 완성했어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-2a9dd9fc871d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "초대장 가운데 하트를 그려 새 편지를 완성했어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-1174424d2d70.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "친구에게 어떤 말을 건네 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-850e4e28ecce.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "비행기를 어디로 날려 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-6210eae4eba2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“좋아! 종이비행기를 함께 날려 보자.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-fec34348f83a.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“나도 고마워. 같이 노니까 즐거워.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-da568a78a18d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "하늘을 향해 비행기를 날렸어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-ea26ef7314c8.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "나무 쪽으로 비행기를 날렸어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-bb1524182921.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "뜻밖의 일이 생기면 깜짝 놀랄 수 있어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-532e9b63b381.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "숲 친구가 꽃에 물을 주자 큰 잎이 살짝 움직였어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "leo-21fb0ab3314e.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "잎 밑에 작은 노란 점이 보여요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-c2d4b95948cf.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "나비가 팔랑 날아올랐어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-a4bb6c9edfcd.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "깜짝 놀란 숲 친구는 한 걸음 물러났어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "leo-5a0e92326780.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "돌담 옆에 서니 나비의 날개가 잘 보여요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-3f110dfe274b.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "꽃을 내밀자 나비가 사뿐 앉았어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-0ba48f4d340d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“응, 이제 어디 있는지 알아서 괜찮아.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-698200732d7d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "작게 흔드는 손 위로 나비가 팔랑 날아갔어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-715d23f2680a.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "두 친구가 바라보는 사이, 나비가 다음 꽃을 향해 날아갔어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-31c8818badad.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "나비를 어떻게 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-c0714a4c9a50.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“응! 잎이 움직여서 깜짝 놀랐어.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-743ade013ab4.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“응, 괜찮아. 이제 천천히 보고 싶어.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-1458369c769e.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "둘은 서서 나비를 가만히 바라보았어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-252a6ad3968d.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "둘은 나란히 앉아 나비를 보았어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-4d8b88156ab2.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "보고 싶은 친구가 떠나면 슬플 수 있어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-fe49e5338e0c.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "등대 꼭대기에 노란 불이 켜질 때 물결이 블록을 톡 쳤어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-e7e6d1dbe163.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "열심히 만들었던 등대가 와르르 무너졌어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-0aa2f0a8956e.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "두 친구는 돗자리에 앉아 물소리를 들었어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-e783f6fd3506.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "둘이 블록을 쌓자 등불이 켜졌어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-9aa860b0b691.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "속상하다고 말한 친구에게 뭐라고 답할까요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-ece6fcb08cd6.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“응, 그 등대는 내가 처음 만든 거였어.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-c62232ed84f0.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "두 친구는 물이 돌에 닿는 소리를 가만히 들었어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-6089f804300b.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "두 친구는 작은 배가 물살을 따라가는 모습을 보았어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-aa2904ad3c2e.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "다음에는 무엇을 해 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-1fdf7365411a.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“내 옆에 있어 줘서 고마워.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-05a2ede08c96.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“좋아. 함께 쌓으면 힘이 날 것 같아.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-d69e5a6d446f.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "둘이 나란히 앉아 잠깐 쉬었어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-41d8397725c3.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "둘이 천천히 블록을 모았어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-1126737e6762.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "하고 싶은 일이 자꾸 안 되면 화가 날 수 있어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-a996a6f7d739.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "구름이는 숲 친구가 자기 차례를 기다리고 있는 줄 몰랐어요.",
+  "screens": [],
+  "named": true,
+  "off": false,
+  "file": "leo-073270fef31d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "먼저 왔다고 말하니 구름이가 옆으로 비켜 줬어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-0d981e665062.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "은행잎 두 장을 놓고 차례대로 섰어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-0be0c535c5e4.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "다 타고 내려오면 무엇을 할까요?",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-ec4e37b6d0c7.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "차례를 알려 주자 다음 친구가 계단으로 올라왔어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-29396969fa65.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "옆에서 잠깐 쉬는 동안 다음 친구가 미끄럼틀을 탔어요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-4f2025c5e9f6.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "차례를 지키도록 어떤 말을 해 볼까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-f376cfcced4b.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "또 도움이 필요하면 어떻게 할까요?",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-75a8b128cf11.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "“맞아. 내가 먼저 기다렸다고 알려 줄래.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-d9dc83df5b20.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "“좋아. 차례를 지키자고 말해 볼래.”",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-2ebb28f4c83a.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "선생님께 차례를 지키고 싶다고 말했어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-89596c69ce1e.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "벤치에 앉아 잠깐 쉬었어요.",
+  "screens": [
+   "고정 문구 (코드)"
+  ],
+  "named": false,
+  "off": false,
+  "file": "leo-a07825efc750.mp3",
+  "status": "있음"
+ },
+ {
+  "text": "바람 우체국의 첫 편지",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-2c2ef712086c.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "잎사귀 속 작은 손님",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-992a9b8ebe33.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "도토리 등대",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-20563ff1e710.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "구름 미끄럼틀의 차례",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-6a8bf8d7c71a.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "입꼬리를 위로 올려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-2b299fb6a085.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "볼을 위로 올리며 웃어 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-80b8d1faa240.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "눈썹 안쪽을 위로 올려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-ee1c9f4b8b17.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "입꼬리를 아래로 내려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-4e6673530f73.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "눈썹을 위로 올려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-7b944046979d.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "눈을 크게 떠 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-79ff63dbb8e1.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "눈썹을 가운데로 모아 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-45b2220c3efc.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "입술을 꾹 다물어 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-81290080c9c5.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "눈을 살짝 가늘게 떠 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-051e0369612b.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "입을 옆으로 당겨 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-863a8c090717.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "코를 찡그려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-4d98945881ab.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "윗입술을 올려 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-a610c92e2d1f.mp3",
+  "status": "안 쓰임"
+ },
+ {
+  "text": "얼굴에 힘을 빼 봐요.",
+  "screens": [],
+  "named": false,
+  "off": false,
+  "file": "leo-535b7b952efe.mp3",
+  "status": "안 쓰임"
+ }
+]

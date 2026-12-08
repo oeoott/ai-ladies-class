@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import {
   FEELINGS, MIN_STAR_PERSONS, MIN_TARGET_PERSONS, REST, approveBaseline, buildBaseline, buildTargets, byPerson, checkData,
@@ -201,7 +202,7 @@ test('target persons from a joy-only set count for joy, while star persons need 
 
 test('the command builds without approving, and approve refuses a baseline with problems', () => {
   const dir = mkdtempSync(join(tmpdir(), 'mirror-'))
-  const script = new URL('../scripts/mirror-baseline.mjs', import.meta.url).pathname
+  const script = fileURLToPath(new URL('../scripts/mirror-baseline.mjs', import.meta.url))
   writeFileSync(join(dir, 'in.json'), JSON.stringify({ records }))
   const run = (...argv) => execFileSync(process.execPath, [script, ...argv], { stdio: 'pipe' })
   run('build', '--input', join(dir, 'in.json'), '--target-persons', TARGET.join(','), '--star-persons', STAR.join(','),

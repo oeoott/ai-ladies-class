@@ -1,103 +1,129 @@
 .journey-progress {
   --journey-travel: var(--forest-travel);
-  --trail-height: 1.55rem;
+  /* 완료 스티커와 걷는 라온이: 같은 크기 (전체 높이를 약 80%로 줄이며 함께 작게) */
+  --journey-icon: clamp(28px, 4.2dvh, 38px);
+  /* 진행선 높이: 선 위의 라온이·스티커가 상자(위 테두리 0.35rem) 안쪽에 들어오도록 아이콘 키 + 여유 */
+  --trail-height: calc(var(--journey-icon) + 0.5rem);
+  /* 단계 이름 글자 크기 (손가락 그림도 이 크기에 맞춘다) */
+  --journey-text: var(--forest-text-small);
   position: relative;
   isolation: isolate;
   container-type: inline-size;
-  width: min(100%, 22rem);
+  /* 단계 사이를 넓게: 상자 너비를 넓히고, 상자 배경은 좌우로 1.25rem 더 나가 안쪽 여백을 준다 */
+  width: min(calc(100% - 2.5rem), 36rem);
   min-width: 0;
   color: #415747;
-  font-size: 1rem;
+  font: 400 var(--journey-text)/1.35 var(--display);
 }
 
 .journey-progress::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0.35rem 0 0;
-  border-radius: 1.9rem 1.7rem 1.45rem 1.2rem / 1.7rem 1.25rem 1.3rem 1.05rem;
-  background: var(--forest-trail);
-  box-shadow:
-    inset 0 0 0 1px #b5aa80,
-    0 2px 3px #38412e29;
+  inset: 0.35rem -1.25rem 0;
+  /* 가볍게: 카드 테두리 색의 얇은 선, 연한 그림자, 뒤 배경이 아주 조금 비치는 크림색. */
+  border: 1px solid var(--forest-card-edge);
+  border-radius: var(--forest-card-radius);
+  background: #fff8e6e6;
+  box-shadow: var(--forest-progress-shadow);
 }
 
 .journey-stops {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
-  padding: var(--trail-height) 0 0.48rem;
+  padding: var(--trail-height) 0 0.5rem;
   list-style: none;
 }
 
-.journey-stops::before {
+.journey-stops::before,
+.journey-stops::after {
   content: '';
   position: absolute;
   top: var(--trail-height);
   right: 16.6667%;
   left: 16.6667%;
-  border-top: 2px dashed #a49770;
+}
+.journey-stops::before {
+  border-top: 3px dashed #a49770;
+}
+.journey-stops::after {
+  right: auto;
+  width: var(--journey-traveled);
+  border-top: 3px solid #386348;
+  pointer-events: none;
 }
 
 .journey-stop {
   position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 0.2rem;
+  gap: 0.15rem;
   min-width: 0;
+  min-height: 2.3rem;
   text-align: center;
 }
 
 .journey-stop::before {
   content: '';
-  z-index: 1;
   width: 0.4rem;
   height: 0.4rem;
   margin-top: -0.14rem;
   border-radius: 50%;
   background: #9c906d;
-  box-shadow: 0 0 0 2px var(--forest-trail);
+  box-shadow: 0 0 0 2px var(--forest-card);
 }
 
-.journey-stop.is-complete:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 100%;
-  border-top: 2px solid #386348;
+.journey-stop.is-complete::before {
+  visibility: hidden;
 }
-
-.journey-stop.is-complete::before,
 .journey-stop[aria-current='step']::before {
   background: #386348;
 }
 
 .journey-stop-label {
   display: inline-flex;
-  gap: 0.22rem;
-  align-items: baseline;
+  gap: 0.4rem;
+  align-items: center;
   justify-content: center;
   max-width: 100%;
   line-height: 1.35;
 }
 
 .journey-marker {
-  color: #4d6347;
-  font:
-    650 0.72rem/1 system-ui,
-    sans-serif;
+  flex: none;
+  width: calc(var(--journey-text) * 1.25);
+  aspect-ratio: 1;
+  background: url('/art/journey-hand-steps.png') 0% 48% / 300% auto no-repeat;
+}
+.journey-stop:nth-child(2) .journey-marker {
+  background-position-x: 50%;
+}
+.journey-stop:nth-child(3) .journey-marker {
+  background-position-x: 100%;
 }
 
+/* 단계 이름: 세 단계 모두 같은 글꼴·굵기·크기. 색으로만 구분한다: 지금 단계는 진한 초록, 지나간·남은 단계는
+   흐리지 않은 회녹색(투명도 없이, 카드 바탕 대비 약 7:1). 손 아이콘과 글자는 가운데 줄을 맞춘다.
+   굵기는 세 단계 모두 700(숙명눈꽃체 Bold). */
 .journey-stage-name {
-  font-weight: 550;
+  font-size: var(--journey-text);
+  font-weight: 700;
+  line-height: 1;
+  color: #445a4b;
   word-break: keep-all;
 }
 
+/* 지금 단계가 아닌 손가락 그림: 차분한 톤 */
+.journey-stop:not([aria-current]) .journey-marker {
+  filter: saturate(0.4);
+  opacity: 0.7;
+}
+
 .journey-stop[aria-current='step'] .journey-stage-name {
-  font-weight: 750;
-  color: #204c36;
+  color: var(--forest-action);
 }
 
 .journey-walker {
@@ -113,9 +139,13 @@
   pointer-events: none;
 }
 
+.journey-walker[hidden] {
+  visibility: hidden;
+}
+
 .journey-walker .friend-look {
-  width: 2rem;
-  height: 2rem;
+  width: var(--journey-icon);
+  height: var(--journey-icon);
   object-fit: contain;
   object-position: center bottom;
   transform-origin: center bottom;
@@ -126,7 +156,24 @@
   display: none;
 }
 
-.journey-sr {
+.journey-complete-sticker {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% - 5px);
+  margin-inline: auto;
+  display: grid;
+  place-items: center;
+  width: var(--journey-icon);
+  aspect-ratio: 1;
+}
+.journey-complete-sticker > :is(img, .friend-look) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px #6b532746);
+}
+.journey-complete-status {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -134,14 +181,22 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+@media (min-width: 741px) and (max-width: 950px) {
+  .journey-progress {
+    width: min(100%, max(22rem, calc(100vw - 360px)));
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .journey-progress { --journey-icon: 26px; }
+}
 
 @container (max-width: 16rem) {
   .journey-stop-label {
     padding-inline: 2px;
   }
 
-  .journey-stop:not(.is-complete) .journey-marker {
-    display: none;
+  .journey-marker {
+    width: 19px;
   }
 }
 

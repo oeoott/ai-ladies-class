@@ -24,7 +24,7 @@ const headPositions = {
 }
 
 const hats = {
-  'sky-hat': { name: '하늘색 탐험 모자', src: 'sky-hat.webp' },
+  'sky-hat': { name: '하늘색 모자', src: 'sky-hat.webp' },
   'flower-pin': { name: '꽃 머리핀', src: 'flower-pin.webp' },
 }
 

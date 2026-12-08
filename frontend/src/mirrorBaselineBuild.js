@@ -5,7 +5,7 @@
 //   emotion: one of the 7 feelings, or 'rest' for the resting face (평소 얼굴, 보정용) every expression is compared with.
 //   rest is not the feeling neutral (무표정): they must be different photos.
 // feelings (선택): 이번에 사진으로 잴 감정만 (예: joy·anger·neutral). 빼면 7감정 전부. 고르지 않은 감정은 임시 값(provisional)으로
-//   남고 아이 화면에서 채점하지 않는다 (mirrorSession.feelingMeasured).
+//   남는다. 승인된 기준값이면 아이 화면은 임시 값 감정도 채점한다 (mirrorSession.createMirrorSession).
 // Targets (계획서): mean over the target persons of (expression − rest) for each feature of that feeling.
 // Star lines (계획서), from other persons (star persons):
 //   ★1 = 90th percentile of the scores of OTHER expressions against this target (a different face rarely reaches it)
