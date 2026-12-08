@@ -96,7 +96,7 @@ def test_send_email(
 
     email.send_email(
         recipient="parent@example.com",
-        subject="[마음숲] 이메일 인증",
+        subject="[두들] 이메일 인증",
         body="이메일 인증 안내입니다.",
     )
 
@@ -120,7 +120,7 @@ def test_send_email(
 
     assert message["From"] == "forest@example.com"
     assert message["To"] == "parent@example.com"
-    assert message["Subject"] == "[마음숲] 이메일 인증"
+    assert message["Subject"] == "[두들] 이메일 인증"
     assert "이메일 인증 안내입니다." in message.get_content()
 
 

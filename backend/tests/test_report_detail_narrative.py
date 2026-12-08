@@ -310,7 +310,7 @@ def test_email_contains_detail_narrative(env):
         END,
     )
 
-    assert "마음숲" in subject
+    assert "두들" in subject
 
     assert "[상세 학습 기록]" in body
 

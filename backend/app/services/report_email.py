@@ -459,12 +459,12 @@ def build_email(
     )
 
     subject = (
-        f"[마음숲] 학습 리포트 "
+        f"[두들] 학습 리포트 "
         f"({start.isoformat()} ~ {end.isoformat()})"
     )
 
     body = (
-        "안녕하세요, 마음숲입니다.\n\n"
+        "안녕하세요, 두들입니다.\n\n"
 
         "요청하신 학습 리포트를 보내드려요.\n\n"
 
@@ -473,7 +473,7 @@ def build_email(
 
         f"{narrative_text}\n\n"
 
-        "마음숲과 함께해 주셔서 감사합니다."
+        "두들과 함께해 주셔서 감사합니다."
     )
 
     return subject, body

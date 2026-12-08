@@ -220,7 +220,7 @@ def test_report_email_sent_to_guardian(env):
 
     assert sent["recipient"] == "parent@example.com"
 
-    assert "[마음숲]" in sent["subject"]
+    assert "[두들]" in sent["subject"]
 
     assert START.isoformat() in sent["subject"]
 
