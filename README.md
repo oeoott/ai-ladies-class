@@ -50,6 +50,18 @@
 ### 서버 없이 동작
 - `VITE_API_URL`이 비어 있거나 서버가 응답하지 않으면 기기 안의 데이터(localStorage)로 학습을 끝까지 진행합니다.
 
+### 화면
+
+아이패드 가로(1180×820) 기준입니다.
+
+| | |
+|---|---|
+| ![첫 화면](docs/screenshots/01-entrance.png)<br>첫 화면 | ![감정 탐색](docs/screenshots/02-emotion.png)<br>학습 1 · 감정 탐색 |
+| ![표정 거울](docs/screenshots/03-mirror.png)<br>학습 2 · 표정 거울 | ![동화 놀이 대화](docs/screenshots/04-tale-talk.png)<br>학습 3 · 동화 놀이 대화 |
+| ![기쁨 블록 성](docs/screenshots/05-joy-castle.png)<br>학습 3 · 기쁨 블록 성 | ![칭찬 스티커](docs/screenshots/06-praise.png)<br>칭찬 스티커 |
+| ![도장판](docs/screenshots/07-stamps.png)<br>도장판 | ![보호자 대시보드](docs/screenshots/08-dashboard.png)<br>보호자 · 학습 대시보드 |
+| ![보호자 설정](docs/screenshots/09-guardian-settings.png)<br>보호자 설정 | |
+
 ## 기술 스택
 
 | 영역 | 기술 |
